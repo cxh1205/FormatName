@@ -264,16 +264,31 @@ FormatName 的插件是**可独立分发的外部二进制 + 一份 manifest**�
 - **Web 部署单独 job**：`pnpm build` 后 `actions/deploy-pages` 推送到 GitHub Pages。Web 构建不需要 Rust，可以和 Tauri 构建并行。
 - 插件二进制的分发不在主应用的 Release 中，3.0 也不实际分发插件二进制。
 
-## 10. 建议的提交粒度
+## 10. 提交粒度与提交信息规范
 
-1. `chore: scaffold vite+vue3+vitest + tauri2 + backend adapter`
-2. `feat: six-step shell + step transition + theme tokens`
-3. `feat: workflow state persistence (desktop appDataDir + portable + web localStorage)`
-4. `feat: roster parsing (file / csv paste / excel paste)`
-5. `feat: keyword stats + priority`
-6. `feat: draggable format builder (vue-draggable-plus, animation: 180)`
-7. `feat: file source input (web paste-list / desktop folder) + workflow reset rules`
-8. `feat: filename matching + mapping queue`
-9. `feat: plugin host skeleton + plugin market UI (availableInV3 flags)`
-10. `feat: rename execution (desktop) + command generation (web)`
-11. `ci: release workflow + pages + portable flag`
+### 10.1 硬性规则：提交信息一律使用中文
+
+**所有提交信息必须使用中文撰写。** 具体约定：
+
+- 格式为 `<type>: <中文描述>`。`type` 沿用 Conventional Commits 的英文关键字（`chore` / `feat` / `fix` / `refactor` / `test` / `docs` / `ci` / `style` / `perf`），**冒号之后的部分必须用中文**，不使用英文描述。
+- 标题行控制在约 50 个汉字以内，以动词开头，说清「做了什么」而不是「改了哪些文件」。
+- 需要补充说明时，空一行后写中文正文，用 `-` 分条列要点。
+- 禁止 `update`、`fix bug`、`wip`、`修改`、`提交` 这类无信息量的描述；也不要中英混杂写半句英文。
+- 中文与英文技术名词之间保留空格，代码标识符用反引号包裹，例如 `feat: 可拖拽格式编排（vue-draggable-plus，animation: 180）`。
+- 回退提交同样用中文，如 `revert: 回滚第 5 步映射队列的错误配对逻辑`。
+
+### 10.2 建议的 11 个提交
+
+按下列粒度拆分提交，每条提交只做一件事（中文描述里出现「与」时，说明两部分必须同时成立，不能只做一半）：
+
+1. `chore: 搭建 Vite + Vue3 + Vitest 脚手架、Tauri 2 与 backend 适配层`
+2. `feat: 六步外壳、步骤切换动画与主题变量`
+3. `feat: 工作流状态持久化（桌面 appDataDir + 便携模式 + Web localStorage）`
+4. `feat: 花名册解析（文件 / CSV 粘贴 / Excel 粘贴）`
+5. `feat: 关键字统计与优先级排序`
+6. `feat: 可拖拽格式编排（vue-draggable-plus，animation: 180）`
+7. `feat: 文件来源输入（Web 粘贴列表 / 桌面选目录）与工作流重置规则`
+8. `feat: 文件名匹配与映射队列`
+9. `feat: 插件宿主骨架与插件市场界面（availableInV3 标记）`
+10. `feat: 重命名执行（桌面）与命令生成（Web）`
+11. `ci: 发布工作流、Pages 部署与便携标记`
