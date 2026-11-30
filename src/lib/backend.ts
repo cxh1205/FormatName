@@ -14,7 +14,7 @@ import type {
   WorkflowState,
 } from './types'
 import { WORKFLOW_VERSION } from './types'
-import { applyPlatformString, type OSKind } from './platform'
+import { applyPlatformString, detectOS, type OSKind } from './platform'
 
 /** Web 端持久化用的 localStorage key。 */
 export const WEB_STATE_KEY = 'formatname.workflow'
@@ -70,15 +70,9 @@ export async function clearWorkflowState(): Promise<void> {
 
 /** 桌面端向系统取真实平台；Web 端保持 UA 推断结果。 */
 export async function resolvePlatform(): Promise<OSKind> {
-  if (!isTauri()) {
-    const { detectOS } = await import('./platform')
-    return detectOS()
-  }
+  if (!isTauri()) return detectOS()
   const { platform } = await import('@tauri-apps/plugin-os')
-  const detected = applyPlatformString(await platform())
-  if (detected) return detected
-  const { detectOS } = await import('./platform')
-  return detectOS()
+  return applyPlatformString(await platform()) ?? detectOS()
 }
 
 /** 生成一份空的工作流状态，持久化恢复失败时使用。 */

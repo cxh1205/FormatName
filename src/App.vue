@@ -1,22 +1,231 @@
 <script setup lang="ts">
-// 第 2 个提交会把这里替换成六步外壳（StepIndicator + StepTransition）。
-const productName = 'FormatName'
-const version = '3.0'
+import { computed, ref } from 'vue'
+import { onClickOutside } from '@vueuse/core'
+import StepIndicator from './components/StepIndicator.vue'
+import StepTransition from './components/StepTransition.vue'
+import ThemeSettings from './components/ThemeSettings.vue'
+import Step1Roster from './components/steps/Step1Roster.vue'
+import Step2Keywords from './components/steps/Step2Keywords.vue'
+import Step3Format from './components/steps/Step3Format.vue'
+import Step4Files from './components/steps/Step4Files.vue'
+import Step5Mapping from './components/steps/Step5Mapping.vue'
+import Step6Execute from './components/steps/Step6Execute.vue'
+import { useWorkflow } from './composables/useWorkflow'
+import { useTheme } from './composables/useTheme'
+import type { StepIndex } from './lib/types'
+
+const { step, direction, blockReason, canGoNext, canGoPrev, goTo, next, prev } = useWorkflow()
+const { resolvedMode, toggleMode } = useTheme()
+
+const stepComponents = {
+  1: Step1Roster,
+  2: Step2Keywords,
+  3: Step3Format,
+  4: Step4Files,
+  5: Step5Mapping,
+  6: Step6Execute,
+} as const satisfies Record<StepIndex, unknown>
+
+const currentComponent = computed(() => stepComponents[step.value])
+
+const showSettings = ref(false)
+const headerActions = ref<HTMLElement | null>(null)
+onClickOutside(headerActions, () => {
+  showSettings.value = false
+})
 </script>
 
 <template>
-  <main class="boot">
-    <h1>{{ productName }}</h1>
-    <p>{{ version }} 脚手架已就绪，等待六步外壳。</p>
-  </main>
+  <div class="app">
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">F</span>
+        <span class="brand-text">
+          <strong>FormatName</strong>
+          <span class="brand-version">3.0</span>
+        </span>
+      </div>
+
+      <div ref="headerActions" class="header-actions">
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm icon-btn"
+          :aria-label="resolvedMode === 'dark' ? '切换到亮色模式' : '切换到暗色模式'"
+          :title="resolvedMode === 'dark' ? '切换到亮色模式' : '切换到暗色模式'"
+          @click="toggleMode()"
+        >
+          <span aria-hidden="true">{{ resolvedMode === 'dark' ? '☀' : '☾' }}</span>
+        </button>
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm"
+          aria-haspopup="dialog"
+          :aria-expanded="showSettings"
+          @click="showSettings = !showSettings"
+        >
+          外观
+        </button>
+        <ThemeSettings v-if="showSettings" @close="showSettings = false" />
+      </div>
+    </header>
+
+    <div class="app-indicator">
+      <StepIndicator :current="step" @select="goTo" />
+    </div>
+
+    <main class="app-main">
+      <StepTransition :step-key="step" :direction="direction">
+        <component :is="currentComponent" />
+      </StepTransition>
+    </main>
+
+    <footer class="app-footer">
+      <p class="footer-hint">
+        <template v-if="step === 6">
+          <span class="faint">执行后仍可回到任意步骤修改，改动会自动重置后续结果。</span>
+        </template>
+        <template v-else-if="blockReason">
+          <span class="chip chip-warning">{{ blockReason }}</span>
+        </template>
+        <template v-else>
+          <span class="faint">本步已就绪，可以继续。</span>
+        </template>
+      </p>
+
+      <div class="footer-actions">
+        <button type="button" class="btn" :disabled="!canGoPrev" @click="prev">上一步</button>
+        <button
+          v-if="step < 6"
+          type="button"
+          class="btn btn-primary"
+          :disabled="!canGoNext"
+          @click="next"
+        >
+          下一步
+        </button>
+      </div>
+    </footer>
+  </div>
 </template>
 
 <style scoped>
-.boot {
+.app {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: min(920px, 100%);
   min-height: 100vh;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-5) var(--space-6);
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-mark {
   display: grid;
-  place-content: center;
-  gap: 0.5rem;
-  text-align: center;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 750;
+  font-size: 15px;
+  box-shadow: 0 6px 16px -8px var(--accent);
+}
+
+.brand-text {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 15px;
+}
+
+.brand-text strong {
+  font-weight: 680;
+  letter-spacing: -0.01em;
+}
+
+.brand-version {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.header-actions {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.icon-btn {
+  width: 30px;
+  padding: 0;
+  font-size: 14px;
+}
+
+.app-indicator {
+  padding: var(--space-2) var(--space-2) 0;
+}
+
+.app-main {
+  flex: 1;
+  min-height: 0;
+}
+
+.app-footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-card);
+}
+
+.footer-hint {
+  font-size: 13px;
+  min-height: 20px;
+}
+
+.footer-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+@media (max-width: 560px) {
+  .app {
+    padding: var(--space-3);
+  }
+
+  .app-footer {
+    padding: var(--space-3);
+  }
+
+  .footer-hint {
+    order: 2;
+    width: 100%;
+  }
 }
 </style>
