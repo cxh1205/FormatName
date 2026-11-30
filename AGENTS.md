@@ -1,0 +1,279 @@
+# AGENTS.md — FormatName 3.0 实现手册
+
+本文件面向 AI 编码助手。**在写任何代码之前，先读完本文。** 项目的核心约束不是“功能多”，而是“**核心薄、插件接口先留、平台差异收敛在一个适配层**”。六步状态机、持久化递进、跨平台多态、便携模式，这四件事是 3.0 区别于 2.x 的全部。
+
+## 1. 绝对约束
+
+- **组件层禁止直接导入 `@tauri-apps/*` 或任何插件相关 API**。所有与平台、持久化、插件生命周期相关的调用，必须经过 `src/lib/backend.ts` 和 `src/lib/pluginHost.ts`。组件和 composables 只调用这两个模块暴露的接口。
+- **Rust 侧保持“薄”**：`src-tauri/` 只负责五件事——列目录、执行重命名、读写状态文件、探测程序目录可写性、在插件启用时调用外部二进制。**匹配算法、统计、格式编排、插件启用判断、步骤递进逻辑全部在 TypeScript 中实现。**
+- **六步状态机不可绕过**。`step: 1 | 2 | 3 | 4 | 5 | 6`。第 5 步必须完成映射确认才能进入第 6 步。**回到前面的步骤并替换了数据时，后续步骤必须自动重置**（见第 5 节的递进规则）。
+- **3.0 只实现文件名匹配**。核心代码中**不得出现任何内容提取的调用**。插件市场展示接口和“即将推出”条目，`pluginHost.ts` 提供完整的注册、安装、调用骨架，但 `useAnalysis.ts` **不调用** `pluginHost.run()`。内容识别接入是 3.1 及以后的事。
+- **禁止网络请求**（插件市场中的用户主动安装操作除外，但 3.0 中插件市场以展示和接口验证为主，不强制实现真实下载）。
+
+## 2. 项目结构
+
+```
+formatname/
+├── src/                              # 共享 Vue 3 前端（桌面 + Web）
+│   ├── main.ts
+│   ├── App.vue                       # 六步外壳 + 步骤切换动画
+│   ├── lib/
+│   │   ├── backend.ts                # 唯一的平台适配层（IPC / 命令生成 / 持久化）
+│   │   ├── pluginHost.ts             # 插件注册、安装、调用骨架（3.0 不接入分析）
+│   │   ├── types.ts                  # 全部数据契约
+│   │   └── platform.ts               # OS 检测、命令语法、路径分隔符
+│   ├── composables/
+│   │   ├── useWorkflow.ts            # 六步状态机 + 递进重置 + 持久化协调
+│   │   ├── useRoster.ts              # 多源解析
+│   │   ├── useKeywords.ts            # 关键字统计与优先级
+│   │   ├── useFormatBuilder.ts       # 拖拽格式编排
+│   │   ├── useFileSource.ts          # 第 4 步：获取 FileEntry[]（Web 粘贴 / 桌面选文件夹）
+│   │   ├── useAnalysis.ts            # 文件名匹配 → 映射结果
+│   │   └── useTheme.ts               # 主题色（紫色默认，可换）+ 亮暗模式
+│   ├── components/
+│   │   ├── steps/Step1Roster.vue … Step6Execute.vue
+│   │   ├── KeywordStats.vue
+│   │   ├── FormatDraggable.vue       # 使用 vue-draggable-plus
+│   │   ├── FileSourceInput.vue       # 第 4 步的双形态输入
+│   │   ├── MappingQueue.vue
+│   │   ├── PluginMarket.vue
+│   │   └── StepTransition.vue        # 六步之间的过渡动画容器
+│   └── styles/
+│       ├── tokens.css                # --accent 默认紫色，可被用户设置覆盖
+│       └── global.css
+├── src-tauri/
+│   ├── src/
+│   │   ├── main.rs
+│   │   ├── lib.rs                    # 只声明模块和 re-export
+│   │   ├── commands/
+│   │   │   ├── rename.rs             # 执行重命名 + 写 manifest
+│   │   │   ├── list.rs               # 列目录
+│   │   │   └── plugin_bridge.rs      # 调用外部二进制（3.0 中仅骨架）
+│   │   └── state.rs                  # 读写状态文件 + 便携模式路径解析
+│   ├── Cargo.toml
+│   ├── tauri.conf.json
+│   └── capabilities/default.json
+├── vitest.config.ts
+└── .github/workflows/release.yml
+```
+
+## 3. 数据契约（先写 `types.ts`）
+
+```ts
+// 工作流状态：持久化的核心
+export interface WorkflowState {
+  step: 1 | 2 | 3 | 4 | 5 | 6;
+  rosterFingerprint: string;          // 花名册内容的哈希
+  roster: RosterData | null;          // Web 端持久化；桌面端可存路径或完整数据
+  selectedKeywords: string[];
+  formatSegments: FormatSegment[];
+  fileSource: FileSourceState;        // 第 4 步的输入状态
+  mappings: MappingPair[];
+  version: number;
+}
+
+export interface RosterData {
+  headers: string[];
+  rows: string[][];
+  source: 'xlsx' | 'csv' | 'clipboard-html' | 'clipboard-text';
+}
+
+export interface FormatSegment {
+  id: string;
+  kind: 'field' | 'separator';
+  value: string;
+}
+
+// 第 4 步的输入状态：Web 和桌面共用同一个结构
+export interface FileSourceState {
+  mode: 'pasted-list' | 'folder';
+  pastedText?: string;                // Web 端粘贴的文件名列表原文
+  folderPath?: string;                // 桌面端选择的文件夹路径
+  entries: string[];                  // 解析后的文件名列表（不含路径）
+}
+
+export interface MappingPair {
+  fileName: string;
+  rowIndex: number;       // -1 表示自定义名称
+  customName?: string;
+}
+
+// 插件契约：3.0 只定义不实现
+export interface PluginManifest {
+  id: string;
+  name: string;
+  version: string;
+  description: string;
+  supportedExtensions: string[];
+  runtimeDependency?: 'pandoc' | 'none';
+  installSource: { github?: string; gitcode?: string };
+  capabilities: Array<'extract-text' | 'extract-semantic' | 'ocr'>;
+  requiresProgress: boolean;
+  requiresCancel: boolean;
+  availableInV3: boolean;             // 3.0 中为 false 的条目显示“即将推出”
+}
+
+export interface PluginInstance {
+  manifest: PluginManifest;
+  status: 'installed' | 'not-installed' | 'installing' | 'error';
+  binaryPath?: string;
+}
+```
+
+## 4. 前端界面布局设计
+
+**整体外壳**：顶部是 `StepIndicator`（六个圆点 + 当前步骤高亮），下方是 `<StepTransition>` 包裹的 `<component :is="currentStepComponent" />`，底部是“上一步 / 下一步”操作栏。**第 6 步不显示“下一步”**，取而代之的是“执行 / 复制命令”。
+
+**步骤切换动画**：使用 Vue 的 `<Transition name="step-slide" mode="out-in">`，`transform: translateX(±16px)` 和 `opacity` 过渡，时长 **180–220ms**，缓动 `cubic-bezier(0.2, 0.8, 0.2, 1)`。**不要使用华丽的位移或缩放**。
+
+**各步骤的界面要点**：
+
+- **第 1 步（花名册）** ：三个并排的输入卡片——“上传文件”“粘贴 CSV”“粘贴 Excel 内容”。解析后显示表头确认区，允许切换首行是否为表头。**粘贴 Excel 时优先读取 `text/html`**，用 `DOMParser` 还原列位。
+- **第 2 步（关键字）** ：左列是统计卡片（非空率、唯一值数量、重复组数），右列是“匹配顺序预览”。默认勾选唯一值最多的列。
+- **第 3 步（格式）** ：`<VueDraggable v-model="segments" :animation="180">`。**`animation: 180` 是避让动画的关键**。分隔符是列表中的独立元素，可从下方面板拖入，也可重复出现。下方实时预览。
+- **第 4 步（文件清单）** ：`FileSourceInput.vue` 根据 `isTauri()` 显示两种形态：
+  - **桌面端**：一个大按钮“选择作业文件夹”，调用 `invoke('list_files', { folder })`，返回 `FileEntry[]` 展示为可滚动的文件名列表。
+  - **网页端**：一个 textarea，提示“把作业文件夹里的文件名粘贴到这里，每行一个”，加一个“上传 .txt 文件”的按钮作为替代。解析后同样展示为文件名列表。**网页端不列目录，这是浏览器的硬限制，UI 上要明确说明。**
+- **第 5 步（映射）** ：左侧是未匹配 / 重复文件队列，右侧是可搜索的花名册学生列表。点击左侧文件再点击右侧学生建立映射。提供“自由输入”入口。**3.0 中这一页不出现“内容识别”开关**，因为内容识别尚未实现。
+- **第 6 步（执行 / 命令）** ：桌面端显示重命名摘要和“执行”按钮；网页端显示平台切换和命令文本，提供“复制全部”。**第 6 步不显示“下一步”。**
+
+**主题**：`tokens.css` 中 `--accent` 默认为紫色，设置页允许用户更换主色，写入持久化后即时生效。亮暗模式通过 `useColorMode` 管理，`.dark` 覆盖变量。**不要引入 Tailwind 或组件库的主题体系。**
+
+## 5. 前后端解耦、持久化与跨平台多态
+
+### 5.1 `backend.ts`：唯一的平台分叉点
+
+```ts
+export const isTauri = (): boolean => typeof window !== 'undefined' && '__TAURI__' in window;
+
+export async function listFiles(folder: string): Promise<string[]> {
+  if (isTauri()) return invoke('list_files', { folder });
+  throw new Error('Web 端不列目录，文件名列表由用户粘贴');
+}
+
+export async function renameFiles(folder: string, plan: RenamePlan): Promise<RenameReport> {
+  if (isTauri()) return invoke('rename_files', { folder, plan });
+  throw new Error('Web 端不执行重命名');
+}
+
+export function generateCommands(plan: RenamePlan, os: 'windows' | 'macos' | 'linux'): string {
+  // Windows → ren，macOS/Linux → mv；双引号转义，空格用双引号包裹
+}
+
+export async function loadWorkflowState(): Promise<WorkflowState | null> {
+  if (isTauri()) return invoke('load_state');
+  const raw = localStorage.getItem('formatname.workflow');
+  return raw ? JSON.parse(raw) : null;
+}
+
+export async function saveWorkflowState(state: WorkflowState): Promise<void> {
+  if (isTauri()) return invoke('save_state', { state });
+  localStorage.setItem('formatname.workflow', JSON.stringify(state));
+}
+```
+
+**组件和 composables 只调用 `backend.ts`，不关心 `isTauri()` 的分支。**
+
+### 5.2 持久化：三条路径，一套接口
+
+这是 3.0 需要在 Rust 侧做一次**路径决策**的地方。
+
+**桌面安装版 → 系统标准路径**。遵循系统规范是安装版的基本职责：
+
+| 平台 | 路径 |
+|---|---|
+| macOS | `~/Library/Application Support/com.formatname.app/` |
+| Windows | `C:\Users\<User>\AppData\Roaming\com.formatname.app\` |
+| Linux | `~/.local/share/com.formatname.app/` |
+
+**桌面免安装版 → 便携模式，程序同目录**。免安装版的用户预期就是“解压即用、删除即清”，状态文件放在程序旁的 `data/` 子目录里，用户清理时一目了然。
+
+**为什么安装版不跟随免安装版放同目录**：安装版通常被装到 `Program Files`、`/Applications` 或 `/usr/bin` 这类**受保护目录**，普通用户对该目录没有写权限，放状态文件会导致启动即失败或需要提权。此外，多用户系统下共享一个程序目录意味着多个用户会共享同一份状态，违背用户隔离原则。系统标准路径本身就是为“应用数据”设计的，安装版遵循它才是正确的做法。**所以答案是：免安装版放同目录，安装版保持系统路径，不统一。**
+
+**实现方式（`src-tauri/src/state.rs`）** ：
+
+1. **便携标记探测**：程序启动时检查可执行文件所在目录是否存在 `portable.flag` 文件，或检查是否存在 `data/` 目录且可写。两种信号任一命中即进入便携模式。
+2. **可写性探测**：在目标目录尝试创建并删除一个临时文件。失败则回退到系统标准路径，并在日志中记录原因。
+3. **路径解析优先级**：`FORMATNAME_DATA_DIR` 环境变量 → 便携模式目录 → 系统标准路径。
+4. **状态文件**：`workflow.json`，扁平的 JSON，`tauri-plugin-store` 或直接 `serde_json` 读写均可。**不要引入 SQLite**，数据量远未达到需要数据库的程度。
+
+**网页端的持久化**：`localStorage` 保存 `WorkflowState`，**包括花名册内容本身**。几百行 × 几列的表格式 JSON 通常只有几十 KB，`localStorage` 的 5 MB 上限完全够用。这样用户刷新页面或第二天再打开时，**不需要重新上传花名册**，直接恢复到上次的步骤和已选关键字。文件列表（第 4 步的 `entries`）也可以持久化，体积同样很小。
+
+### 5.3 状态递进的规则（`useWorkflow.ts`）
+
+1. 每次进入应用时读取持久化的 `WorkflowState`。如果存在且花名册数据有效（Web 端从 `localStorage` 恢复，桌面端从状态文件恢复或重新关联路径），**`step` 直接恢复到上次的位置**。
+2. 用户在**第 1 步**替换了花名册，计算新指纹。指纹不同则**清空第 2–6 步的全部派生状态**，`step` 重置为 2。
+3. 用户在**第 2 步**修改了关键字勾选，清空第 3–6 步的派生状态，`step` 重置为 3。
+4. 用户在**第 3 步**修改了格式编排，清空第 5–6 步的派生状态（第 4 步的文件列表保留），`step` 重置为 4。
+5. 用户在**第 4 步**更换了文件来源，清空第 5–6 步的派生状态，`step` 重置为 5。
+6. **第 5 步的映射是用户手动决策的产物**，只在花名册被替换或文件来源被更换时清空，关键字和格式的变化不自动清空映射。
+7. 保存时机：每次步骤切换、每次关键状态变更后防抖保存（约 300ms），避免频繁写盘。
+
+### 5.4 操作系统识别
+
+`platform.ts` 的 `detectOS()`：桌面端通过 `@tauri-apps/plugin-os` 的 `platform()` 获取，网页端通过 `navigator.userAgent` 推断。命令生成和路径分隔符基于这个结果。**不要假设用户一定在 Windows 上。**
+
+## 6. 插件接口（3.0 只留骨架）
+
+### 6.1 插件不是 Tauri 的 Rust 插件
+
+FormatName 的插件是**可独立分发的外部二进制 + 一份 manifest**，由 `pluginHost.ts` 管理生命周期。Tauri 的 plugin 是编译时依赖，无法运行时安装，**不要混用**。
+
+### 6.2 3.0 的插件范围
+
+`pluginHost.ts` 提供完整的接口：`registerManifest`、`install`、`uninstall`、`run`、`getInstances`。`PluginMarket.vue` 展示插件列表，其中：
+
+- `availableInV3: true` 的条目可以正常展示安装按钮（3.0 中可保留一个纯文本插件的占位实现，用于验证调用链）。
+- `availableInV3: false` 的条目（Office、PDF、OCR、图片 / 视频 / 录音语义）显示“即将推出”标签，**安装按钮禁用**，点击时弹出说明：“内容识别将在后续版本提供，3.0 仅基于文件名匹配。”
+
+**`useAnalysis.ts` 在 3.0 中不调用 `pluginHost.run()`。** 第 5 步的映射完全基于文件名。这是硬性边界，不要在实现过程中“顺手”接入。
+
+### 6.3 为后续版本预留的调用链
+
+`pluginHost.run(pluginId, filePath, options)` 的签名在 3.0 就定好：返回 `AsyncIterable<ExtractResult>` 或 `Promise<ExtractResult>`，带 `signal: AbortSignal`。Rust 侧 `plugin_bridge.rs` 提供 `run_plugin` 命令的骨架，3.0 中不注册到 `invoke_handler`。这样 3.1 接入时不需要改动接口。
+
+## 7. 明确禁止的事项
+
+- ❌ 不要在 `components/` 中直接 `import { invoke }` 或 `import { Store }`。
+- ❌ 不要在 3.0 中实现任何内容提取调用。插件接口存在不等于功能存在。
+- ❌ 不要在核心代码中写 `if (extension === '.pdf')` 这类硬编码。
+- ❌ 不要统一安装版和免安装版的持久化路径。安装版走系统标准路径，免安装版走便携模式，用可写性探测兜底。
+- ❌ 不要在网页端拒绝持久化花名册。`localStorage` 的体积完全够用，拒绝持久化只会让用户体验倒退。
+- ❌ 不要在花名册被替换时保留旧的映射。
+- ❌ 不要为“避让动画”引入重型动画库。`vue-draggable-plus` 的 `animation` 选项已足够，必要时用 CSS transition 补充，不引入 GSAP / Anime.js。
+- ❌ 不要引入 Pinia / Vuex。状态用 composables 的模块级 `ref` / `reactive`，通过 `useWorkflow()` 共享。
+
+## 8. 测试与验收
+
+- Vitest 覆盖核心纯函数：`buildNewName`、匹配优先级排序、**六步递进重置逻辑**（重点是第 4 步更换文件来源时的重置）、命令生成（三平台各一组）、`parseFileList`（粘贴文本按行拆分、去空行）。
+- 手动验收清单：
+  - `pnpm dev`（Web）下六步可走通，第 4 步粘贴文件名列表后进入映射，命令生成可执行。
+  - **Web 端刷新页面后，花名册、已选关键字、格式编排、文件列表全部恢复**，不需要重新上传。
+  - `pnpm tauri dev`（桌面）下六步可走通，第 4 步选择文件夹后列出文件，重命名后文件实际改名。
+  - **免安装版（`--no-bundle` 产物）运行后，状态文件出现在 exe 同目录的 `data/` 下**；把 exe 移到只读目录后，状态文件回退到系统标准路径。
+  - 安装版运行后，状态文件出现在 `appDataDir`，程序目录下没有多余文件。
+  - 关闭应用再打开，`step` 恢复到上次位置。
+  - 第 1 步替换花名册 → 第 2–6 步清空；第 3 步修改格式 → 第 5–6 步清空但第 4 步文件列表保留。
+  - 拖拽格式元素时，其他元素有约 180ms 的平滑避让。
+  - 插件市场中 `availableInV3: false` 的条目显示“即将推出”，按钮禁用。
+
+## 9. CI 与分发
+
+- `release.yml`：`tauri-action` 构建三平台安装包 + 免安装产物；Windows 额外 `--no-bundle` 单文件 exe；macOS 把 `.app` 压成 zip；Linux 保留 `.deb` 和 `.AppImage`。
+- **免安装版构建时，在产物目录中写入 `portable.flag`**，确保便携模式默认生效。安装版不写这个文件。
+- **Web 部署单独 job**：`pnpm build` 后 `actions/deploy-pages` 推送到 GitHub Pages。Web 构建不需要 Rust，可以和 Tauri 构建并行。
+- 插件二进制的分发不在主应用的 Release 中，3.0 也不实际分发插件二进制。
+
+## 10. 建议的提交粒度
+
+1. `chore: scaffold vite+vue3+vitest + tauri2 + backend adapter`
+2. `feat: six-step shell + step transition + theme tokens`
+3. `feat: workflow state persistence (desktop appDataDir + portable + web localStorage)`
+4. `feat: roster parsing (file / csv paste / excel paste)`
+5. `feat: keyword stats + priority`
+6. `feat: draggable format builder (vue-draggable-plus, animation: 180)`
+7. `feat: file source input (web paste-list / desktop folder) + workflow reset rules`
+8. `feat: filename matching + mapping queue`
+9. `feat: plugin host skeleton + plugin market UI (availableInV3 flags)`
+10. `feat: rename execution (desktop) + command generation (web)`
+11. `ci: release workflow + pages + portable flag`
