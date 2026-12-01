@@ -7,8 +7,14 @@ import {
   saveWorkflowState,
 } from '../lib/backend'
 import { sanitizeWorkflowState, snapshotWorkflowState } from '../lib/persistence'
-import { STEPS, type StepIndex, type WorkflowState } from '../lib/types'
-import { advanceBlockReason, canAdvance, nextStepOf } from '../lib/workflowRules'
+import { STEPS, type RosterData, type StepIndex, type WorkflowState } from '../lib/types'
+import {
+  advanceBlockReason,
+  canAdvance,
+  nextStepOf,
+  resetAfterRosterChange,
+  rosterFingerprint,
+} from '../lib/workflowRules'
 
 /** 防抖保存间隔：切步骤和改数据都很频繁，300ms 足够合并掉连续写入。 */
 const SAVE_DEBOUNCE_MS = 300
@@ -111,6 +117,22 @@ export function useWorkflow() {
     goTo((state.step - 1) as StepIndex)
   }
 
+  /**
+   * 采用一份花名册。
+   * 指纹变化时按第 5.3 节的规则清空第 2–6 步的派生状态并重置到第 2 步；
+   * 指纹相同（重复上传同一份）则只覆盖数据，不动当前进度。
+   */
+  function applyRoster(roster: RosterData): void {
+    const reset = resetAfterRosterChange(state, roster)
+    if (reset) {
+      Object.assign(state, reset)
+      direction.value = 'forward'
+      return
+    }
+    state.roster = roster
+    state.rosterFingerprint = rosterFingerprint(roster)
+  }
+
   return {
     state,
     steps: STEPS,
@@ -125,5 +147,6 @@ export function useWorkflow() {
     goTo,
     next,
     prev,
+    applyRoster,
   }
 }
