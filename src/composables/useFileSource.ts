@@ -26,7 +26,7 @@ function messageOf(error: unknown): string {
 export function useFileSource() {
   const { state, setFileSource } = useWorkflow()
 
-  /** 能力由 backend 判定，composable 与组件不再直接调用 isTauri()。 */
+  /** 能力由 backend 判定，composable 与组件不再自行判断运行环境。 */
   const capability = fileSourceCapability()
   const desktop = capability === 'folder'
   const mode = computed<FileSourceMode>(() => state.fileSource.mode)

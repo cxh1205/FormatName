@@ -1,0 +1,228 @@
+name: Release
+
+# 触发方式：
+# - 推送 v* 标签：构建三平台安装包 + 免安装产物，并部署 Web 到 GitHub Pages；
+# - 手动运行：只跑校验与 Web 部署，便于先验证流水线。
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '22'
+  PNPM_VERSION: '10'
+
+jobs:
+  verify:
+    name: 校验（测试 + 架构边界）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      # AGENTS.md 第 1 节：组件与 composables 不得直接触碰平台 API
+      - name: 架构边界 · 禁止直接导入 Tauri API
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -rn --include='*.ts' --include='*.vue' '@tauri-apps' src/components src/composables; then
+            echo "::error::组件或 composables 直接导入了 @tauri-apps/*，必须经过 src/lib/backend.ts 或 src/lib/pluginHost.ts"
+            exit 1
+          fi
+          echo "✔ 组件与 composables 没有直接导入 Tauri API"
+
+      - name: 架构边界 · isTauri 只允许出现在适配层
+        shell: bash
+        run: |
+          set -euo pipefail
+          hits=$(grep -rn --include='*.ts' --include='*.vue' 'isTauri(' src \
+            | grep -v 'src/lib/backend.ts' \
+            | grep -v 'src/lib/pluginHost.ts' \
+            | grep -v '__tests__' \
+            | grep -vE ':[0-9]+:[[:space:]]*(\*|//)' || true)
+          if [ -n "$hits" ]; then
+            echo "$hits"
+            echo "::error::isTauri() 只能出现在 backend.ts / pluginHost.ts，请改用 fileSourceCapability() / canExecuteRename()"
+            exit 1
+          fi
+          echo "✔ 平台判断收敛在适配层"
+
+      - name: 运行单元测试
+        run: pnpm test:run
+
+      - name: 类型检查与 Web 构建
+        run: pnpm build
+
+  web:
+    name: Web 构建与 Pages 部署
+    needs: verify
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      # Web 端不需要 Rust，与 Tauri 构建互不阻塞
+      - name: 构建 Web 版
+        run: pnpm build
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: 部署到 GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  tauri:
+    name: 桌面构建（${{ matrix.name }}）
+    needs: verify
+    if: startsWith(github.ref, 'refs/tags/')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            platform: windows-latest
+            bundles: nsis,msi
+          - name: macOS
+            platform: macos-latest
+            bundles: app,dmg
+          - name: Linux
+            platform: ubuntu-22.04
+            bundles: deb,appimage
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: 安装 Linux 构建依赖
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            patchelf
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 构建安装包并写入 Release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          args: --bundles ${{ matrix.bundles }}
+          tagName: ${{ github.ref_name }}
+          releaseName: FormatName ${{ github.ref_name }}
+          releaseDraft: true
+          prerelease: false
+
+      # ---------- 免安装产物 ----------
+
+      - name: 构建 Windows 免安装单文件
+        if: matrix.platform == 'windows-latest'
+        shell: bash
+        run: pnpm tauri build --no-bundle
+
+      - name: 写入 Windows 便携标记
+        if: matrix.platform == 'windows-latest'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p portable
+          exe=$(find src-tauri/target/release -maxdepth 1 -type f -name '*.exe' | head -n 1)
+          if [ -z "$exe" ]; then
+            echo "::error::没有找到免安装产物 exe"
+            exit 1
+          fi
+          cp "$exe" portable/FormatName.exe
+          # 免安装版默认进入便携模式：状态文件写到 exe 同目录的 data/
+          : > portable/portable.flag
+          printf '免安装版：将 portable.flag 与 FormatName.exe 放在同一目录即可，状态文件会写入同目录的 data/。\n' > portable/使用说明.txt
+
+      - name: 打包 macOS 免安装产物并写入便携标记
+        if: matrix.platform == 'macos-latest'
+        shell: bash
+        run: |
+          set -euo pipefail
+          app=$(find src-tauri/target/release/bundle/macos -maxdepth 1 -name '*.app' | head -n 1)
+          if [ -z "$app" ]; then
+            echo "::error::没有找到 .app 产物"
+            exit 1
+          fi
+          # 便携标记必须与可执行文件同目录（.app/Contents/MacOS/），否则探测不到
+          : > "$app/Contents/MacOS/portable.flag"
+          mkdir -p portable
+          ditto -c -k --sequesterRsrc --keepParent "$app" portable/FormatName-macos-portable.zip
+
+      - name: 整理 Linux 免安装产物
+        if: matrix.platform == 'ubuntu-22.04'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p portable
+          cp src-tauri/target/release/bundle/appimage/*.AppImage portable/ || true
+          # AppImage 是单文件，无法在旁边放 portable.flag；
+          # 需要便携存储时用 FORMATNAME_DATA_DIR 指定数据目录。
+          printf 'AppImage：如需要便携存储，请设置环境变量 FORMATNAME_DATA_DIR 指向可写目录。\n' > portable/使用说明.txt
+
+      - name: 上传免安装产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: formatname-${{ matrix.name }}-portable
+          path: portable
+          if-no-files-found: warn
