@@ -90,7 +90,7 @@ export function useRoster() {
         applyMatrix(parseDelimitedText(await file.text()), rosterSourceOf(file.name), file.name)
         return true
       }
-      error.value = '不支持的文件类型，请使用 .xlsx / .xls / .csv / .txt'
+      error.value = '不支持的文件类型：花名册必须是表格（.xlsx / .xls / .csv）'
       return false
     } catch (err) {
       error.value = `解析失败：${err instanceof Error ? err.message : String(err)}`

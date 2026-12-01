@@ -78,11 +78,11 @@ function restart(): void {
         @drop.prevent="onDrop"
       >
         <h3>上传文件</h3>
-        <p class="muted">支持 .xlsx / .xls / .csv / .txt，也可以直接把文件拖进来。</p>
+        <p class="muted">支持 .xlsx / .xls / .csv 表格文件，也可以直接把文件拖进来。</p>
         <input
           ref="fileInput"
           type="file"
-          accept=".xlsx,.xls,.csv,.txt"
+          accept=".xlsx,.xls,.csv"
           class="hidden-input"
           @change="onFileChange"
         />

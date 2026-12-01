@@ -157,11 +157,13 @@ export function tableToRoster(
 export type RosterFileKind = 'xlsx' | 'text'
 
 const XLSX_EXTENSIONS = ['.xlsx', '.xls', '.xlsm'] as const
-const TEXT_EXTENSIONS = ['.csv', '.tsv', '.txt'] as const
+/** 只接受表格类纯文本：.txt 无法保证列结构，不再作为花名册来源。 */
+const TEXT_EXTENSIONS = ['.csv', '.tsv'] as const
 
 /**
  * 判断花名册文件走哪种解析器。
  * 先看扩展名，拿不到时看 MIME（浏览器拖拽有时不给扩展名）。
+ * 注意：.txt 不是表格，这里明确不支持。
  */
 export function rosterFileKind(fileName: string, mimeType = ''): RosterFileKind | null {
   const name = fileName.toLowerCase()
@@ -170,7 +172,7 @@ export function rosterFileKind(fileName: string, mimeType = ''): RosterFileKind 
 
   const mime = mimeType.toLowerCase()
   if (mime.includes('spreadsheet') || mime.includes('excel') || mime.includes('sheet')) return 'xlsx'
-  if (mime.startsWith('text/')) return 'text'
+  if (mime === 'text/csv' || mime === 'text/tab-separated-values') return 'text'
   return null
 }
 

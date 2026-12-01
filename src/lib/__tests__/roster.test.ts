@@ -137,7 +137,12 @@ describe('rosterFileKind', () => {
     expect(rosterFileKind('花名册.xlsx')).toBe('xlsx')
     expect(rosterFileKind('花名册.XLS')).toBe('xlsx')
     expect(rosterFileKind('花名册.csv')).toBe('text')
-    expect(rosterFileKind('花名册.txt')).toBe('text')
+    expect(rosterFileKind('花名册.tsv')).toBe('text')
+  })
+
+  it('拒绝 .txt：花名册必须是表格', () => {
+    expect(rosterFileKind('花名册.txt')).toBeNull()
+    expect(rosterFileKind('花名册', 'text/plain')).toBeNull()
   })
 
   it('扩展名不认识时用 MIME 兜底', () => {
