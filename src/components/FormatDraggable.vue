@@ -18,11 +18,17 @@ function onUpdate(value: FormatSegment[] | undefined): void {
 
 <template>
   <!-- animation: 180 是避让动画的关键，不要改成更重的动画库 -->
+  <!-- Windows 的 WebView2 里原生 HTML5 拖拽不可靠，必须走 Sortable 的 fallback 模式 -->
   <VueDraggable
     :model-value="props.segments"
     :animation="180"
     handle=".drag-handle"
     ghost-class="segment-ghost"
+    drag-class="segment-dragging"
+    :force-fallback="true"
+    :fallback-on-body="true"
+    :fallback-tolerance="4"
+    :swap-threshold="0.65"
     class="segment-list"
     :class="{ empty: props.segments.length === 0 }"
     @update:model-value="onUpdate"
@@ -71,6 +77,7 @@ function onUpdate(value: FormatSegment[] | undefined): void {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  max-width: 100%;
   padding: 6px 8px 6px 6px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -101,6 +108,11 @@ function onUpdate(value: FormatSegment[] | undefined): void {
 }
 
 .segment-field {
+  display: inline-block;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 13px;
   font-weight: 600;
   color: var(--accent);
@@ -138,5 +150,12 @@ function onUpdate(value: FormatSegment[] | undefined): void {
   opacity: 0.4;
   background: var(--accent-soft);
   border-style: dashed;
+}
+
+/* fallback 模式下被拖动的元素，保持在可视区内且不遮挡边缘 */
+.segment-dragging {
+  opacity: 0.95;
+  z-index: 50;
+  box-shadow: var(--shadow-pop);
 }
 </style>

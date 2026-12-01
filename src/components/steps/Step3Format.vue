@@ -195,6 +195,10 @@ function addCustom(): void {
 }
 
 .palette-btn {
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 5px 10px;
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -211,7 +215,9 @@ function addCustom(): void {
   color: var(--accent);
 }
 
+/* 关键字列名可能很长：限宽 + 省略号，不要把整行撑满 */
 .field-btn {
+  max-width: 160px;
   font-weight: 550;
 }
 
