@@ -37,6 +37,18 @@ export async function renameFiles(folder: string, plan: RenamePlan): Promise<Ren
   throw new Error('Web 端不执行重命名，请复制命令到终端运行')
 }
 
+/** 弹出系统文件夹选择框。Web 端没有这个能力，返回 null。 */
+export async function pickFolder(): Promise<string | null> {
+  if (!isTauri()) return null
+  const { open } = await import('@tauri-apps/plugin-dialog')
+  const selected = await open({
+    directory: true,
+    multiple: false,
+    title: '选择作业文件夹',
+  })
+  return typeof selected === 'string' ? selected : null
+}
+
 /** 读取工作流状态。桌面读状态文件，Web 读 localStorage。 */
 export async function loadWorkflowState(): Promise<WorkflowState | null> {
   if (isTauri()) return invoke<WorkflowState | null>('load_state')

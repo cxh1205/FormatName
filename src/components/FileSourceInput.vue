@@ -1,0 +1,236 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { useFileSource } from '../composables/useFileSource'
+
+const {
+  desktop,
+  entries,
+  folderPath,
+  pastedText,
+  hasEntries,
+  sizeLabel,
+  error,
+  busy,
+  sizeOf,
+  chooseFolder,
+  reload,
+  loadPasted,
+  loadTxtFile,
+  clear,
+} = useFileSource()
+
+const txtInput = ref<HTMLInputElement | null>(null)
+
+onMounted(() => {
+  // 桌面端恢复上次的文件夹后自动重新列一次，保证文件清单是最新的。
+  if (desktop && folderPath.value !== '' && entries.value.length === 0) void reload()
+})
+
+function parsePasted(): void {
+  loadPasted(pastedText.value)
+}
+
+async function onTxtChange(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (file) await loadTxtFile(file)
+  input.value = ''
+}
+</script>
+
+<template>
+  <div class="source">
+    <!-- 桌面端：选择文件夹 -->
+    <section v-if="desktop" class="pane desktop">
+      <div class="pane-head">
+        <h3>选择作业文件夹</h3>
+        <span class="chip">桌面端</span>
+      </div>
+      <p class="muted">应用会读取该文件夹下的文件（不递归、跳过子目录与隐藏文件）。</p>
+      <div class="row">
+        <button type="button" class="btn btn-primary" :disabled="busy" @click="chooseFolder">
+          {{ busy ? '读取中…' : '选择作业文件夹' }}
+        </button>
+        <button type="button" class="btn" :disabled="busy || !folderPath" @click="reload">刷新列表</button>
+        <button type="button" class="btn btn-ghost" :disabled="!hasEntries" @click="clear">清空</button>
+      </div>
+      <p v-if="folderPath" class="folder" :title="folderPath">{{ folderPath }}</p>
+    </section>
+
+    <!-- 网页端：粘贴文件名列表 -->
+    <section v-else class="pane web">
+      <div class="pane-head">
+        <h3>粘贴文件名列表</h3>
+        <span class="chip">网页端</span>
+      </div>
+      <p class="muted">
+        把作业文件夹里的文件名粘贴到这里，每行一个。浏览器不允许网页读取本地目录，这是硬限制，
+        所以网页端以「生成命令」而不是「直接重命名」的方式工作。
+      </p>
+      <textarea
+        v-model="pastedText"
+        class="field"
+        rows="6"
+        spellcheck="false"
+        placeholder="张三的作业.docx&#10;李四 作业.pdf&#10;王五.docx"
+      />
+      <div class="row">
+        <button type="button" class="btn btn-primary" @click="parsePasted">解析列表</button>
+        <input ref="txtInput" type="file" accept=".txt,text/plain" class="hidden-input" @change="onTxtChange" />
+        <button type="button" class="btn" @click="txtInput?.click()">上传 .txt 文件</button>
+        <button type="button" class="btn btn-ghost" :disabled="!hasEntries" @click="clear">清空</button>
+      </div>
+    </section>
+
+    <p v-if="error" class="alert" role="alert">{{ error }}</p>
+
+    <section v-if="hasEntries" class="file-panel">
+      <header class="file-head">
+        <h3>文件清单</h3>
+        <span class="faint tiny">
+          {{ entries.length }} 个文件<template v-if="sizeLabel"> · {{ sizeLabel }}</template>
+        </span>
+      </header>
+      <ul class="file-list">
+        <li v-for="(name, index) in entries" :key="name" class="file-item">
+          <span class="file-index">{{ index + 1 }}</span>
+          <span class="file-name" :title="name">{{ name }}</span>
+          <span v-if="sizeOf(name)" class="file-size faint">{{ sizeOf(name) }}</span>
+        </li>
+      </ul>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.source {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+}
+
+.pane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.pane-head h3 {
+  font-size: 14px;
+}
+
+.pane p {
+  font-size: 13px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.folder {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.hidden-input {
+  display: none;
+}
+
+.alert {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.file-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.file-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.file-head h3 {
+  font-size: 14px;
+}
+
+.tiny {
+  font-size: 11.5px;
+}
+
+.file-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  max-height: 300px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.file-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+}
+
+.file-item:nth-child(odd) {
+  background: var(--surface-hover);
+}
+
+.file-index {
+  width: 26px;
+  flex: none;
+  color: var(--text-faint);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.file-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-size {
+  flex: none;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+</style>

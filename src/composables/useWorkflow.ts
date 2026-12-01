@@ -7,11 +7,19 @@ import {
   saveWorkflowState,
 } from '../lib/backend'
 import { sanitizeWorkflowState, snapshotWorkflowState } from '../lib/persistence'
-import { STEPS, type FormatSegment, type RosterData, type StepIndex, type WorkflowState } from '../lib/types'
+import {
+  STEPS,
+  type FileSourceState,
+  type FormatSegment,
+  type RosterData,
+  type StepIndex,
+  type WorkflowState,
+} from '../lib/types'
 import {
   advanceBlockReason,
   canAdvance,
   nextStepOf,
+  resetAfterFileSourceChange,
   resetAfterFormatChange,
   resetAfterKeywordChange,
   resetAfterRosterChange,
@@ -176,6 +184,24 @@ export function useWorkflow() {
     direction.value = 'forward'
   }
 
+  /**
+   * 更新第 4 步的文件来源。
+   * 更换来源（含重新列目录）会清空第 5–6 步的映射；花名册与格式保持不变。
+   */
+  function setFileSource(fileSource: FileSourceState, options: { keepStep?: boolean } = {}): void {
+    const same = JSON.stringify(fileSource) === JSON.stringify(state.fileSource)
+    if (same) return
+
+    if (options.keepStep) {
+      state.fileSource = { ...fileSource, entries: [...fileSource.entries] }
+      state.mappings = []
+      return
+    }
+
+    Object.assign(state, resetAfterFileSourceChange(state, fileSource))
+    direction.value = 'forward'
+  }
+
   return {
     state,
     steps: STEPS,
@@ -193,5 +219,6 @@ export function useWorkflow() {
     applyRoster,
     setKeywords,
     setFormatSegments,
+    setFileSource,
   }
 }
