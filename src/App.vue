@@ -4,6 +4,7 @@ import { onClickOutside } from '@vueuse/core'
 import StepIndicator from './components/StepIndicator.vue'
 import StepTransition from './components/StepTransition.vue'
 import ThemeSettings from './components/ThemeSettings.vue'
+import PluginMarket from './components/PluginMarket.vue'
 import Step1Roster from './components/steps/Step1Roster.vue'
 import Step2Keywords from './components/steps/Step2Keywords.vue'
 import Step3Format from './components/steps/Step3Format.vue'
@@ -36,6 +37,7 @@ const stepComponents = {
 const currentComponent = computed(() => stepComponents[step.value])
 
 const showSettings = ref(false)
+const showPlugins = ref(false)
 const headerActions = ref<HTMLElement | null>(null)
 onClickOutside(headerActions, () => {
   showSettings.value = false
@@ -67,6 +69,15 @@ onClickOutside(headerActions, () => {
           type="button"
           class="btn btn-ghost btn-sm"
           aria-haspopup="dialog"
+          :aria-expanded="showPlugins"
+          @click="showPlugins = true"
+        >
+          插件
+        </button>
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm"
+          aria-haspopup="dialog"
           :aria-expanded="showSettings"
           @click="showSettings = !showSettings"
         >
@@ -75,6 +86,8 @@ onClickOutside(headerActions, () => {
         <ThemeSettings v-if="showSettings" @close="showSettings = false" />
       </div>
     </header>
+
+    <PluginMarket v-if="showPlugins" @close="showPlugins = false" />
 
     <div class="app-indicator">
       <StepIndicator :current="step" @select="goTo" />
