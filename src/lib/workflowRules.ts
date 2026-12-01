@@ -69,6 +69,14 @@ export function rosterFingerprint(roster: RosterData): string {
 }
 
 /**
+ * 回到前面的步骤并替换了数据时，把步骤退回到该步骤；
+ * 如果用户本来就停在这个步骤，则保持不动，避免编辑中途被弹走。
+ */
+function resetStep(state: WorkflowState, target: StepIndex): StepIndex {
+  return state.step > target ? target : state.step
+}
+
+/**
  * 第 1 步替换花名册后要清空的状态。指纹相同则什么也不做，返回 null。
  * 清空到第 2–6 步：关键字、格式、映射全部失效，文件清单保留（它不属于花名册派生）。
  */
@@ -77,7 +85,7 @@ export function resetAfterRosterChange(state: WorkflowState, next: RosterData): 
   if (fingerprint === state.rosterFingerprint) return null
   return {
     ...state,
-    step: 2,
+    step: resetStep(state, 2),
     roster: next,
     rosterFingerprint: fingerprint,
     selectedKeywords: [],
@@ -86,11 +94,11 @@ export function resetAfterRosterChange(state: WorkflowState, next: RosterData): 
   }
 }
 
-/** 第 2 步改关键字：清空第 3–6 步的派生状态，回到第 3 步。 */
+/** 第 2 步改关键字：清空第 3–6 步的派生状态。 */
 export function resetAfterKeywordChange(state: WorkflowState, keywords: string[]): WorkflowState {
   return {
     ...state,
-    step: 3,
+    step: resetStep(state, 3),
     selectedKeywords: [...keywords],
     formatSegments: [],
     mappings: [],
@@ -101,17 +109,17 @@ export function resetAfterKeywordChange(state: WorkflowState, keywords: string[]
 export function resetAfterFormatChange(state: WorkflowState, segments: WorkflowState['formatSegments']): WorkflowState {
   return {
     ...state,
-    step: 4,
+    step: resetStep(state, 4),
     formatSegments: segments.map((segment) => ({ ...segment })),
     mappings: [],
   }
 }
 
-/** 第 4 步更换文件来源：清空第 5–6 步，回到第 5 步。 */
+/** 第 4 步更换文件来源：清空第 5–6 步。 */
 export function resetAfterFileSourceChange(state: WorkflowState, fileSource: FileSourceState): WorkflowState {
   return {
     ...state,
-    step: 5,
+    step: resetStep(state, 5),
     fileSource: { ...fileSource, entries: [...fileSource.entries] },
     mappings: [],
   }

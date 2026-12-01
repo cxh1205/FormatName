@@ -1,0 +1,142 @@
+<script setup lang="ts">
+import { VueDraggable } from 'vue-draggable-plus'
+import type { FormatSegment } from '../lib/types'
+
+const props = defineProps<{
+  segments: FormatSegment[]
+}>()
+
+const emit = defineEmits<{
+  'update:segments': [segments: FormatSegment[]]
+  remove: [id: string]
+}>()
+
+function onUpdate(value: FormatSegment[] | undefined): void {
+  emit('update:segments', value ?? [])
+}
+</script>
+
+<template>
+  <!-- animation: 180 是避让动画的关键，不要改成更重的动画库 -->
+  <VueDraggable
+    :model-value="props.segments"
+    :animation="180"
+    handle=".drag-handle"
+    ghost-class="segment-ghost"
+    class="segment-list"
+    :class="{ empty: props.segments.length === 0 }"
+    @update:model-value="onUpdate"
+  >
+    <div
+      v-for="segment in props.segments"
+      :key="segment.id"
+      class="segment"
+      :class="segment.kind"
+    >
+      <span class="drag-handle" aria-hidden="true" title="拖动调整顺序">⣿</span>
+      <span v-if="segment.kind === 'field'" class="segment-field">{{ segment.value }}</span>
+      <span v-else class="segment-separator">“{{ segment.value }}”</span>
+      <button
+        type="button"
+        class="segment-remove"
+        :aria-label="`移除 ${segment.value}`"
+        title="移除"
+        @click="emit('remove', segment.id)"
+      >
+        ✕
+      </button>
+    </div>
+  </VueDraggable>
+</template>
+
+<style scoped>
+.segment-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-height: 78px;
+  padding: var(--space-3);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+}
+
+.segment-list.empty::after {
+  content: '把下方的字段与分隔符拖进来，或直接点击添加';
+  color: var(--text-faint);
+  font-size: 12.5px;
+}
+
+.segment {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 6px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  cursor: default;
+  user-select: none;
+  transition: box-shadow 140ms ease, border-color 140ms ease;
+}
+
+.segment:hover {
+  border-color: var(--border-strong);
+}
+
+.segment.field {
+  border-color: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+.drag-handle {
+  cursor: grab;
+  color: var(--text-faint);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+.segment-field {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.segment-separator {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text-muted);
+  white-space: pre;
+  min-width: 8px;
+  text-align: center;
+}
+
+.segment-remove {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-faint);
+  font-size: 10px;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.segment-remove:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.segment-ghost {
+  opacity: 0.4;
+  background: var(--accent-soft);
+  border-style: dashed;
+}
+</style>

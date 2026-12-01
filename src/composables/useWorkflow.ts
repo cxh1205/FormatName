@@ -7,11 +7,12 @@ import {
   saveWorkflowState,
 } from '../lib/backend'
 import { sanitizeWorkflowState, snapshotWorkflowState } from '../lib/persistence'
-import { STEPS, type RosterData, type StepIndex, type WorkflowState } from '../lib/types'
+import { STEPS, type FormatSegment, type RosterData, type StepIndex, type WorkflowState } from '../lib/types'
 import {
   advanceBlockReason,
   canAdvance,
   nextStepOf,
+  resetAfterFormatChange,
   resetAfterKeywordChange,
   resetAfterRosterChange,
   rosterFingerprint,
@@ -156,6 +157,25 @@ export function useWorkflow() {
     direction.value = 'forward'
   }
 
+  /**
+   * 更新命名格式。
+   * 用户在第 3 步改动时清空第 5–6 步的映射（第 4 步文件列表保留）；
+   * 程序补默认格式时传 keepStep，避免进入第 3 步就被推到第 4 步。
+   */
+  function setFormatSegments(segments: FormatSegment[], options: { keepStep?: boolean } = {}): void {
+    const same = JSON.stringify(segments) === JSON.stringify(state.formatSegments)
+    if (same) return
+
+    if (options.keepStep) {
+      state.formatSegments = segments.map((segment) => ({ ...segment }))
+      state.mappings = []
+      return
+    }
+
+    Object.assign(state, resetAfterFormatChange(state, segments))
+    direction.value = 'forward'
+  }
+
   return {
     state,
     steps: STEPS,
@@ -172,5 +192,6 @@ export function useWorkflow() {
     prev,
     applyRoster,
     setKeywords,
+    setFormatSegments,
   }
 }
