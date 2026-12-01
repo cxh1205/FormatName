@@ -3,8 +3,8 @@ import {
   computeColumnStats,
   duplicateValueGroups,
   moveItem,
-  suggestKeywordColumns,
 } from '../lib/keywords'
+import { getActiveKeywordStrategy, recommendKeywords } from '../lib/keywordStrategy'
 import type { RosterColumnStats } from '../lib/types'
 import { useWorkflow } from './useWorkflow'
 
@@ -28,8 +28,16 @@ export function useKeywords() {
   /** 已选关键字，顺序即优先级。 */
   const selected = computed<string[]>(() => state.selectedKeywords)
 
-  /** 推荐勾选：唯一值最多的列。 */
-  const suggested = computed<string[]>(() => suggestKeywordColumns(stats.value))
+  /** 策略给出的推荐（列名 + 原因）。默认策略：姓名 > 学号 > 重复率为 0 的列。 */
+  const recommendation = computed(() => recommendKeywords(stats.value))
+
+  /** 推荐勾选的列，顺序即优先级。 */
+  const suggested = computed<string[]>(() => recommendation.value.headers)
+
+  /** 当前生效的推荐策略名，展示在第 2 步。 */
+  const strategyName = computed(() => getActiveKeywordStrategy().name)
+
+  const strategyReason = computed(() => recommendation.value.reason)
 
   /** 按优先级列出已选列里的重复值，最多保留前 6 条。 */
   const duplicates = computed<DuplicatePreview[]>(() => {
@@ -78,6 +86,8 @@ export function useKeywords() {
     stats,
     selected,
     suggested,
+    strategyName,
+    strategyReason,
     duplicates,
     hasDuplicates,
     ensureDefaults,

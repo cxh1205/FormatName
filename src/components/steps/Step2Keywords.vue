@@ -8,6 +8,8 @@ const {
   stats,
   selected,
   suggested,
+  strategyName,
+  strategyReason,
   duplicates,
   hasDuplicates,
   ensureDefaults,
@@ -34,6 +36,14 @@ onMounted(ensureDefaults)
 
     <div v-else class="columns">
       <section class="left">
+        <div class="strategy">
+          <span class="chip chip-accent">推荐策略：{{ strategyName }}</span>
+          <p class="faint tiny">{{ strategyReason }}</p>
+          <p v-if="suggested.length > 0" class="faint tiny">
+            推荐勾选：{{ suggested.join(' → ') }}（可安装插件替换推荐策略）
+          </p>
+        </div>
+
         <h3 class="section-title">列统计</h3>
         <KeywordStats :stats="stats" :selected="selected" @toggle="toggle" />
         <p class="hint faint">
@@ -48,7 +58,7 @@ onMounted(ensureDefaults)
             v-if="suggested.length > 0"
             type="button"
             class="btn btn-ghost btn-sm"
-            :disabled="selected.length === 1 && isSelected(suggested[0])"
+            :disabled="selected.length === suggested.length && suggested.every(isSelected)"
             @click="useSuggested"
           >
             使用推荐
@@ -135,6 +145,16 @@ onMounted(ensureDefaults)
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
+}
+
+.strategy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+  border-radius: var(--radius-md);
+  background: var(--accent-softer);
 }
 
 .section-title {

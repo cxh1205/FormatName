@@ -36,18 +36,6 @@ export function computeColumnStats(roster: RosterData): RosterColumnStats[] {
   })
 }
 
-/**
- * 默认勾选：唯一值最多的列。
- * 唯一值多意味着这一列最可能承载“唯一标识”（姓名/学号），匹配撞车概率最低。
- * 全空列不参与推荐。
- */
-export function suggestKeywordColumns(stats: RosterColumnStats[]): string[] {
-  const usable = stats.filter((item) => item.unique > 0)
-  if (usable.length === 0) return []
-  const best = usable.reduce((winner, item) => (item.unique > winner.unique ? item : winner), usable[0])
-  return [best.header]
-}
-
 /** 单列里重复出现的取值及次数，按次数降序。第 2 步用它提示“哪些名字撞了”。 */
 export function duplicateValueGroups(roster: RosterData, index: number): { value: string; count: number }[] {
   const counts = new Map<string, number>()

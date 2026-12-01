@@ -5,7 +5,6 @@ import {
   duplicateValueGroups,
   formatRate,
   moveItem,
-  suggestKeywordColumns,
 } from '../keywords'
 import type { RosterData } from '../types'
 
@@ -39,20 +38,6 @@ describe('computeColumnStats', () => {
   it('空花名册的非空率为 0', () => {
     const stats = computeColumnStats({ headers: ['姓名'], rows: [], source: 'csv' })
     expect(stats[0].nonEmptyRate).toBe(0)
-  })
-})
-
-describe('suggestKeywordColumns', () => {
-  it('默认推荐唯一值最多的列', () => {
-    expect(suggestKeywordColumns(computeColumnStats(roster))).toEqual(['学号'])
-  })
-
-  it('没有可用列时返回空数组', () => {
-    expect(
-      suggestKeywordColumns(
-        computeColumnStats({ headers: ['空'], rows: [['']], source: 'csv' }),
-      ),
-    ).toEqual([])
   })
 })
 
