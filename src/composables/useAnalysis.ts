@@ -1,0 +1,174 @@
+import { computed } from 'vue'
+import { matchFiles, rowLabel } from '../lib/matching'
+import { buildNewName, rowValues } from '../lib/naming'
+import type { MappingPair, MatchResult } from '../lib/types'
+import { useWorkflow } from './useWorkflow'
+
+/** 队列里一个文件的状态：已映射 / 需要裁决 / 未命中。 */
+export type QueueStatus = 'mapped' | 'duplicate' | 'unmatched'
+
+export interface QueueEntry {
+  fileName: string
+  index: number
+  status: QueueStatus
+  mapping?: MappingPair
+  suggestion?: MatchResult
+  /** 当前生效的行号；-1 表示自定义名称或未映射。 */
+  rowIndex: number
+  newName: string
+  /** 自动匹配给出的候选行。 */
+  candidates: number[]
+}
+
+/** 右侧学生列表的一行。 */
+export interface RosterRow {
+  rowIndex: number
+  label: string
+  takenBy: string[]
+}
+
+/**
+ * 第 5 步：文件名匹配与映射队列。
+ *
+ * 自动匹配只给出建议；真正写进 state.mappings 的是本模块的 assign 系列动作。
+ * 3.0 不调用 pluginHost.run()，这里只有文件名。
+ */
+export function useAnalysis() {
+  const { state, setMappings } = useWorkflow()
+
+  const roster = computed(() => state.roster)
+  const keywords = computed<string[]>(() => state.selectedKeywords)
+
+  const suggestions = computed(() =>
+    matchFiles(state.fileSource.entries, state.roster, state.selectedKeywords, state.formatSegments),
+  )
+
+  const mappingMap = computed(() => {
+    const map = new Map<string, MappingPair>()
+    for (const mapping of state.mappings) map.set(mapping.fileName, mapping)
+    return map
+  })
+
+  /** 按行号生成新文件名。 */
+  function nameForRow(rowIndex: number): string {
+    const data = state.roster
+    if (!data || rowIndex < 0) return ''
+    const row = data.rows[rowIndex]
+    if (!row) return ''
+    return buildNewName(state.formatSegments, rowValues(data.headers, row))
+  }
+
+  const queue = computed<QueueEntry[]>(() =>
+    state.fileSource.entries.map((fileName, index) => {
+      const suggestion = suggestions.value[index]
+      const mapping = mappingMap.value.get(fileName)
+      const status: QueueStatus = mapping
+        ? 'mapped'
+        : suggestion?.status === 'duplicate'
+          ? 'duplicate'
+          : 'unmatched'
+      const rowIndex = mapping ? mapping.rowIndex : (suggestion?.rowIndex ?? -1)
+      const newName = mapping
+        ? (mapping.customName ?? nameForRow(mapping.rowIndex))
+        : (suggestion?.newName ?? '')
+      return {
+        fileName,
+        index,
+        status,
+        mapping,
+        suggestion,
+        rowIndex,
+        newName,
+        candidates: suggestion?.candidateRows ?? [],
+      }
+    }),
+  )
+
+  const pending = computed(() => queue.value.filter((entry) => entry.status !== 'mapped'))
+
+  const stats = computed(() => ({
+    total: queue.value.length,
+    mapped: queue.value.filter((entry) => entry.status === 'mapped').length,
+    pending: pending.value.length,
+    duplicates: queue.value.filter((entry) => entry.status === 'duplicate').length,
+    unmatched: queue.value.filter((entry) => entry.status === 'unmatched').length,
+  }))
+
+  /** 右侧学生列表；takenBy 记录这个学生已被哪些文件占用。 */
+  const rosterRows = computed<RosterRow[]>(() => {
+    const data = state.roster
+    if (!data) return []
+    const used = new Map<number, string[]>()
+    for (const mapping of state.mappings) {
+      if (mapping.rowIndex < 0) continue
+      const list = used.get(mapping.rowIndex) ?? []
+      list.push(mapping.fileName)
+      used.set(mapping.rowIndex, list)
+    }
+    return data.rows.map((_, rowIndex) => ({
+      rowIndex,
+      label: rowLabel(data, rowIndex, state.selectedKeywords),
+      takenBy: used.get(rowIndex) ?? [],
+    }))
+  })
+
+  function assign(fileName: string, rowIndex: number, customName?: string): void {
+    const rest = state.mappings.filter((mapping) => mapping.fileName !== fileName)
+    const pair: MappingPair = { fileName, rowIndex }
+    if (customName !== undefined && customName.trim() !== '') {
+      pair.customName = customName.trim()
+      pair.rowIndex = -1
+    }
+    rest.push(pair)
+    setMappings(rest)
+  }
+
+  function unassign(fileName: string): void {
+    setMappings(state.mappings.filter((mapping) => mapping.fileName !== fileName))
+  }
+
+  /** 采用自动匹配的建议（只对非 duplicate 的建议有效）。 */
+  function acceptSuggestion(fileName: string): void {
+    const entry = queue.value.find((item) => item.fileName === fileName)
+    if (!entry?.suggestion || entry.suggestion.status !== 'matched') return
+    assign(fileName, entry.suggestion.rowIndex)
+  }
+
+  /** 一键采用所有可信的自动匹配建议，返回新增数量。 */
+  function autoAssign(): number {
+    const mapped = new Set(state.mappings.map((mapping) => mapping.fileName))
+    const next = [...state.mappings]
+    let added = 0
+    for (const entry of queue.value) {
+      if (mapped.has(entry.fileName)) continue
+      const suggestion = entry.suggestion
+      if (suggestion?.status === 'matched' && suggestion.rowIndex >= 0) {
+        next.push({ fileName: entry.fileName, rowIndex: suggestion.rowIndex })
+        mapped.add(entry.fileName)
+        added += 1
+      }
+    }
+    if (added > 0) setMappings(next)
+    return added
+  }
+
+  function resetMappings(): void {
+    setMappings([])
+  }
+
+  return {
+    roster,
+    keywords,
+    suggestions,
+    queue,
+    pending,
+    stats,
+    rosterRows,
+    nameForRow,
+    assign,
+    unassign,
+    acceptSuggestion,
+    autoAssign,
+    resetMappings,
+  }
+}

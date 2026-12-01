@@ -109,9 +109,13 @@ export type MatchStatus = 'matched' | 'unmatched' | 'duplicate'
 /** 文件名匹配的单条结果。 */
 export interface MatchResult {
   fileName: string
-  /** 命中的花名册行号；-1 表示未命中。 */
+  /** 命中的花名册行号；-1 表示未命中。候选中第一个作为「建议值」。 */
   rowIndex: number
   status: MatchStatus
+  /** 同分候选行。status 为 duplicate 时说明这些行无法区分。 */
+  candidateRows: number[]
+  /** 命中时用到的关键字列名，按优先级排列。 */
+  matchedKeywords: string[]
   /** 命中时按格式编排生成的新文件名。 */
   newName?: string
 }

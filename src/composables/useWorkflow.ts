@@ -11,6 +11,7 @@ import {
   STEPS,
   type FileSourceState,
   type FormatSegment,
+  type MappingPair,
   type RosterData,
   type StepIndex,
   type WorkflowState,
@@ -202,6 +203,11 @@ export function useWorkflow() {
     direction.value = 'forward'
   }
 
+  /** 写入映射。映射是第 5 步的用户决策，不触发任何步骤回退。 */
+  function setMappings(mappings: MappingPair[]): void {
+    state.mappings = mappings.map((mapping) => ({ ...mapping }))
+  }
+
   return {
     state,
     steps: STEPS,
@@ -220,5 +226,6 @@ export function useWorkflow() {
     setKeywords,
     setFormatSegments,
     setFileSource,
+    setMappings,
   }
 }
