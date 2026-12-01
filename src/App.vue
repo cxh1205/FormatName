@@ -15,8 +15,20 @@ import { useWorkflow } from './composables/useWorkflow'
 import { useTheme } from './composables/useTheme'
 import type { StepIndex } from './lib/types'
 
-const { step, direction, blockReason, canGoNext, canGoPrev, goTo, next, prev, hydrated, saving, lastSavedAt } =
-  useWorkflow()
+const {
+  step,
+  direction,
+  blockReason,
+  canGoNext,
+  canGoPrev,
+  furthestReachable,
+  goTo,
+  next,
+  prev,
+  hydrated,
+  saving,
+  lastSavedAt,
+} = useWorkflow()
 const { resolvedMode, toggleMode } = useTheme()
 
 const saveLabel = computed(() => {
@@ -46,52 +58,55 @@ onClickOutside(headerActions, () => {
 
 <template>
   <div class="app">
-    <header class="app-header">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">F</span>
-        <span class="brand-text">
-          <strong>FormatName</strong>
-          <span class="brand-version">3.0</span>
-        </span>
-      </div>
+    <!-- 顶部品牌、设置与步骤导航在滚动时吸顶 -->
+    <div class="app-top">
+      <header class="app-header">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">F</span>
+          <span class="brand-text">
+            <strong>FormatName</strong>
+            <span class="brand-version">3.0</span>
+          </span>
+        </div>
 
-      <div ref="headerActions" class="header-actions">
-        <button
-          type="button"
-          class="btn btn-ghost btn-sm icon-btn"
-          :aria-label="resolvedMode === 'dark' ? '切换到亮色模式' : '切换到暗色模式'"
-          :title="resolvedMode === 'dark' ? '切换到亮色模式' : '切换到暗色模式'"
-          @click="toggleMode()"
-        >
-          <span aria-hidden="true">{{ resolvedMode === 'dark' ? '☀' : '☾' }}</span>
-        </button>
-        <button
-          type="button"
-          class="btn btn-ghost btn-sm"
-          aria-haspopup="dialog"
-          :aria-expanded="showPlugins"
-          @click="showPlugins = true"
-        >
-          插件
-        </button>
-        <button
-          type="button"
-          class="btn btn-ghost btn-sm"
-          aria-haspopup="dialog"
-          :aria-expanded="showSettings"
-          @click="showSettings = !showSettings"
-        >
-          外观
-        </button>
-        <ThemeSettings v-if="showSettings" @close="showSettings = false" />
+        <div ref="headerActions" class="header-actions">
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm icon-btn"
+            :aria-label="resolvedMode === 'dark' ? '切换到亮色模式' : '切换到暗色模式'"
+            :title="resolvedMode === 'dark' ? '切换到亮色模式' : '切换到暗色模式'"
+            @click="toggleMode()"
+          >
+            <span aria-hidden="true">{{ resolvedMode === 'dark' ? '☀' : '☾' }}</span>
+          </button>
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm"
+            aria-haspopup="dialog"
+            :aria-expanded="showPlugins"
+            @click="showPlugins = true"
+          >
+            插件
+          </button>
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm"
+            aria-haspopup="dialog"
+            :aria-expanded="showSettings"
+            @click="showSettings = !showSettings"
+          >
+            外观
+          </button>
+          <ThemeSettings v-if="showSettings" @close="showSettings = false" />
+        </div>
+      </header>
+
+      <div class="app-indicator">
+        <StepIndicator :current="step" :reachable="furthestReachable" @select="goTo" />
       </div>
-    </header>
+    </div>
 
     <PluginMarket v-if="showPlugins" @close="showPlugins = false" />
-
-    <div class="app-indicator">
-      <StepIndicator :current="step" @select="goTo" />
-    </div>
 
     <main class="app-main">
       <StepTransition :step-key="step" :direction="direction">
@@ -131,13 +146,29 @@ onClickOutside(headerActions, () => {
 
 <style scoped>
 .app {
+  --app-gutter: var(--space-5);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   width: min(920px, 100%);
   min-height: 100vh;
   margin: 0 auto;
-  padding: var(--space-5) var(--space-5) var(--space-6);
+  padding: 0 var(--app-gutter) var(--space-6);
+}
+
+/* 顶部导航整体吸顶：品牌、设置、步骤圆点滚动时始终可见 */
+.app-top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 calc(var(--app-gutter) * -1);
+  padding: var(--space-3) var(--app-gutter) var(--space-2);
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
 }
 
 .app-header {
@@ -201,7 +232,7 @@ onClickOutside(headerActions, () => {
 }
 
 .app-indicator {
-  padding: var(--space-2) var(--space-2) 0;
+  padding: 0 var(--space-2);
 }
 
 .app-main {
@@ -244,7 +275,7 @@ onClickOutside(headerActions, () => {
 
 @media (max-width: 560px) {
   .app {
-    padding: var(--space-3);
+    --app-gutter: var(--space-3);
   }
 
   .app-footer {

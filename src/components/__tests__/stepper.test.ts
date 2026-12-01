@@ -29,4 +29,17 @@ describe('StepIndicator', () => {
     await items[0].trigger('click')
     expect(wrapper.emitted('select')).toEqual([[1]])
   })
+
+  it('前序数据没改过时，可以直接点到最新进度', async () => {
+    const wrapper = mount(StepIndicator, { props: { current: 2, reachable: 5 } })
+    const items = wrapper.findAll('.indicator-item')
+
+    expect(items[4].classes()).toContain('done')
+    expect(items[4].attributes('disabled')).toBeUndefined()
+    expect(items[5].attributes('disabled')).toBeDefined()
+    expect(items[5].classes()).toContain('todo')
+
+    await items[4].trigger('click')
+    expect(wrapper.emitted('select')).toEqual([[5]])
+  })
 })

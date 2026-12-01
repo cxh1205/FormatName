@@ -4,6 +4,7 @@ import {
   allFilesMapped,
   canAdvance,
   clampStepToData,
+  furthestReachableStep,
   hasFormatField,
   hasRoster,
   nextStepOf,
@@ -102,6 +103,23 @@ describe('花名册指纹', () => {
   it('同一份数据从不同入口进来不应算换花名册', () => {
     const pasted: RosterData = { ...roster, source: 'clipboard-html' }
     expect(rosterFingerprint(roster)).toBe(rosterFingerprint(pasted))
+  })
+})
+
+describe('最远可达步骤', () => {
+  it('数据完整时可以直达第 6 步', () => {
+    expect(furthestReachableStep(baseState({ step: 1 }))).toBe(6)
+  })
+
+  it('缺数据时停在缺口前', () => {
+    expect(furthestReachableStep(baseState({ step: 1, selectedKeywords: [] }))).toBe(2)
+    expect(furthestReachableStep(baseState({ step: 1, formatSegments: [] }))).toBe(3)
+    expect(furthestReachableStep(baseState({ step: 1, fileSource: { mode: 'pasted-list', entries: [] } }))).toBe(4)
+    expect(furthestReachableStep(baseState({ step: 1, mappings: [] }))).toBe(5)
+  })
+
+  it('不会把当前步骤压到可达步骤之下', () => {
+    expect(furthestReachableStep(baseState({ step: 6, mappings: [] }))).toBe(6)
   })
 })
 

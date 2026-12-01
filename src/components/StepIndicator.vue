@@ -14,7 +14,8 @@ const maxReachable = computed<StepIndex>(() => props.reachable ?? props.current)
 
 function stateOf(index: StepIndex): 'done' | 'active' | 'todo' {
   if (index === props.current) return 'active'
-  if (index < props.current) return 'done'
+  // 前序数据没改过时，后面的步骤也能直接点过去，因此和「已完成」同色
+  if (index <= maxReachable.value) return 'done'
   return 'todo'
 }
 
@@ -113,9 +114,20 @@ function select(index: StepIndex): void {
 }
 
 .indicator-item.done .indicator-dot {
-  border-color: transparent;
-  background: var(--accent-soft);
-  color: var(--accent);
+  border-color: var(--border-strong);
+  background: var(--surface-muted);
+  color: var(--text);
+  font-weight: 750;
+}
+
+.indicator-item.done .indicator-label {
+  color: var(--text);
+  font-weight: 650;
+}
+
+/* 未完成（数据还不支持到达）的步骤：浅灰、不可点 */
+.indicator-item.todo .indicator-dot {
+  opacity: 0.55;
 }
 
 .indicator-item.active .indicator-dot {
@@ -129,6 +141,11 @@ function select(index: StepIndex): void {
 .indicator-item.active .indicator-label {
   color: var(--text);
   font-weight: 650;
+}
+
+.indicator-item.todo .indicator-label {
+  color: var(--text-faint);
+  font-weight: 500;
 }
 
 .indicator-label {

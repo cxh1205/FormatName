@@ -57,6 +57,20 @@ export function nextStepOf(from: StepIndex): StepIndex | null {
   return from >= 6 ? null : ((from + 1) as StepIndex)
 }
 
+/**
+ * 数据最多能连续推进到第几步。
+ * 顶部导航据此决定「可以直接点过去」的范围：前序步骤没改过数据时，
+ * 用户可以一步跳回最新进度，而不必逐步点击。
+ */
+export function furthestReachableStep(state: WorkflowState): StepIndex {
+  let cursor: StepIndex = 1
+  while (cursor < 6) {
+    if (!canAdvance(state, cursor)) break
+    cursor = nextStepOf(cursor) as StepIndex
+  }
+  return cursor > state.step ? cursor : state.step
+}
+
 /** 花名册指纹：用表头与全部单元格内容做稳定哈希（FNV-1a，够用且无依赖）。 */
 export function rosterFingerprint(roster: RosterData): string {
   const payload = [roster.headers.join('\u001f'), ...roster.rows.map((row) => row.join('\u001f'))].join('\u001e')

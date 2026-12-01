@@ -102,5 +102,12 @@ describe('启动恢复', () => {
     expect(flow.state.step).toBe(5)
     expect(flow.state.roster?.rows).toHaveLength(2)
     expect(flow.state.selectedKeywords).toEqual(['姓名'])
+    // 启动后 URL 锚点跟随当前步骤
+    expect(window.location.hash).toBe('#/step/5')
+
+    flow.goTo(3)
+    expect(window.location.hash).toBe('#/step/3')
+    flow.goTo(5)
+    expect(window.location.hash).toBe('#/step/5')
   })
 })

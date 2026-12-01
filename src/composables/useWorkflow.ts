@@ -20,6 +20,7 @@ import {
   advanceBlockReason,
   canAdvance,
   clampStepToData,
+  furthestReachableStep,
   nextStepOf,
   resetAfterFileSourceChange,
   resetAfterFormatChange,
@@ -67,6 +68,20 @@ function flushPendingSave(): void {
   void saveNow()
 }
 
+/** 单页面应用的锚点：每一步对应一个可直接收藏/分享的 hash。 */
+export function stepHash(step: StepIndex): string {
+  return `#/step/${step}`
+}
+
+/** 从 hash 解析步骤；非法值返回 null。 */
+export function stepFromHash(hash: string): StepIndex | null {
+  const matched = /^#\/step\/([1-6])$/.exec(hash)
+  return matched ? (Number(matched[1]) as StepIndex) : null
+}
+
+/** popstate 时由浏览器改变 hash，此时不应再回写历史，避免死循环。 */
+let suppressHashSync = false
+
 /** 同一份文件来源的字段级比较：不依赖对象键序。 */
 function isSameFileSource(a: FileSourceState, b: FileSourceState): boolean {
   return (
@@ -96,7 +111,39 @@ export async function initializeWorkflow(): Promise<void> {
   hydrated.value = true
   // 恢复完成后再开始监听：后续任何关键状态变更都会触发防抖保存。
   watch(state, () => void persist(), { deep: true })
+
   if (typeof window !== 'undefined') {
+    // 带锚点的深链接：数据允许时直接落到该步骤
+    const deepLinked = stepFromHash(window.location.hash)
+    if (deepLinked !== null && deepLinked <= furthestReachableStep(state)) {
+      direction.value = deepLinked < state.step ? 'backward' : 'forward'
+      state.step = deepLinked
+    }
+    window.history.replaceState(null, '', stepHash(state.step))
+
+    // 步骤变化时让 URL 锚点跟随（SPA 路由），浏览器前进/后退也能回到对应步骤
+    watch(
+      () => state.step,
+      (value) => {
+        if (suppressHashSync) return
+        const next = stepHash(value)
+        if (window.location.hash !== next) window.history.pushState(null, '', next)
+      },
+      { flush: 'sync' },
+    )
+
+    window.addEventListener('popstate', () => {
+      const target = stepFromHash(window.location.hash)
+      if (target === null || target > furthestReachableStep(state)) {
+        window.history.replaceState(null, '', stepHash(state.step))
+        return
+      }
+      suppressHashSync = true
+      direction.value = target < state.step ? 'backward' : 'forward'
+      state.step = target
+      suppressHashSync = false
+    })
+
     window.addEventListener('pagehide', flushPendingSave)
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') flushPendingSave()
@@ -128,6 +175,9 @@ export function useWorkflow() {
 
   const canGoNext = computed(() => canAdvance(state, state.step))
   const canGoPrev = computed(() => state.step > 1)
+
+  /** 数据支持的最远步骤：顶部导航允许直接点过去。 */
+  const furthestReachable = computed(() => furthestReachableStep(state))
 
   /** 跳到任意步骤：向前必须逐级通过校验，回退不受限。 */
   function goTo(target: StepIndex): void {
@@ -235,6 +285,7 @@ export function useWorkflow() {
     blockReason,
     canGoNext,
     canGoPrev,
+    furthestReachable,
     hydrated,
     saving,
     lastSavedAt,
