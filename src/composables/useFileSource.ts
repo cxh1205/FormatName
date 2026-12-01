@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue'
-import { isTauri, listFiles, pickFolder } from '../lib/backend'
+import { fileSourceCapability, listFiles, pickFolder } from '../lib/backend'
 import { formatBytes, parseFileList } from '../lib/fileList'
 import type { FileSourceMode } from '../lib/types'
 import { useWorkflow } from './useWorkflow'
@@ -26,7 +26,9 @@ function messageOf(error: unknown): string {
 export function useFileSource() {
   const { state, setFileSource } = useWorkflow()
 
-  const desktop = isTauri()
+  /** 能力由 backend 判定，composable 与组件不再直接调用 isTauri()。 */
+  const capability = fileSourceCapability()
+  const desktop = capability === 'folder'
   const mode = computed<FileSourceMode>(() => state.fileSource.mode)
   const entries = computed<string[]>(() => state.fileSource.entries)
   const folderPath = computed(() => state.fileSource.folderPath ?? '')

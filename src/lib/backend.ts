@@ -25,6 +25,22 @@ export function isTauri(): boolean {
   return '__TAURI__' in window || '__TAURI_INTERNALS__' in window
 }
 
+/** 第 4 步可用的文件来源能力：桌面可读目录，网页只能粘贴。 */
+export type FileSourceCapability = 'folder' | 'paste'
+
+/**
+ * 暴露给界面层的平台能力，而不是让 composables / 组件自己判断 isTauri()。
+ * 这样「平台差异只在一个适配层里分叉」这条约束才守得住。
+ */
+export function fileSourceCapability(): FileSourceCapability {
+  return isTauri() ? 'folder' : 'paste'
+}
+
+/** 当前环境能否直接执行重命名（网页端只能生成命令）。 */
+export function canExecuteRename(): boolean {
+  return isTauri()
+}
+
 /** 列目录。Web 端是浏览器的硬限制，文件名列表由用户粘贴。 */
 export async function listFiles(folder: string): Promise<FileEntry[]> {
   if (isTauri()) return invoke<FileEntry[]>('list_files', { folder })

@@ -3,6 +3,8 @@ import {
   normalizeTable,
   parseDelimitedText,
   parseHtmlTable,
+  rosterFileKind,
+  rosterSourceOf,
   rosterToTable,
   tableToRoster,
 } from '../lib/roster'
@@ -76,19 +78,19 @@ export function useRoster() {
   async function loadFile(file: File): Promise<boolean> {
     busy.value = true
     error.value = null
-    const name = file.name.toLowerCase()
+    const kind = rosterFileKind(file.name, file.type)
     try {
-      if (name.endsWith('.xlsx') || name.endsWith('.xls')) {
+      if (kind === 'xlsx') {
         const { parseXlsxArrayBuffer } = await import('../lib/xlsx')
         const matrix = await parseXlsxArrayBuffer(await file.arrayBuffer())
         applyMatrix(matrix, 'xlsx', file.name)
         return true
       }
-      if (name.endsWith('.csv') || name.endsWith('.txt')) {
-        applyMatrix(parseDelimitedText(await file.text()), name.endsWith('.csv') ? 'csv' : 'clipboard-text', file.name)
+      if (kind === 'text') {
+        applyMatrix(parseDelimitedText(await file.text()), rosterSourceOf(file.name), file.name)
         return true
       }
-      error.value = '只支持 .xlsx / .xls / .csv / .txt 文件'
+      error.value = '不支持的文件类型，请使用 .xlsx / .xls / .csv / .txt'
       return false
     } catch (err) {
       error.value = `解析失败：${err instanceof Error ? err.message : String(err)}`

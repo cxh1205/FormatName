@@ -153,6 +153,32 @@ export function tableToRoster(
   }
 }
 
+/** 花名册文件的解析方式。注意：这是「输入格式分派」，与内容识别的扩展名硬编码无关。 */
+export type RosterFileKind = 'xlsx' | 'text'
+
+const XLSX_EXTENSIONS = ['.xlsx', '.xls', '.xlsm'] as const
+const TEXT_EXTENSIONS = ['.csv', '.tsv', '.txt'] as const
+
+/**
+ * 判断花名册文件走哪种解析器。
+ * 先看扩展名，拿不到时看 MIME（浏览器拖拽有时不给扩展名）。
+ */
+export function rosterFileKind(fileName: string, mimeType = ''): RosterFileKind | null {
+  const name = fileName.toLowerCase()
+  if (XLSX_EXTENSIONS.some((extension) => name.endsWith(extension))) return 'xlsx'
+  if (TEXT_EXTENSIONS.some((extension) => name.endsWith(extension))) return 'text'
+
+  const mime = mimeType.toLowerCase()
+  if (mime.includes('spreadsheet') || mime.includes('excel') || mime.includes('sheet')) return 'xlsx'
+  if (mime.startsWith('text/')) return 'text'
+  return null
+}
+
+/** 文本类花名册的来源标记：.csv 记为 csv，其余按纯文本粘贴处理。 */
+export function rosterSourceOf(fileName: string): RosterSource {
+  return fileName.toLowerCase().endsWith('.csv') ? 'csv' : 'clipboard-text'
+}
+
 /** 把已解析的花名册还原成二维表，用于预览与重新编排表头。 */
 export function rosterToTable(roster: RosterData): string[][] {
   return [roster.headers, ...roster.rows]

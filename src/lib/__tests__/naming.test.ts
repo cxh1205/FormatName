@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  buildNamePreviews,
   buildNewName,
   defaultFormatSegments,
   describeFormat,
@@ -7,7 +8,7 @@ import {
   rowValues,
   sanitizeFileName,
 } from '../naming'
-import type { FormatSegment } from '../types'
+import type { FormatSegment, RosterData } from '../types'
 
 const seg = (kind: 'field' | 'separator', value: string): FormatSegment => ({
   id: `${kind}-${value}`,
@@ -77,5 +78,42 @@ describe('格式辅助函数', () => {
   it('rowValues 按表头取值并裁剪空白', () => {
     expect(rowValues(['姓名', '学号'], [' 张三 ', '01'])).toEqual({ 姓名: '张三', 学号: '01' })
     expect(rowValues(['姓名', '学号'], ['张三'])).toEqual({ 姓名: '张三', 学号: '' })
+  })
+})
+
+describe('buildNamePreviews', () => {
+  const roster: RosterData = {
+    headers: ['姓名', '学号'],
+    rows: [
+      ['张三', '01'],
+      ['李四', '02'],
+      ['张三', '03'],
+      ['王五', '04'],
+    ],
+    source: 'csv',
+  }
+
+  it('只预览前 limit 行，但重名统计覆盖全部行', () => {
+    const { rows, duplicateGroups } = buildNamePreviews(roster, [seg('field', '姓名')], 2)
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).toEqual({ rowIndex: 0, newName: '张三', duplicate: true })
+    expect(rows[1]).toEqual({ rowIndex: 1, newName: '李四', duplicate: false })
+    // 张三出现两次 → 1 组重名，即使第 3 行不在预览里
+    expect(duplicateGroups).toBe(1)
+  })
+
+  it('用全部关键字时没有重名', () => {
+    const segments = [seg('field', '姓名'), seg('separator', '_'), seg('field', '学号')]
+    const { rows, duplicateGroups } = buildNamePreviews(roster, segments, 10)
+    expect(duplicateGroups).toBe(0)
+    expect(rows[0].newName).toBe('张三_01')
+    expect(rows[2].newName).toBe('张三_03')
+  })
+
+  it('空花名册返回空预览', () => {
+    expect(buildNamePreviews({ headers: [], rows: [], source: 'csv' }, [], 5)).toEqual({
+      rows: [],
+      duplicateGroups: 0,
+    })
   })
 })

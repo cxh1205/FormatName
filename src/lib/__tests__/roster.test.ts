@@ -6,6 +6,9 @@ import {
   normalizeTable,
   parseDelimitedText,
   parseHtmlTable,
+  rosterFileKind,
+  rosterSourceOf,
+  rosterToTable,
   splitNonEmptyLines,
   tableToRoster,
 } from '../roster'
@@ -126,6 +129,41 @@ describe('tableToRoster', () => {
   it('只有表头没有数据时返回 null', () => {
     expect(tableToRoster([['姓名', '学号']], true, 'xlsx')).toBeNull()
     expect(tableToRoster([], true, 'xlsx')).toBeNull()
+  })
+})
+
+describe('rosterFileKind', () => {
+  it('按扩展名分派到 xlsx / text', () => {
+    expect(rosterFileKind('花名册.xlsx')).toBe('xlsx')
+    expect(rosterFileKind('花名册.XLS')).toBe('xlsx')
+    expect(rosterFileKind('花名册.csv')).toBe('text')
+    expect(rosterFileKind('花名册.txt')).toBe('text')
+  })
+
+  it('扩展名不认识时用 MIME 兜底', () => {
+    expect(rosterFileKind('花名册', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')).toBe('xlsx')
+    expect(rosterFileKind('花名册', 'text/csv')).toBe('text')
+    expect(rosterFileKind('花名册.pdf', 'application/pdf')).toBeNull()
+  })
+
+  it('csv 记为 csv 来源，其余文本按纯文本处理', () => {
+    expect(rosterSourceOf('a.csv')).toBe('csv')
+    expect(rosterSourceOf('a.txt')).toBe('clipboard-text')
+  })
+})
+
+describe('rosterToTable', () => {
+  it('把表头与数据行拼回二维表', () => {
+    expect(
+      rosterToTable({
+        headers: ['姓名', '学号'],
+        rows: [['张三', '01']],
+        source: 'csv',
+      }),
+    ).toEqual([
+      ['姓名', '学号'],
+      ['张三', '01'],
+    ])
   })
 })
 

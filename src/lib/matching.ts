@@ -32,6 +32,27 @@ function unmatched(fileName: string): MatchResult {
 }
 
 /**
+ * 取值是否出现在文件名里。
+ *
+ * 纯数字（学号、工号）要求两侧不是数字，避免「01」命中「20190101」这种假阳性；
+ * 其他取值直接做子串判断。
+ */
+export function includesValue(text: string, value: string): boolean {
+  if (value === '') return false
+  if (!/^\d+$/.test(value)) return text.includes(value)
+
+  const isDigit = (char: string | undefined): boolean => char !== undefined && char >= '0' && char <= '9'
+  let from = 0
+  while (from <= text.length) {
+    const index = text.indexOf(value, from)
+    if (index < 0) return false
+    if (!isDigit(text[index - 1]) && !isDigit(text[index + value.length])) return true
+    from = index + 1
+  }
+  return false
+}
+
+/**
  * 给每个文件算出一个匹配结果。
  * 不做任何 IO，纯函数，便于 Vitest 覆盖。
  */
@@ -58,7 +79,7 @@ export function matchFiles(
 
       columns.forEach((column, priority) => {
         const value = normalizeForMatch(row[column] ?? '')
-        if (value !== '' && normalized.includes(value)) {
+        if (includesValue(normalized, value)) {
           matchedCount += 1
           firstPriority = Math.min(firstPriority, priority)
           matchedKeywords.push(keywords[priority])

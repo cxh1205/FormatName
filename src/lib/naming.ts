@@ -5,7 +5,7 @@
  * 顺序由用户拖拽决定。这里只负责把一段格式 + 一行数据拼成文件名。
  */
 
-import type { FormatSegment } from './types'
+import type { FormatSegment, RosterData } from './types'
 
 /** Windows / macOS / Linux 都不接受的文件名字符。 */
 const ILLEGAL_CHARS = /[\\/:*?"<>|\u0000-\u001f]/g
@@ -80,4 +80,35 @@ export function rowValues(headers: readonly string[], row: readonly string[]): R
     values[header] = (row[index] ?? '').trim()
   })
   return values
+}
+
+/** 预览中的一行。 */
+export interface NamePreview {
+  rowIndex: number
+  newName: string
+  /** 这个名字在整份花名册里是否重复。 */
+  duplicate: boolean
+}
+
+/**
+ * 按格式给花名册生成新名字预览。
+ * duplicate 基于**全部行**统计，不只统计预览的这几行。
+ */
+export function buildNamePreviews(
+  roster: RosterData,
+  segments: readonly FormatSegment[],
+  limit = 8,
+): { rows: NamePreview[]; duplicateGroups: number } {
+  const names = roster.rows.map((row) => buildNewName(segments, rowValues(roster.headers, row)))
+  const counts = new Map<string, number>()
+  for (const name of names) counts.set(name, (counts.get(name) ?? 0) + 1)
+
+  const rows = names.slice(0, limit).map((newName, rowIndex) => ({
+    rowIndex,
+    newName,
+    duplicate: (counts.get(newName) ?? 0) > 1,
+  }))
+
+  const duplicateGroups = [...counts.values()].filter((count) => count > 1).length
+  return { rows, duplicateGroups }
 }

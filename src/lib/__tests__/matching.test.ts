@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { matchFiles, normalizeForMatch, rowLabel, stripExtension } from '../matching'
+import { includesValue, matchFiles, normalizeForMatch, rowLabel, stripExtension } from '../matching'
 import type { FormatSegment, RosterData } from '../types'
 
 const roster: RosterData = {
@@ -34,6 +34,29 @@ describe('stripExtension', () => {
   })
 })
 
+describe('includesValue', () => {
+  it('纯文本取值允许子串命中', () => {
+    expect(includesValue('张三的作业', '张三')).toBe(true)
+    expect(includesValue('张三的作业', '李四')).toBe(false)
+  })
+
+  it('纯数字取值要求两侧不是数字，避免学号假阳性', () => {
+    expect(includesValue('张三01', '01')).toBe(true)
+    expect(includesValue('张三01作业', '01')).toBe(true)
+    expect(includesValue('20190101', '01')).toBe(false)
+    expect(includesValue('2023', '03')).toBe(false)
+    expect(includesValue('1901', '01')).toBe(false)
+  })
+
+  it('第一次出现被数字包住、后面还有独立出现时仍然命中', () => {
+    expect(includesValue('20190101-张三-01', '01')).toBe(true)
+  })
+
+  it('空取值不命中', () => {
+    expect(includesValue('张三', '')).toBe(false)
+  })
+})
+
 describe('matchFiles', () => {
   it('按文件名命中唯一学生并生成新名字', () => {
     const [result] = matchFiles(['张三的作业.docx'], roster, ['姓名'], segments)
@@ -43,18 +66,26 @@ describe('matchFiles', () => {
     expect(result.newName).toBe('张三_01')
   })
 
-  it('关键字优先级更高的列先参与匹配', () => {
-    // 文件名同时含「三班」与「李四」，姓名列优先级更高，因此命中李四。
-    const [result] = matchFiles(['三班-李四.docx'], roster, ['姓名', '班级'], segments)
-    expect(result.status).toBe('matched')
-    expect(result.rowIndex).toBe(1)
-    expect(result.matchedKeywords).toEqual(['姓名', '班级'])
-  })
-
   it('命中的关键字越多越可信', () => {
     // 两个「三班」，但文件名带学号 02，学号命中的那行胜出。
     const [result] = matchFiles(['02-三班.docx'], roster, ['姓名', '学号', '班级'], segments)
     expect(result.rowIndex).toBe(1)
+  })
+
+  it('命中数相同时，优先级更高的列决定结果', () => {
+    // 班级（优先级 0）命中张三；学号（优先级 1）命中王五。只看命中数会判成 duplicate。
+    const priorityRoster: RosterData = {
+      headers: ['姓名', '学号', '班级'],
+      rows: [
+        ['张三', '01', '三班'],
+        ['王五', '03', '四班'],
+      ],
+      source: 'csv',
+    }
+    const [result] = matchFiles(['03-三班.docx'], priorityRoster, ['班级', '学号'], segments)
+    expect(result.status).toBe('matched')
+    expect(result.rowIndex).toBe(0)
+    expect(result.matchedKeywords).toEqual(['班级'])
   })
 
   it('同分候选无法区分时标记为 duplicate', () => {
@@ -73,6 +104,11 @@ describe('matchFiles', () => {
     const results = matchFiles(['张三.docx', '张三的作业.pdf'], roster, ['姓名'], segments)
     expect(results.map((item) => item.status)).toEqual(['duplicate', 'duplicate'])
     expect(results.every((item) => item.rowIndex === 0)).toBe(true)
+  })
+
+  it('短学号不会误命中长数字串', () => {
+    const [result] = matchFiles(['20190101.docx'], roster, ['学号'], segments)
+    expect(result.status).toBe('unmatched')
   })
 
   it('没有命中任何关键字时是 unmatched', () => {

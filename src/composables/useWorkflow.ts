@@ -19,6 +19,7 @@ import {
 import {
   advanceBlockReason,
   canAdvance,
+  clampStepToData,
   nextStepOf,
   resetAfterFileSourceChange,
   resetAfterFormatChange,
@@ -45,7 +46,9 @@ const saving = ref(false)
 /** 上次保存完成的时间戳，用于底部状态提示。 */
 const lastSavedAt = ref<number | null>(null)
 
-const persist = useDebounceFn(async () => {
+/** 立即写盘。防抖到期和页面卸载时都会走这里。 */
+async function saveNow(): Promise<void> {
+  if (!hydrated.value) return
   saving.value = true
   try {
     await saveWorkflowState(snapshotWorkflowState(state))
@@ -55,7 +58,25 @@ const persist = useDebounceFn(async () => {
   } finally {
     saving.value = false
   }
-}, SAVE_DEBOUNCE_MS)
+}
+
+const persist = useDebounceFn(saveNow, SAVE_DEBOUNCE_MS)
+
+/** 页面隐藏或关闭时把待写状态立刻落盘，避免 300ms 窗口里丢进度。 */
+function flushPendingSave(): void {
+  void saveNow()
+}
+
+/** 同一份文件来源的字段级比较：不依赖对象键序。 */
+function isSameFileSource(a: FileSourceState, b: FileSourceState): boolean {
+  return (
+    a.mode === b.mode &&
+    (a.folderPath ?? '') === (b.folderPath ?? '') &&
+    (a.pastedText ?? '') === (b.pastedText ?? '') &&
+    a.entries.length === b.entries.length &&
+    a.entries.every((name, index) => name === b.entries[index])
+  )
+}
 
 /**
  * 启动时恢复上次的状态。Web 端从 localStorage、桌面端从状态文件，
@@ -70,9 +91,17 @@ export async function initializeWorkflow(): Promise<void> {
   } catch (error) {
     console.error('恢复工作流状态失败，按新会话启动', error)
   }
+  // 花名册可能已被删掉或从未成功保存：把步骤钳制到数据支持的范围内。
+  state.step = clampStepToData(state)
   hydrated.value = true
   // 恢复完成后再开始监听：后续任何关键状态变更都会触发防抖保存。
   watch(state, () => void persist(), { deep: true })
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pagehide', flushPendingSave)
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flushPendingSave()
+    })
+  }
 }
 
 /** 清空持久化状态并回到第 1 步。 */
@@ -130,7 +159,7 @@ export function useWorkflow() {
 
   /**
    * 采用一份花名册。
-   * 指纹变化时按第 5.3 节的规则清空第 2–6 步的派生状态并重置到第 2 步；
+   * 指纹变化时按 5.3 第 2 条清空第 2–6 步的派生状态并把步骤落到第 2 步；
    * 指纹相同（重复上传同一份）则只覆盖数据，不动当前进度。
    */
   function applyRoster(roster: RosterData): void {
@@ -146,8 +175,8 @@ export function useWorkflow() {
 
   /**
    * 更新关键字勾选。
-   * 用户在第 2 步改动时按规则清空第 3–6 步并把步骤重置为 3；
-   * 程序补默认值时传 keepStep，避免刚进入第 2 步就被推走。
+   * 清空格式（它引用的列可能已被取消），但**保留第 5 步的映射**——按 5.3 第 6 条，
+   * 映射只在花名册被替换或文件来源被更换时清空。程序补默认值时传 keepStep。
    */
   function setKeywords(keywords: string[], options: { keepStep?: boolean } = {}): void {
     const sameOrder =
@@ -158,7 +187,6 @@ export function useWorkflow() {
     if (options.keepStep) {
       state.selectedKeywords = [...keywords]
       state.formatSegments = []
-      state.mappings = []
       return
     }
 
@@ -168,7 +196,7 @@ export function useWorkflow() {
 
   /**
    * 更新命名格式。
-   * 用户在第 3 步改动时清空第 5–6 步的映射（第 4 步文件列表保留）；
+   * 第 4 步的文件列表与第 5 步的映射都保留；新文件名按新格式重算。
    * 程序补默认格式时传 keepStep，避免进入第 3 步就被推到第 4 步。
    */
   function setFormatSegments(segments: FormatSegment[], options: { keepStep?: boolean } = {}): void {
@@ -177,7 +205,6 @@ export function useWorkflow() {
 
     if (options.keepStep) {
       state.formatSegments = segments.map((segment) => ({ ...segment }))
-      state.mappings = []
       return
     }
 
@@ -187,18 +214,10 @@ export function useWorkflow() {
 
   /**
    * 更新第 4 步的文件来源。
-   * 更换来源（含重新列目录）会清空第 5–6 步的映射；花名册与格式保持不变。
+   * 文件清单变了，旧的文件名 → 学生对应关系必然失效，因此清空第 5–6 步的映射。
    */
-  function setFileSource(fileSource: FileSourceState, options: { keepStep?: boolean } = {}): void {
-    const same = JSON.stringify(fileSource) === JSON.stringify(state.fileSource)
-    if (same) return
-
-    if (options.keepStep) {
-      state.fileSource = { ...fileSource, entries: [...fileSource.entries] }
-      state.mappings = []
-      return
-    }
-
+  function setFileSource(fileSource: FileSourceState): void {
+    if (isSameFileSource(fileSource, state.fileSource)) return
     Object.assign(state, resetAfterFileSourceChange(state, fileSource))
     direction.value = 'forward'
   }

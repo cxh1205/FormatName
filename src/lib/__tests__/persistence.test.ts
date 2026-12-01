@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { isReactive, reactive } from 'vue'
 import { sanitizeWorkflowState, snapshotWorkflowState } from '../persistence'
 import { WORKFLOW_VERSION, type WorkflowState } from '../types'
 
@@ -61,8 +62,13 @@ describe('持久化状态净化', () => {
   })
 
   it('快照是脱离响应式代理的普通对象', () => {
-    const state = validState()
-    expect(snapshotWorkflowState(state)).toEqual(state)
-    expect(snapshotWorkflowState(state)).not.toBe(state)
+    const state = reactive(validState())
+    const snapshot = snapshotWorkflowState(state)
+
+    expect(isReactive(state)).toBe(true)
+    expect(isReactive(snapshot)).toBe(false)
+    expect(isReactive(snapshot.formatSegments)).toBe(false)
+    expect(snapshot).toEqual(validState())
+    expect(snapshot).not.toBe(state)
   })
 })

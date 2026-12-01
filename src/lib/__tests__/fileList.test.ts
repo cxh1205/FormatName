@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { basenameOf, extensionOf, parseFileList } from '../fileList'
+import { basenameOf, extensionOf, formatBytes, parseFileList } from '../fileList'
 
 describe('parseFileList', () => {
   it('按行拆分并去空行', () => {
@@ -38,5 +38,18 @@ describe('extensionOf', () => {
     expect(extensionOf('张三.DOCX')).toBe('.docx')
     expect(extensionOf('张三')).toBe('')
     expect(extensionOf('.gitignore')).toBe('')
+  })
+})
+
+describe('formatBytes', () => {
+  it('按 B / KB / MB 展示', () => {
+    expect(formatBytes(512)).toBe('512 B')
+    expect(formatBytes(2048)).toBe('2.0 KB')
+    expect(formatBytes(5 * 1024 * 1024)).toBe('5.0 MB')
+  })
+
+  it('拿不到大小时返回空串', () => {
+    expect(formatBytes(undefined)).toBe('')
+    expect(formatBytes(Number.NaN)).toBe('')
   })
 })

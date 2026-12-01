@@ -65,27 +65,47 @@ export function rosterFingerprint(roster: RosterData): string {
     hash ^= payload.charCodeAt(i)
     hash = Math.imul(hash, 0x01000193) >>> 0
   }
-  return `${roster.source}:${hash.toString(16)}:${roster.rows.length}`
+  // 只哈希内容本身：同一份数据从 CSV 还是粘贴进来，不应被当成「换了一份花名册」。
+  return `${hash.toString(16)}:${roster.rows.length}`
 }
 
 /**
  * 回到前面的步骤并替换了数据时，把步骤退回到该步骤；
  * 如果用户本来就停在这个步骤，则保持不动，避免编辑中途被弹走。
+ *
+ * 这是 AGENTS 5.3 的落地解释：重置只回退、不自动前进；需要前进时由调用方显式 goTo / next。
  */
 function resetStep(state: WorkflowState, target: StepIndex): StepIndex {
   return state.step > target ? target : state.step
 }
 
 /**
+ * 启动恢复时把步骤钳制到数据支持的范围内。
+ *
+ * 状态文件可能被手改、可能是旧版本残留：step 为 5 但花名册是空的就是坏状态。
+ * 这里保证恢复后不会停在一个没有数据支撑的步骤上。
+ */
+export function clampStepToData(state: WorkflowState): StepIndex {
+  const cap = (target: StepIndex): StepIndex => (state.step > target ? target : state.step)
+  if (!hasRoster(state)) return 1
+  if (state.selectedKeywords.length === 0) return cap(2)
+  if (!hasFormatField(state)) return cap(3)
+  if (state.fileSource.entries.length === 0) return cap(4)
+  if (!allFilesMapped(state)) return cap(5)
+  return state.step
+}
+
+/**
  * 第 1 步替换花名册后要清空的状态。指纹相同则什么也不做，返回 null。
- * 清空到第 2–6 步：关键字、格式、映射全部失效，文件清单保留（它不属于花名册派生）。
+ * 符合 5.3 第 2 条：清空第 2–6 步的派生状态并把步骤落到第 2 步。
+ * 文件清单保留——它不属于花名册派生数据，与第 6 条一致。
  */
 export function resetAfterRosterChange(state: WorkflowState, next: RosterData): WorkflowState | null {
   const fingerprint = rosterFingerprint(next)
   if (fingerprint === state.rosterFingerprint) return null
   return {
     ...state,
-    step: resetStep(state, 2),
+    step: 2,
     roster: next,
     rosterFingerprint: fingerprint,
     selectedKeywords: [],
@@ -94,28 +114,32 @@ export function resetAfterRosterChange(state: WorkflowState, next: RosterData): 
   }
 }
 
-/** 第 2 步改关键字：清空第 3–6 步的派生状态。 */
+/**
+ * 第 2 步改关键字：清空第 3–4 步的派生状态（格式）。
+ * **映射保留**：按 5.3 第 6 条，映射只在花名册被替换或文件来源被更换时清空。
+ */
 export function resetAfterKeywordChange(state: WorkflowState, keywords: string[]): WorkflowState {
   return {
     ...state,
     step: resetStep(state, 3),
     selectedKeywords: [...keywords],
     formatSegments: [],
-    mappings: [],
   }
 }
 
-/** 第 3 步改格式：只清空第 5–6 步（映射），第 4 步的文件列表保留。 */
+/**
+ * 第 3 步改格式：第 4 步的文件列表保留，第 5 步的映射也保留（同第 6 条）。
+ * 新文件名会按新格式重算，映射关系（文件名 → 花名册行）本身没有失效。
+ */
 export function resetAfterFormatChange(state: WorkflowState, segments: WorkflowState['formatSegments']): WorkflowState {
   return {
     ...state,
     step: resetStep(state, 4),
     formatSegments: segments.map((segment) => ({ ...segment })),
-    mappings: [],
   }
 }
 
-/** 第 4 步更换文件来源：清空第 5–6 步。 */
+/** 第 4 步更换文件来源：清空第 5–6 步的映射（文件都换了，旧的对应关系必然失效）。 */
 export function resetAfterFileSourceChange(state: WorkflowState, fileSource: FileSourceState): WorkflowState {
   return {
     ...state,

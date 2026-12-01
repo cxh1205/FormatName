@@ -1,11 +1,10 @@
 import { computed } from 'vue'
 import {
-  buildNewName,
+  buildNamePreviews,
   defaultFormatSegments,
   describeFormat,
   hasFieldSegment,
   newSegmentId,
-  rowValues,
   SEPARATOR_PRESETS,
 } from '../lib/naming'
 import type { FormatSegment } from '../lib/types'
@@ -40,31 +39,22 @@ export function useFormatBuilder() {
   const separators = SEPARATOR_PRESETS
 
   /** 按当前格式给花名册前几行生成新名字，并标出重名。 */
-  const previews = computed<FormatPreviewRow[]>(() => {
-    const roster = state.roster
-    if (!roster) return []
-    const names = roster.rows.map((row) => buildNewName(state.formatSegments, rowValues(roster.headers, row)))
-    const counts = new Map<string, number>()
-    for (const name of names) counts.set(name, (counts.get(name) ?? 0) + 1)
+  const previewData = computed(() =>
+    state.roster
+      ? buildNamePreviews(state.roster, state.formatSegments, PREVIEW_LIMIT)
+      : { rows: [], duplicateGroups: 0 },
+  )
 
-    return roster.rows.slice(0, PREVIEW_LIMIT).map((_, index) => ({
-      index,
-      newName: names[index],
-      duplicate: (counts.get(names[index]) ?? 0) > 1,
-    }))
-  })
+  const previews = computed<FormatPreviewRow[]>(() =>
+    previewData.value.rows.map((row) => ({
+      index: row.rowIndex,
+      newName: row.newName,
+      duplicate: row.duplicate,
+    })),
+  )
 
-  /** 全部行里的重名数量（含预览之外的行）。 */
-  const duplicateCount = computed(() => {
-    const roster = state.roster
-    if (!roster) return 0
-    const counts = new Map<string, number>()
-    for (const row of roster.rows) {
-      const name = buildNewName(state.formatSegments, rowValues(roster.headers, row))
-      counts.set(name, (counts.get(name) ?? 0) + 1)
-    }
-    return [...counts.values()].filter((count) => count > 1).length
-  })
+  /** 全部行里的重名组数（含预览之外的行）。 */
+  const duplicateCount = computed(() => previewData.value.duplicateGroups)
 
   /** 进入第 3 步时补一份默认格式，不改变步骤。 */
   function ensureDefaults(): void {
