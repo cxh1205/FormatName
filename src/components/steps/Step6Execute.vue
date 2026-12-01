@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import StepPanel from '../StepPanel.vue'
+import CommandPanel from '../CommandPanel.vue'
 import { useExecution } from '../../composables/useExecution'
 import { useFileSource } from '../../composables/useFileSource'
 
@@ -8,13 +9,7 @@ const {
   problems,
   executable,
   folderPath,
-  platform,
-  platforms,
-  platformLabel,
   commands,
-  copied,
-  copyError,
-  copyCommands,
   running,
   report,
   executeError,
@@ -99,36 +94,17 @@ async function reloadAfterRename(): Promise<void> {
 
     <!-- 网页端：生成命令 -->
     <section v-else class="command-pane">
-      <div class="platforms" role="tablist" aria-label="选择目标平台">
-        <button
-          v-for="option in platforms"
-          :key="option.value"
-          type="button"
-          role="tab"
-          class="platform-tab"
-          :class="{ active: platform === option.value }"
-          :aria-selected="platform === option.value"
-          @click="platform = option.value"
-        >
-          {{ option.label }}
-        </button>
-      </div>
-
       <p class="hint faint">
-        网页端不执行重命名。请先在终端里 <code>cd</code> 到作业文件夹，再粘贴下面的命令。
-        命令里的引号已处理好中文与空格。
+        网页端不执行重命名。请先按 ⓘ 的提示在作业文件夹里打开终端，再粘贴下面的命令。
       </p>
 
-      <pre class="commands" data-testid="commands">{{ commands || '（还没有可生成的命令）' }}</pre>
+      <CommandPanel
+        :commands="commands"
+        title="重命名命令"
+        hint="命令里的引号已按所选终端处理；每条命令对应一个文件。"
+      />
 
-      <div class="row">
-        <button type="button" class="btn btn-primary" :disabled="commands === ''" @click="copyCommands">
-          {{ copied ? '已复制' : '复制全部' }}
-        </button>
-        <span class="faint tiny">共 {{ pairs.length }} 条命令 · 目标平台 {{ platformLabel }}</span>
-      </div>
-
-      <p v-if="copyError" class="alert" role="alert">{{ copyError }}</p>
+      <span class="faint tiny">共 {{ pairs.length }} 条命令；切换命令格式后会自动记住选择。</span>
     </section>
 
     <template #footer>
@@ -307,59 +283,12 @@ async function reloadAfterRename(): Promise<void> {
   overflow-wrap: anywhere;
 }
 
-.platforms {
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: var(--radius-md);
-  background: var(--surface-muted);
-  align-self: flex-start;
-}
-
-.platform-tab {
-  padding: 5px 12px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--text-muted);
+.hint {
   font-size: 12.5px;
-  cursor: pointer;
-  transition: background-color 120ms ease, color 120ms ease;
-}
-
-.platform-tab.active {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--shadow-sm);
-}
-
-.commands {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-muted);
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  line-height: 1.7;
-  max-height: 280px;
-  overflow: auto;
-  white-space: pre;
-}
-
-.hint code {
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: var(--surface-muted);
+  line-height: 1.6;
 }
 
 .tiny {
   font-size: 11.5px;
-}
-
-.footer-left {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
 }
 </style>

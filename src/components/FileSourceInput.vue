@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import CommandPanel from './CommandPanel.vue'
+import { generateListCommands } from '../lib/shell'
+import { useShell } from '../composables/useShell'
 import { useFileSource } from '../composables/useFileSource'
 
 const {
@@ -20,6 +23,9 @@ const {
 } = useFileSource()
 
 const txtInput = ref<HTMLInputElement | null>(null)
+
+const { active: shell } = useShell()
+const listCommands = computed(() => generateListCommands(shell.value))
 
 onMounted(() => {
   // 桌面端恢复上次的文件夹后自动重新列一次，保证文件清单是最新的。
@@ -80,6 +86,12 @@ async function onTxtChange(event: Event): Promise<void> {
         <button type="button" class="btn" @click="txtInput?.click()">上传 .txt 文件</button>
         <button type="button" class="btn btn-ghost" :disabled="!hasEntries" @click="clear">清空</button>
       </div>
+
+      <CommandPanel
+        :commands="listCommands"
+        title="获取文件名列表"
+        hint="在作业文件夹里执行下面的命令，把输出粘贴到上面的输入框。"
+      />
     </section>
 
     <p v-if="error" class="alert" role="alert">{{ error }}</p>

@@ -37,7 +37,7 @@ describe('PluginMarket', () => {
 })
 
 describe('Step6Execute', () => {
-  it('网页端展示按平台生成的 ren 命令', () => {
+  function prepareWorkflow(): void {
     const flow = useWorkflow()
     flow.applyRoster(roster)
     flow.setKeywords(['姓名'])
@@ -48,13 +48,33 @@ describe('Step6Execute', () => {
       pastedText: '张三的作业.docx',
     })
     flow.setMappings([{ fileName: '张三的作业.docx', rowIndex: 0 }])
+  }
+
+  it('网页端默认用系统 shell 生成命令，尾随菜单可切换并记住', async () => {
+    prepareWorkflow()
 
     const wrapper = mount(Step6Execute)
-    // jsdom 的 UA 无法识别，detectOS 兜底为 Windows
-    expect(wrapper.text()).toContain('复制全部')
-    expect(wrapper.find('[data-testid="commands"]').text()).toBe(
-      'ren "张三的作业.docx" "张三.docx"',
-    )
+    // jsdom 的 UA 无法识别，detectOS 兜底为 Windows → 默认 PowerShell
+    const commands = () => wrapper.find('[data-testid="commands"]').text()
+    expect(commands()).toContain("Rename-Item -LiteralPath '张三的作业.docx'")
+
+    await wrapper.find('.menu-btn').trigger('click')
+    const items = wrapper.findAll('.menu-item')
+    expect(items.map((item) => item.text().replace('✓', '').trim())).toEqual([
+      'PowerShell',
+      'CMD',
+      'Git Bash',
+      'macOS Bash',
+      'Linux Bash',
+    ])
+
+    await items[1].trigger('click')
+    await nextTick()
+
+    expect(commands()).toBe('ren "张三的作业.docx" "张三.docx"')
+    // 选中的 CMD 被追加到系统默认按钮之后，菜单按钮仍在末尾
+    expect(wrapper.findAll('.tab').map((tab) => tab.text().trim())).toEqual(['PowerShell', 'CMD'])
+
     // 第 6 步不显示“下一步”按钮（只有底部的说明文字会提到）
     const nextButtons = wrapper.findAll('button').filter((button) => button.text().trim() === '下一步')
     expect(nextButtons).toHaveLength(0)

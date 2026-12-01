@@ -15,6 +15,7 @@ import type {
 } from './types'
 import { WORKFLOW_VERSION } from './types'
 import { applyPlatformString, detectOS, type OSKind } from './platform'
+import { generateRenameCommands } from './shell'
 
 /** Web 端持久化用的 localStorage key。 */
 export const WEB_STATE_KEY = 'formatname.workflow'
@@ -53,30 +54,15 @@ export async function renameFiles(folder: string, plan: RenamePlan): Promise<Ren
   throw new Error('Web 端不执行重命名，请复制命令到终端运行')
 }
 
-/** Windows 命令的参数引号：文件名里不允许出现双引号，这里兜底剔除。 */
-function quoteWindows(value: string): string {
-  return `"${value.replace(/"/g, '')}"`
-}
-
-/** POSIX 命令的参数引号：转义 \ " $ 与反引号，避免命令替换。 */
-function quotePosix(value: string): string {
-  return `"${value.replace(/(["\\$`])/g, '\\$1')}"`
-}
-
 /**
- * 生成三平台可执行的命令文本。
- * Windows 用 ren，macOS / Linux 用 mv；每条一行，正常按行粘贴即可执行。
- * 命令基于「当前工作目录」，调用方需要提示用户先切换到作业文件夹。
+ * 生成三平台可执行的命令文本（AGENTS 5.1 的兼容入口）。
+ *
+ * 这里保持历史契约：Windows 走 `ren`（CMD 语法），macOS / Linux 走 `mv`。
+ * 界面上的多 shell 选择请用 shell.ts 的 `generateRenameCommands`。
  */
 export function generateCommands(plan: RenamePlan, os: OSKind): string {
-  if (plan.pairs.length === 0) return ''
-  return plan.pairs
-    .map((pair) =>
-      os === 'windows'
-        ? `ren ${quoteWindows(pair.from)} ${quoteWindows(pair.to)}`
-        : `mv ${quotePosix(pair.from)} ${quotePosix(pair.to)}`,
-    )
-    .join('\n')
+  const shell = os === 'windows' ? 'cmd' : os === 'macos' ? 'macos-bash' : 'linux-bash'
+  return generateRenameCommands(plan, shell)
 }
 
 /** 弹出系统文件夹选择框。Web 端没有这个能力，返回 null。 */
