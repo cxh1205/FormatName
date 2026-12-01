@@ -22,6 +22,7 @@ pub fn run() {
             state::save_state,
             state::clear_state,
             commands::list::list_files,
+            commands::rename::rename_files,
         ])
         .run(tauri::generate_context!())
         .expect("error while building tauri application");
