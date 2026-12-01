@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { normalizeForMatch } from '../lib/matching'
+import { naturalSortBy } from '../lib/naturalSort'
 import { useAnalysis, type QueueEntry } from '../composables/useAnalysis'
 
 const {
@@ -17,8 +18,9 @@ const {
   resetMappings,
 } = useAnalysis()
 
-type Filter = 'pending' | 'all' | 'mapped'
-const filter = ref<Filter>('pending')
+type Filter = 'all' | 'pending' | 'mapped'
+/** 默认展示全部：待处理置顶，其余按文件管理器习惯自然排序。 */
+const filter = ref<Filter>('all')
 const selectedFile = ref<string | null>(null)
 const search = ref('')
 const customName = ref('')
@@ -27,10 +29,19 @@ onMounted(() => {
   autoAssign()
 })
 
+/** 先自然排序，再把待处理的整体提到最前面。 */
+const sortedQueue = computed<QueueEntry[]>(() => {
+  const sorted = naturalSortBy(queue.value, (entry) => entry.fileName)
+  return [
+    ...sorted.filter((entry) => entry.status !== 'mapped'),
+    ...sorted.filter((entry) => entry.status === 'mapped'),
+  ]
+})
+
 const visibleQueue = computed<QueueEntry[]>(() => {
-  if (filter.value === 'mapped') return queue.value.filter((entry) => entry.status === 'mapped')
-  if (filter.value === 'all') return queue.value
-  return pending.value
+  if (filter.value === 'mapped') return sortedQueue.value.filter((entry) => entry.status === 'mapped')
+  if (filter.value === 'pending') return sortedQueue.value.filter((entry) => entry.status !== 'mapped')
+  return sortedQueue.value
 })
 
 const selectedEntry = computed<QueueEntry | undefined>(() =>
@@ -133,21 +144,21 @@ watch(pending, (list) => {
               type="button"
               role="tab"
               class="tab"
-              :class="{ active: filter === 'pending' }"
-              :aria-selected="filter === 'pending'"
-              @click="filter = 'pending'"
-            >
-              待处理 {{ stats.pending }}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              class="tab"
               :class="{ active: filter === 'all' }"
               :aria-selected="filter === 'all'"
               @click="filter = 'all'"
             >
               全部 {{ stats.total }}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="tab"
+              :class="{ active: filter === 'pending' }"
+              :aria-selected="filter === 'pending'"
+              @click="filter = 'pending'"
+            >
+              待处理 {{ stats.pending }}
             </button>
             <button
               type="button"
