@@ -71,8 +71,14 @@ export async function clearWorkflowState(): Promise<void> {
 /** 桌面端向系统取真实平台；Web 端保持 UA 推断结果。 */
 export async function resolvePlatform(): Promise<OSKind> {
   if (!isTauri()) return detectOS()
-  const { platform } = await import('@tauri-apps/plugin-os')
-  return applyPlatformString(await platform()) ?? detectOS()
+  try {
+    const { platform } = await import('@tauri-apps/plugin-os')
+    return applyPlatformString(await platform()) ?? detectOS()
+  } catch (error) {
+    // 插件未注册或调用失败时不要让启动流程崩掉，退回 UA 推断。
+    console.warn('读取系统平台失败，使用 User-Agent 推断', error)
+    return detectOS()
+  }
 }
 
 /** 生成一份空的工作流状态，持久化恢复失败时使用。 */

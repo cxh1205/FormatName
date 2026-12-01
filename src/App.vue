@@ -14,8 +14,15 @@ import { useWorkflow } from './composables/useWorkflow'
 import { useTheme } from './composables/useTheme'
 import type { StepIndex } from './lib/types'
 
-const { step, direction, blockReason, canGoNext, canGoPrev, goTo, next, prev } = useWorkflow()
+const { step, direction, blockReason, canGoNext, canGoPrev, goTo, next, prev, hydrated, saving, lastSavedAt } =
+  useWorkflow()
 const { resolvedMode, toggleMode } = useTheme()
+
+const saveLabel = computed(() => {
+  if (!hydrated.value) return '正在恢复上次进度…'
+  if (saving.value) return '保存中…'
+  return lastSavedAt.value ? '已自动保存' : '尚未保存'
+})
 
 const stepComponents = {
   1: Step1Roster,
@@ -93,6 +100,7 @@ onClickOutside(headerActions, () => {
       </p>
 
       <div class="footer-actions">
+        <span class="save-state faint" :title="'工作流状态会在步骤切换与关键改动后自动保存'">{{ saveLabel }}</span>
         <button type="button" class="btn" :disabled="!canGoPrev" @click="prev">上一步</button>
         <button
           v-if="step < 6"
@@ -211,7 +219,14 @@ onClickOutside(headerActions, () => {
 
 .footer-actions {
   display: flex;
+  align-items: center;
   gap: var(--space-2);
+}
+
+.save-state {
+  font-size: 12px;
+  margin-right: var(--space-1);
+  white-space: nowrap;
 }
 
 @media (max-width: 560px) {
