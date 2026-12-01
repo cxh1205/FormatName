@@ -12,6 +12,7 @@ import {
   advanceBlockReason,
   canAdvance,
   nextStepOf,
+  resetAfterKeywordChange,
   resetAfterRosterChange,
   rosterFingerprint,
 } from '../lib/workflowRules'
@@ -133,6 +134,28 @@ export function useWorkflow() {
     state.rosterFingerprint = rosterFingerprint(roster)
   }
 
+  /**
+   * 更新关键字勾选。
+   * 用户在第 2 步改动时按规则清空第 3–6 步并把步骤重置为 3；
+   * 程序补默认值时传 keepStep，避免刚进入第 2 步就被推走。
+   */
+  function setKeywords(keywords: string[], options: { keepStep?: boolean } = {}): void {
+    const sameOrder =
+      keywords.length === state.selectedKeywords.length &&
+      keywords.every((keyword, index) => keyword === state.selectedKeywords[index])
+    if (sameOrder) return
+
+    if (options.keepStep) {
+      state.selectedKeywords = [...keywords]
+      state.formatSegments = []
+      state.mappings = []
+      return
+    }
+
+    Object.assign(state, resetAfterKeywordChange(state, keywords))
+    direction.value = 'forward'
+  }
+
   return {
     state,
     steps: STEPS,
@@ -148,5 +171,6 @@ export function useWorkflow() {
     next,
     prev,
     applyRoster,
+    setKeywords,
   }
 }
