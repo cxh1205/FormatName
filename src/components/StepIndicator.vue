@@ -75,16 +75,16 @@ function select(index: StepIndex): void {
   color: var(--text);
 }
 
-/* 圆点之间的连接线，落在圆点中心的高度上 */
+/* 圆点之间的连接线：可直达的步骤用粗主题色，跨不过去的用细灰线 */
 .indicator-line {
   position: absolute;
-  top: 20px;
+  top: 19.5px;
   left: calc(-50% + 14px);
   right: calc(50% + 14px);
-  height: 2px;
-  border-radius: 2px;
-  background: var(--border);
-  transition: background-color 220ms ease;
+  height: 1px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border-strong) 85%, transparent);
+  transition: background-color 220ms ease, height 220ms ease;
 }
 
 .indicator-item:first-child .indicator-line {
@@ -93,7 +93,8 @@ function select(index: StepIndex): void {
 
 .indicator-item.done .indicator-line,
 .indicator-item.active .indicator-line {
-  background: color-mix(in srgb, var(--accent) 45%, transparent);
+  height: 3px;
+  background: color-mix(in srgb, var(--accent) 75%, transparent);
 }
 
 .indicator-dot {
@@ -114,20 +115,10 @@ function select(index: StepIndex): void {
 }
 
 .indicator-item.done .indicator-dot {
-  border-color: var(--border-strong);
-  background: var(--surface-muted);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border-strong));
+  background: var(--surface);
   color: var(--text);
   font-weight: 750;
-}
-
-.indicator-item.done .indicator-label {
-  color: var(--text);
-  font-weight: 650;
-}
-
-/* 未完成（数据还不支持到达）的步骤：浅灰、不可点 */
-.indicator-item.todo .indicator-dot {
-  opacity: 0.55;
 }
 
 .indicator-item.active .indicator-dot {
@@ -138,21 +129,29 @@ function select(index: StepIndex): void {
   transform: scale(1.06);
 }
 
-.indicator-item.active .indicator-label {
-  color: var(--text);
-  font-weight: 650;
+/* 数据还不支持到达的步骤：圆点更浅 */
+.indicator-item.todo .indicator-dot {
+  opacity: 0.5;
 }
 
-.indicator-item.todo .indicator-label {
-  color: var(--text-faint);
-  font-weight: 500;
-}
-
+/* 非当前步骤的文字统一加粗、灰色；当前步骤用主题色强调 */
 .indicator-label {
   font-size: 12px;
   line-height: 1.2;
   white-space: nowrap;
+  color: var(--text-muted);
+  font-weight: 700;
+  letter-spacing: 0.01em;
   transition: color 160ms ease;
+}
+
+.indicator-item.active .indicator-label {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.indicator-item:not(:disabled):hover .indicator-label {
+  color: var(--text);
 }
 
 @media (max-width: 560px) {
