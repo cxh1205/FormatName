@@ -22,10 +22,20 @@ describe('buildNewName', () => {
     expect(buildNewName(segments, { 姓名: '张三', 学号: '01' })).toBe('张三-01')
   })
 
-  it('字段缺失时去掉首尾分隔符', () => {
+  it('字段缺失时保留用户设置的分隔符', () => {
     const segments = [seg('field', '姓名'), seg('separator', '-'), seg('field', '学号')]
-    expect(buildNewName(segments, { 姓名: '', 学号: '01' })).toBe('01')
-    expect(buildNewName(segments, { 姓名: '张三', 学号: '' })).toBe('张三')
+    expect(buildNewName(segments, { 姓名: '', 学号: '01' })).toBe('-01')
+    expect(buildNewName(segments, { 姓名: '张三', 学号: '' })).toBe('张三-')
+  })
+
+  it('末尾分隔符必须出现在预览里', () => {
+    expect(buildNewName([seg('field', '姓名'), seg('separator', '_')], { 姓名: '张三' })).toBe('张三_')
+    expect(buildNewName([seg('field', '姓名'), seg('separator', '-')], { 姓名: '张三' })).toBe('张三-')
+  })
+
+  it('末尾空格与点会被清掉（文件名本身不允许）', () => {
+    expect(buildNewName([seg('field', '姓名'), seg('separator', ' ')], { 姓名: '张三' })).toBe('张三')
+    expect(buildNewName([seg('field', '姓名'), seg('separator', '.')], { 姓名: '张三' })).toBe('张三')
   })
 
   it('去掉文件名字符集里的非法字符', () => {

@@ -10,9 +10,6 @@ import type { FormatSegment, RosterData } from './types'
 /** Windows / macOS / Linux 都不接受的文件名字符。 */
 const ILLEGAL_CHARS = /[\\/:*?"<>|\u0000-\u001f]/g
 
-/** 文件名的常见分隔符，用于去除首尾多余的分隔符。 */
-const EDGE_SEPARATORS = /^[-–—_·.\s]+|[-–—_·.\s]+$/g
-
 /** 分隔符面板上的预设。空格也在其中，用于「张 三」这种格式。 */
 export const SEPARATOR_PRESETS: readonly string[] = ['-', '_', ' ', '·', '.', '、', '（', '）']
 
@@ -39,7 +36,11 @@ export function sanitizeFileName(name: string): string {
 
 /**
  * 按格式拼出新文件名。
- * 字段缺失时按空串处理，并去掉因此产生的首尾分隔符（`-张三` → `张三`）。
+ *
+ * 用户显式加进格式的分隔符会原样保留（包括末尾的 `_`、`-`），
+ * 否则「预览里看不到、实际生成却有」会让人困惑。
+ * 只有文件名本身非法的尾部空格与点会被 sanitizeFileName 去掉。
+ * 字段缺失时按空串处理，分隔符也照原样保留。
  */
 export function buildNewName(
   segments: readonly FormatSegment[],
@@ -48,7 +49,7 @@ export function buildNewName(
   const joined = segments
     .map((segment) => (segment.kind === 'field' ? (values[segment.value] ?? '').trim() : segment.value))
     .join('')
-  return sanitizeFileName(joined.replace(EDGE_SEPARATORS, ''))
+  return sanitizeFileName(joined)
 }
 
 /** 格式里是否至少有一个有效字段。没有字段的格式生成不了名字。 */
