@@ -51,7 +51,10 @@ const selectedEntry = computed<QueueEntry | undefined>(() =>
 const filteredRows = computed(() => {
   const needle = normalizeForMatch(search.value)
   if (needle === '') return rosterRows.value
-  return rosterRows.value.filter((row) => normalizeForMatch(row.label).includes(needle))
+  return rosterRows.value.filter(
+    (row) =>
+      normalizeForMatch(row.label).includes(needle) || normalizeForMatch(row.newName).includes(needle),
+  )
 })
 
 function statusLabel(entry: QueueEntry): string {
@@ -255,7 +258,12 @@ watch(pending, (list) => {
             :class="{ picked: selectedEntry?.rowIndex === row.rowIndex }"
           >
             <button type="button" class="student-main" :disabled="!selectedFile" @click="pickRow(row.rowIndex)">
-              <span class="student-label">{{ row.label }}</span>
+              <span class="student-names">
+                <span class="student-new" :class="{ renamed: row.newName !== '' }">
+                  {{ row.newName || row.label }}
+                </span>
+                <span v-if="row.newName !== ''" class="student-old faint">{{ row.label }}</span>
+              </span>
               <span v-if="row.takenBy.length > 0" class="chip chip-accent">
                 已被 {{ row.takenBy.length }} 个文件占用
               </span>
@@ -509,6 +517,32 @@ watch(pending, (list) => {
 }
 
 .student-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.student-names {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+/* 选择时以「重命名后的名字」为主，原名作为辅助信息 */
+.student-new {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 650;
+}
+
+.student-new.renamed {
+  color: var(--success);
+}
+
+.student-old {
+  font-size: 11.5px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

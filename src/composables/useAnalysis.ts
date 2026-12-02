@@ -1,5 +1,6 @@
 import { computed } from 'vue'
 import { matchFiles, rowLabel } from '../lib/matching'
+import { buildNewName, rowValues } from '../lib/naming'
 import { assignTargetNames } from '../lib/renamePlan'
 import type { MappingPair, MatchResult } from '../lib/types'
 import { useWorkflow } from './useWorkflow'
@@ -23,7 +24,10 @@ export interface QueueEntry {
 /** 右侧学生列表的一行。 */
 export interface RosterRow {
   rowIndex: number
+  /** 按关键字拼出的学生标识，用于搜索与辅助识别。 */
   label: string
+  /** 按当前格式算出的新文件名（不含扩展名），用户按它来选择。 */
+  newName: string
   takenBy: string[]
 }
 
@@ -126,9 +130,11 @@ export function useAnalysis() {
       list.push(mapping.fileName)
       used.set(mapping.rowIndex, list)
     }
-    return data.rows.map((_, rowIndex) => ({
+    return data.rows.map((row, rowIndex) => ({
       rowIndex,
       label: rowLabel(data, rowIndex, state.selectedKeywords),
+      // 选择时展示重命名后的名字，用户才能按最终文件名做决定
+      newName: buildNewName(state.formatSegments, rowValues(data.headers, row)),
       takenBy: used.get(rowIndex) ?? [],
     }))
   })

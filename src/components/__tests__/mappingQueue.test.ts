@@ -40,6 +40,9 @@ describe('Step5Mapping', () => {
     // 默认 tab 是「全部」
     const activeTab = wrapper.find('.tab.active')
     expect(activeTab.text()).toContain('全部')
+
+    // 右侧按「重命名后的名字」展示，方便用户按最终文件名选择
+    expect(wrapper.findAll('.student-new').map((node) => node.text())).toEqual(['张三', '李四'])
   })
 
   it('重名目标自动编号，并在统计与对照中体现', async () => {
