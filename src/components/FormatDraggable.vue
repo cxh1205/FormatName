@@ -59,6 +59,7 @@ function onUpdate(value: FormatSegment[] | undefined): void {
 .segment-list {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: var(--space-2);
   min-height: 78px;
   padding: var(--space-3);
@@ -77,6 +78,8 @@ function onUpdate(value: FormatSegment[] | undefined): void {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  /* 宽度跟内容走：短字段就是小胶囊，只有内容超出可用宽度时才换行 */
+  width: fit-content;
   max-width: 100%;
   padding: 6px 8px 6px 6px;
   border: 1px solid var(--border);
@@ -108,11 +111,10 @@ function onUpdate(value: FormatSegment[] | undefined): void {
 }
 
 .segment-field {
-  display: inline-block;
-  max-width: 150px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
   font-size: 13px;
   font-weight: 600;
   color: var(--accent);
@@ -125,6 +127,12 @@ function onUpdate(value: FormatSegment[] | undefined): void {
   white-space: pre;
   min-width: 8px;
   text-align: center;
+}
+
+/* 拖拽手柄与删除按钮固定宽度，避免被长字段挤压 */
+.drag-handle,
+.segment-remove {
+  flex: none;
 }
 
 .segment-remove {
