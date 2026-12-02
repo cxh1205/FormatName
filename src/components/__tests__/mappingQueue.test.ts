@@ -34,11 +34,37 @@ describe('Step5Mapping', () => {
     // onMounted 会自动采用可信匹配：李四.docx 已映射，两个张三文件是重复候选
     await nextTick()
 
-    const names = wrapper.findAll('.file-name').map((node) => node.text())
+    const names = wrapper.findAll('.old-name').map((node) => node.text())
     expect(names).toEqual(['张三2作业.docx', '张三10作业.docx', '李四.docx'])
 
     // 默认 tab 是「全部」
     const activeTab = wrapper.find('.tab.active')
     expect(activeTab.text()).toContain('全部')
+  })
+
+  it('重名目标自动编号，并在统计与对照中体现', async () => {
+    const flow = useWorkflow()
+    flow.applyRoster(roster)
+    flow.setKeywords(['姓名'])
+    flow.setFormatSegments([{ id: 'f1', kind: 'field', value: '姓名' }])
+    flow.setFileSource({
+      mode: 'pasted-list',
+      entries: ['张三1.docx', '张三2.docx'],
+      pastedText: '张三1.docx\n张三2.docx',
+    })
+    flow.setMappings([
+      { fileName: '张三1.docx', rowIndex: 0 },
+      { fileName: '张三2.docx', rowIndex: 0 },
+    ])
+
+    const wrapper = mount(Step5Mapping)
+    await nextTick()
+
+    expect(wrapper.findAll('.new-name').map((node) => node.text())).toEqual([
+      '张三.docx',
+      '张三(2).docx',
+    ])
+    expect(wrapper.text()).toContain('自动编号 1')
+    expect(wrapper.text()).toContain('重复映射 1 组')
   })
 })

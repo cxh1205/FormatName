@@ -27,6 +27,8 @@ export function useExecution() {
 
   const pairs = computed(() => planResult.value.pairs)
   const problems = computed(() => planResult.value.problems)
+  /** 因重名被自动编号的文件数。 */
+  const duplicateCount = computed(() => planResult.value.duplicateCount)
   const executable = canExecuteRename()
   const folderPath = computed(() => state.fileSource.folderPath ?? '')
 
@@ -73,6 +75,7 @@ export function useExecution() {
   return {
     pairs,
     problems,
+    duplicateCount,
     executable,
     folderPath,
     commands,

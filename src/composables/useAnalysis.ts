@@ -1,6 +1,6 @@
 import { computed } from 'vue'
 import { matchFiles, rowLabel } from '../lib/matching'
-import { buildNewName, rowValues } from '../lib/naming'
+import { assignTargetNames } from '../lib/renamePlan'
 import type { MappingPair, MatchResult } from '../lib/types'
 import { useWorkflow } from './useWorkflow'
 
@@ -49,14 +49,21 @@ export function useAnalysis() {
     return map
   })
 
-  /** 按行号生成新文件名。 */
-  function nameForRow(rowIndex: number): string {
-    const data = state.roster
-    if (!data || rowIndex < 0) return ''
-    const row = data.rows[rowIndex]
-    if (!row) return ''
-    return buildNewName(state.formatSegments, rowValues(data.headers, row))
-  }
+  /** 目标名分配：重名会自动追加 (2)、(3)，与第 6 步执行计划同源。 */
+  const assignments = computed(() =>
+    assignTargetNames(
+      state.fileSource.entries,
+      state.mappings,
+      state.roster,
+      state.formatSegments,
+    ),
+  )
+
+  const assignmentMap = computed(() => {
+    const map = new Map<string, string>()
+    for (const item of assignments.value) map.set(item.fileName, item.target)
+    return map
+  })
 
   const queue = computed<QueueEntry[]>(() =>
     state.fileSource.entries.map((fileName, index) => {
@@ -69,7 +76,7 @@ export function useAnalysis() {
           : 'unmatched'
       const rowIndex = mapping ? mapping.rowIndex : (suggestion?.rowIndex ?? -1)
       const newName = mapping
-        ? (mapping.customName ?? nameForRow(mapping.rowIndex))
+        ? (assignmentMap.value.get(fileName) ?? '')
         : (suggestion?.newName ?? '')
       return {
         fileName,
@@ -86,12 +93,26 @@ export function useAnalysis() {
 
   const pending = computed(() => queue.value.filter((entry) => entry.status !== 'mapped'))
 
+  /** 同一个学生被多个文件映射的组数。 */
+  const duplicateMappingGroups = computed(() => {
+    const counts = new Map<number, number>()
+    for (const mapping of state.mappings) {
+      if (mapping.rowIndex < 0) continue
+      counts.set(mapping.rowIndex, (counts.get(mapping.rowIndex) ?? 0) + 1)
+    }
+    return [...counts.values()].filter((count) => count > 1).length
+  })
+
   const stats = computed(() => ({
     total: queue.value.length,
     mapped: queue.value.filter((entry) => entry.status === 'mapped').length,
     pending: pending.value.length,
     duplicates: queue.value.filter((entry) => entry.status === 'duplicate').length,
     unmatched: queue.value.filter((entry) => entry.status === 'unmatched').length,
+    /** 因重名被自动编号的文件数。 */
+    autoNumbered: assignments.value.filter((item) => item.duplicateIndex > 0).length,
+    /** 重复映射到同一个学生的组数。 */
+    duplicateMappings: duplicateMappingGroups.value,
   }))
 
   /** 右侧学生列表；takenBy 记录这个学生已被哪些文件占用。 */
@@ -164,7 +185,6 @@ export function useAnalysis() {
     pending,
     stats,
     rosterRows,
-    nameForRow,
     assign,
     unassign,
     acceptSuggestion,

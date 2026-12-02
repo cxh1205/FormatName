@@ -7,6 +7,7 @@ import { useFileSource } from '../../composables/useFileSource'
 const {
   pairs,
   problems,
+  duplicateCount,
   executable,
   folderPath,
   commands,
@@ -48,6 +49,9 @@ async function reloadAfterRename(): Promise<void> {
     <section v-if="executable" class="execute-pane">
       <div class="row">
         <span class="chip">{{ folderPath || '未选择文件夹' }}</span>
+        <span v-if="duplicateCount > 0" class="chip chip-accent">
+          自动编号 {{ duplicateCount }} 个重名
+        </span>
         <span class="faint tiny">改名结果会写入状态目录下的 rename-manifest JSON，便于回查。</span>
       </div>
 
@@ -56,7 +60,7 @@ async function reloadAfterRename(): Promise<void> {
         <ul v-else class="plan-list">
           <li v-for="pair in pairs" :key="pair.from" class="plan-item">
             <span class="plan-from" :title="pair.from">{{ pair.from }}</span>
-            <span class="plan-arrow" aria-hidden="true">→</span>
+            <span class="plan-arrow" aria-hidden="true">👉</span>
             <span class="plan-to" :title="pair.to">{{ pair.to }}</span>
           </li>
         </ul>
@@ -211,22 +215,26 @@ async function reloadAfterRename(): Promise<void> {
   white-space: nowrap;
 }
 
+/* 旧名红色删除线，新名绿色加粗，和映射页保持一致 */
 .plan-from {
   flex: 1;
-  color: var(--text-muted);
+  color: var(--danger);
   text-decoration: line-through;
-  text-decoration-color: color-mix(in srgb, var(--text-faint) 60%, transparent);
+  text-decoration-color: color-mix(in srgb, var(--danger) 65%, transparent);
 }
 
 .plan-arrow {
   flex: none;
-  color: var(--text-faint);
+  font-size: 11px;
+  line-height: 1;
+  opacity: 0.85;
 }
 
 .plan-to {
   flex: 1;
   font-family: var(--font-mono);
-  color: var(--accent);
+  color: var(--success);
+  font-weight: 700;
 }
 
 .empty {

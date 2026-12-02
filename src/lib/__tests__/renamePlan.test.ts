@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildRenamePlan, plannedTarget } from '../renamePlan'
+import { addDuplicateSuffix, assignTargetNames, buildRenamePlan, plannedTarget } from '../renamePlan'
 import type { FormatSegment, MappingPair, RosterData } from '../types'
 
 const roster: RosterData = {
@@ -39,6 +39,47 @@ describe('plannedTarget', () => {
   })
 })
 
+describe('addDuplicateSuffix', () => {
+  it('保留扩展名插入编号', () => {
+    expect(addDuplicateSuffix('张三.docx', 2)).toBe('张三(2).docx')
+    expect(addDuplicateSuffix('张三', 3)).toBe('张三(3)')
+  })
+})
+
+describe('assignTargetNames', () => {
+  it('按文件清单顺序给重名文件编号', () => {
+    const targets = assignTargetNames(
+      ['张三b.docx', '张三a.docx'],
+      [mapping('张三b.docx', 0), mapping('张三a.docx', 0)],
+      roster,
+      segments,
+    )
+    expect(targets.map((item) => item.target)).toEqual(['张三_01.docx', '张三_01(2).docx'])
+    expect(targets.map((item) => item.duplicateIndex)).toEqual([0, 2])
+  })
+
+  it('未映射文件保持原名，并把名字占住', () => {
+    const targets = assignTargetNames(
+      ['张三a.docx', '张三_01.docx'],
+      [mapping('张三a.docx', 0)],
+      roster,
+      segments,
+    )
+    expect(targets[0].target).toBe('张三_01(2).docx')
+    expect(targets[1]).toEqual({ fileName: '张三_01.docx', target: '', duplicateIndex: 0 })
+  })
+
+  it('自定义名称相同也会自动编号', () => {
+    const targets = assignTargetNames(
+      ['a.pdf', 'b.pdf'],
+      [mapping('a.pdf', -1, '张三 补交'), mapping('b.pdf', -1, '张三 补交')],
+      roster,
+      segments,
+    )
+    expect(targets.map((item) => item.target)).toEqual(['张三 补交.pdf', '张三 补交(2).pdf'])
+  })
+})
+
 describe('buildRenamePlan', () => {
   it('把映射换算成 from → to', () => {
     const plan = buildRenamePlan(
@@ -71,31 +112,47 @@ describe('buildRenamePlan', () => {
     expect(plan.problems).toEqual([])
   })
 
-  it('两个文件算出同一个新名字时都拦下来', () => {
+  it('两个文件算出同一个新名字时自动追加编号', () => {
     const plan = buildRenamePlan(
       ['张三a.docx', '张三b.docx'],
       [mapping('张三a.docx', 0), mapping('张三b.docx', 0)],
       roster,
       segments,
     )
-    expect(plan.pairs).toEqual([])
-    expect(plan.problems).toHaveLength(2)
-    expect(plan.problems[0].reason).toContain('同一个新名字')
+    expect(plan.problems).toEqual([])
+    expect(plan.pairs).toEqual([
+      { from: '张三a.docx', to: '张三_01.docx' },
+      { from: '张三b.docx', to: '张三_01(2).docx' },
+    ])
+    expect(plan.duplicateCount).toBe(1)
   })
 
-  it('目标名撞上不参与改名的现有文件时视为冲突', () => {
+  it('目标名撞上不参与改名的现有文件时也自动编号', () => {
     const plan = buildRenamePlan(
       ['张三a.docx', '张三_01.docx'],
       [mapping('张三a.docx', 0)],
       roster,
       segments,
     )
-    expect(plan.pairs).toEqual([])
-    expect(
-      plan.problems.some(
-        (problem) => problem.fileName === '张三a.docx' && problem.reason === '目标文件名与现有文件冲突',
-      ),
-    ).toBe(true)
+    expect(plan.pairs).toEqual([{ from: '张三a.docx', to: '张三_01(2).docx' }])
+    // 没有映射的那个文件仍然进入问题列表
+    expect(plan.problems).toEqual([{ fileName: '张三_01.docx', reason: '还没有映射到学生' }])
+    expect(plan.duplicateCount).toBe(1)
+  })
+
+  it('三个文件重名时依次编号', () => {
+    const plan = buildRenamePlan(
+      ['张三a.docx', '张三b.docx', '张三c.docx'],
+      [mapping('张三a.docx', 0), mapping('张三b.docx', 0), mapping('张三c.docx', 0)],
+      roster,
+      segments,
+    )
+    expect(plan.pairs.map((pair) => pair.to)).toEqual([
+      '张三_01.docx',
+      '张三_01(2).docx',
+      '张三_01(3).docx',
+    ])
+    expect(plan.duplicateCount).toBe(2)
   })
 
   it('互换名字不算冲突（两边都在改名）', () => {

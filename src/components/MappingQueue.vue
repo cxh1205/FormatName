@@ -127,6 +127,10 @@ watch(pending, (list) => {
       </span>
       <span v-if="stats.duplicates > 0" class="chip chip-warning">重复 {{ stats.duplicates }}</span>
       <span v-if="stats.unmatched > 0" class="chip chip-danger">未匹配 {{ stats.unmatched }}</span>
+      <span v-if="stats.autoNumbered > 0" class="chip chip-accent">自动编号 {{ stats.autoNumbered }}</span>
+      <span v-if="stats.duplicateMappings > 0" class="chip chip-warning">
+        重复映射 {{ stats.duplicateMappings }} 组
+      </span>
       <span class="spacer" />
       <button type="button" class="btn btn-ghost btn-sm" @click="autoAssign">再次自动匹配</button>
       <button type="button" class="btn btn-ghost btn-sm" :disabled="stats.mapped === 0" @click="resetMappings">
@@ -181,11 +185,17 @@ watch(pending, (list) => {
             :class="{ active: entry.fileName === selectedFile }"
           >
             <button type="button" class="file-main" @click="selectFile(entry.fileName)">
-              <span class="file-name" :title="entry.fileName">{{ entry.fileName }}</span>
+              <span class="file-compare">
+                <span class="old-name" :title="entry.fileName">{{ entry.fileName }}</span>
+                <span class="compare-arrow" aria-hidden="true">👉</span>
+                <span v-if="entry.newName" class="new-name" :title="entry.newName">
+                  {{ entry.newName }}
+                </span>
+                <span v-else class="new-name unmatched-name">待命名</span>
+              </span>
               <span class="file-meta">
                 <span class="chip" :class="statusClass(entry)">{{ statusLabel(entry) }}</span>
-                <span v-if="entry.newName" class="new-name" :title="entry.newName">{{ entry.newName }}</span>
-                <span v-else-if="entry.status === 'duplicate'" class="faint tiny">
+                <span v-if="!entry.newName && entry.status === 'duplicate'" class="faint tiny">
                   {{ entry.candidates.length }} 个候选人
                 </span>
               </span>
@@ -393,11 +403,48 @@ watch(pending, (list) => {
   cursor: pointer;
 }
 
-.file-name {
-  font-size: 13px;
+.file-compare {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* 旧名：红色删除线；新名：绿色加粗 */
+.old-name {
+  flex: 0 1 auto;
+  max-width: 45%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  color: var(--danger);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--danger) 65%, transparent);
+  font-size: 13px;
+}
+
+.compare-arrow {
+  flex: none;
+  font-size: 11px;
+  line-height: 1;
+  opacity: 0.85;
+}
+
+.new-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--success);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.new-name.unmatched-name {
+  color: var(--text-faint);
+  font-weight: 500;
+  font-style: italic;
 }
 
 .file-meta {
@@ -405,15 +452,6 @@ watch(pending, (list) => {
   align-items: center;
   gap: 6px;
   min-width: 0;
-}
-
-.new-name {
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  color: var(--text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .file-actions {

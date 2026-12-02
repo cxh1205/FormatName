@@ -1,8 +1,9 @@
 /**
  * 第 6 步的重命名计划。
  *
- * 把「文件清单 + 映射 + 花名册 + 格式」换算成一批 from → to，并提前把
- * 无法执行的情况（未映射、生成不出名字、目标重名、与现有文件冲突）挑出来。
+ * 把「文件清单 + 映射 + 花名册 + 格式」换算成一批 from → to。
+ * 两个文件算出同一个目标名（或目标名撞上不参与改名的现有文件）时，
+ * 自动追加 `(2)`、`(3)` 编号，而不是把整批计划拦下来。
  * 纯函数，不起任何 IO。
  */
 
@@ -15,9 +16,21 @@ export interface RenameProblem {
   reason: string
 }
 
+/** 一个文件的最终目标名。duplicateIndex 为 0 表示没有因重名被编号。 */
+export interface AssignedTarget {
+  fileName: string
+  /** 未映射或生成不出名字时为空串。 */
+  target: string
+  duplicateIndex: number
+}
+
 export interface RenamePlanResult {
   pairs: RenamePair[]
   problems: RenameProblem[]
+  /** 与 entries 一一对应的目标名分配结果。 */
+  targets: AssignedTarget[]
+  /** 因重名被自动编号的文件数。 */
+  duplicateCount: number
 }
 
 /** 保留原扩展名（含大小写），把主名截到 120 字符以内。 */
@@ -27,6 +40,13 @@ function withExtension(base: string, fileName: string): string {
   const room = Math.max(1, 120 - extension.length)
   const trimmed = base.slice(0, room)
   return trimmed === '' ? '' : `${trimmed}${extension}`
+}
+
+/** 在扩展名前面插入 (n)：`张三.docx` → `张三(2).docx`。 */
+export function addDuplicateSuffix(target: string, index: number): string {
+  const dot = target.lastIndexOf('.')
+  if (dot <= 0) return `${target}(${index})`
+  return `${target.slice(0, dot)}(${index})${target.slice(dot)}`
 }
 
 /**
@@ -55,11 +75,68 @@ export function plannedTarget(
 }
 
 /**
+ * 给每个文件分配最终目标名。
+ *
+ * 顺序按 entries 的原始顺序（用户看到的文件清单顺序）：
+ * - 先占住「不改名」的文件名（未映射、生成不出名字、或目标名与原名相同）；
+ * - 再按顺序分配目标名，被占用就追加 `(2)`、`(3)`，直到找到空闲名字。
+ */
+export function assignTargetNames(
+  entries: readonly string[],
+  mappings: readonly MappingPair[],
+  roster: RosterData | null,
+  segments: readonly FormatSegment[],
+): AssignedTarget[] {
+  const mappingMap = new Map<string, MappingPair>()
+  for (const mapping of mappings) mappingMap.set(mapping.fileName, mapping)
+
+  const rawTargets = new Map<string, string>()
+  for (const fileName of entries) {
+    rawTargets.set(fileName, plannedTarget(fileName, mappingMap.get(fileName), roster, segments))
+  }
+
+  // 不改名的文件先占住自己的名字
+  const occupied = new Set<string>()
+  for (const fileName of entries) {
+    const target = rawTargets.get(fileName) ?? ''
+    if (target === '' || target === fileName) {
+      occupied.add(fileName.toLowerCase())
+    }
+  }
+
+  const assigned = new Map<string, AssignedTarget>()
+  for (const fileName of entries) {
+    const base = rawTargets.get(fileName) ?? ''
+    if (base === '' || base === fileName) {
+      assigned.set(fileName, { fileName, target: base, duplicateIndex: 0 })
+      continue
+    }
+
+    let index = 1
+    let candidate = base
+    while (occupied.has(candidate.toLowerCase())) {
+      index += 1
+      candidate = addDuplicateSuffix(base, index)
+    }
+    occupied.add(candidate.toLowerCase())
+    assigned.set(fileName, {
+      fileName,
+      target: candidate,
+      duplicateIndex: index === 1 ? 0 : index,
+    })
+  }
+
+  return entries.map(
+    (fileName) => assigned.get(fileName) ?? { fileName, target: '', duplicateIndex: 0 },
+  )
+}
+
+/**
  * 生成执行计划。
  *
- * - 新名字与原名相同 → 不算改动，也不进计划；
- * - 两个文件算出同一个新名字 → 都算问题，交给用户回去改；
- * - 目标名撞上「不参与改名」的现有文件 → 视为冲突，避免覆盖。
+ * - 未映射 / 生成不出名字 → 问题列表；
+ * - 新名字与原名相同 → 不算改动；
+ * - 重名与撞名 → 自动编号，计入 duplicateCount，不再阻断执行。
  */
 export function buildRenamePlan(
   entries: readonly string[],
@@ -67,59 +144,25 @@ export function buildRenamePlan(
   roster: RosterData | null,
   segments: readonly FormatSegment[],
 ): RenamePlanResult {
-  const mappingMap = new Map<string, MappingPair>()
-  for (const mapping of mappings) mappingMap.set(mapping.fileName, mapping)
+  const mappingSet = new Set(mappings.map((mapping) => mapping.fileName))
+  const targets = assignTargetNames(entries, mappings, roster, segments)
 
   const problems: RenameProblem[] = []
-  const candidates: RenamePair[] = []
-
-  for (const fileName of entries) {
-    const mapping = mappingMap.get(fileName)
-    if (!mapping) {
-      problems.push({ fileName, reason: '还没有映射到学生' })
-      continue
-    }
-    const target = plannedTarget(fileName, mapping, roster, segments)
-    if (target === '') {
-      problems.push({ fileName, reason: '生成不出新文件名，请检查格式或映射' })
-      continue
-    }
-    if (target === fileName) continue
-    candidates.push({ from: fileName, to: target })
-  }
-
-  // 目标重名检测（大小写不敏感，跨平台行为一致）
-  const byTarget = new Map<string, string[]>()
-  for (const pair of candidates) {
-    const key = pair.to.toLowerCase()
-    const list = byTarget.get(key) ?? []
-    list.push(pair.from)
-    byTarget.set(key, list)
-  }
-
-  const sources = new Set(candidates.map((pair) => pair.from.toLowerCase()))
   const pairs: RenamePair[] = []
 
-  for (const pair of candidates) {
-    const sameTarget = byTarget.get(pair.to.toLowerCase()) ?? []
-    if (sameTarget.length > 1) {
-      problems.push({
-        fileName: pair.from,
-        reason: `与「${sameTarget.filter((name) => name !== pair.from).join('、')}」算出同一个新名字`,
-      })
+  for (const item of targets) {
+    if (!mappingSet.has(item.fileName)) {
+      problems.push({ fileName: item.fileName, reason: '还没有映射到学生' })
       continue
     }
-
-    const collidesWithUntouched = entries.some(
-      (name) => name.toLowerCase() === pair.to.toLowerCase() && !sources.has(name.toLowerCase()),
-    )
-    if (collidesWithUntouched) {
-      problems.push({ fileName: pair.from, reason: '目标文件名与现有文件冲突' })
+    if (item.target === '') {
+      problems.push({ fileName: item.fileName, reason: '生成不出新文件名，请检查格式或映射' })
       continue
     }
-
-    pairs.push(pair)
+    if (item.target === item.fileName) continue
+    pairs.push({ from: item.fileName, to: item.target })
   }
 
-  return { pairs, problems }
+  const duplicateCount = targets.filter((item) => item.duplicateIndex > 0).length
+  return { pairs, problems, targets, duplicateCount }
 }
