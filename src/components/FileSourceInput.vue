@@ -25,7 +25,12 @@ const {
 const txtInput = ref<HTMLInputElement | null>(null)
 
 const { active: shell } = useShell()
-const listCommands = computed(() => generateListCommands(shell.value))
+const listCommands = computed(() => generateListCommands(shell.value, { clipboard: true }))
+const listHint = computed(() =>
+  shell.value === 'linux-bash'
+    ? '执行后文件名会打印并复制到剪贴板（需要安装 xclip 或 wl-copy）；回到本页在输入框按 Ctrl / Cmd + V 粘贴。'
+    : '执行后文件名会打印在终端，同时写入剪贴板；回到本页在输入框按 Ctrl / Cmd + V 直接粘贴。',
+)
 
 onMounted(() => {
   // 桌面端恢复上次的文件夹后自动重新列一次，保证文件清单是最新的。
@@ -89,8 +94,8 @@ async function onTxtChange(event: Event): Promise<void> {
 
       <CommandPanel
         :commands="listCommands"
-        title="获取文件名列表"
-        hint="在作业文件夹里执行下面的命令，把输出粘贴到上面的输入框。"
+        title="获取文件名列表（自动复制）"
+        :hint="listHint"
       />
     </section>
 

@@ -73,6 +73,22 @@ describe('generateListCommands', () => {
     expect(generateListCommands('macos-bash')).toBe("ls -1p | grep -v '/$'")
     expect(generateListCommands('linux-bash')).toBe("ls -1p | grep -v '/$'")
   })
+
+  it('clipboard 模式在打印的同时写入剪贴板', () => {
+    expect(generateListCommands('powershell', { clipboard: true })).toBe(
+      '$f = Get-ChildItem -File -Name; $f; $f | Set-Clipboard',
+    )
+    expect(generateListCommands('cmd', { clipboard: true })).toBe('dir /b /a-d & dir /b /a-d | clip')
+    expect(generateListCommands('git-bash', { clipboard: true })).toBe(
+      "ls -1p | grep -v '/$' | tee >(clip.exe)",
+    )
+    expect(generateListCommands('macos-bash', { clipboard: true })).toBe(
+      "ls -1p | grep -v '/$' | tee >(pbcopy)",
+    )
+    expect(generateListCommands('linux-bash', { clipboard: true })).toBe(
+      "ls -1p | grep -v '/$' | tee >(xclip -selection clipboard)",
+    )
+  })
 })
 
 describe('terminalGuide', () => {

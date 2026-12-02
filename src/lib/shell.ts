@@ -106,11 +106,13 @@ export function generateRenameCommands(plan: RenamePlan, shell: ShellKind): stri
   return plan.pairs.map((pair) => renameCommandFor(pair.from, pair.to, shell)).join('\n')
 }
 
-/**
- * 生成「列出当前文件夹所有文件名」的命令。
- * 第 4 步网页端用它拿到粘贴内容，避免用户手敲一长串文件名。
- */
-export function generateListCommands(shell: ShellKind): string {
+export interface ListCommandOptions {
+  /** 是否让命令在打印的同时把结果写入剪贴板（第 4 步的「复制后粘贴」流程）。 */
+  clipboard?: boolean
+}
+
+/** 单纯的列文件名命令。 */
+function plainListCommand(shell: ShellKind): string {
   switch (shell) {
     case 'powershell':
       return 'Get-ChildItem -File -Name'
@@ -119,6 +121,34 @@ export function generateListCommands(shell: ShellKind): string {
     default:
       // -p 给目录加 /，再过滤掉目录行，只留文件名
       return "ls -1p | grep -v '/$'"
+  }
+}
+
+/**
+ * 生成「列出当前文件夹所有文件名」的命令。
+ *
+ * 默认只打印；传 `clipboard: true` 时在打印的同时写入系统剪贴板，
+ * 用户回到第 4 步直接 Ctrl / Cmd + V 即可，不需要手动选中复制。
+ */
+export function generateListCommands(shell: ShellKind, options: ListCommandOptions = {}): string {
+  const plain = plainListCommand(shell)
+  if (!options.clipboard) return plain
+
+  switch (shell) {
+    case 'powershell':
+      // 先打印变量内容，再把同一份内容写进剪贴板
+      return '$f = Get-ChildItem -File -Name; $f; $f | Set-Clipboard'
+    case 'cmd':
+      // 第一条负责打印，第二条负责复制
+      return 'dir /b /a-d & dir /b /a-d | clip'
+    case 'git-bash':
+      // tee 同时写 stdout 和进程替换里的 clip.exe
+      return `${plain} | tee >(clip.exe)`
+    case 'macos-bash':
+      return `${plain} | tee >(pbcopy)`
+    default:
+      // Linux 需要 xclip 或 wl-copy；装哪个都行
+      return `${plain} | tee >(xclip -selection clipboard)`
   }
 }
 
