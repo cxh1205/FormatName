@@ -243,6 +243,8 @@ onClickOutside(headerActions, () => {
 .app-footer {
   position: sticky;
   bottom: 0;
+  /* 高于表格吸顶表头（z-index: 2）与顶部导航（20），避免被内容盖住 */
+  z-index: 30;
   display: flex;
   align-items: center;
   justify-content: space-between;

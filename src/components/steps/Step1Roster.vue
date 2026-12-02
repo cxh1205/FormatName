@@ -26,8 +26,6 @@ const csvText = ref('')
 const dragActive = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 
-const previewRows = 6
-
 function onFileChange(event: Event): void {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
@@ -125,7 +123,7 @@ function restart(): void {
           <input type="checkbox" :checked="hasHeader" @change="toggleHeader" />
           首行是表头
         </label>
-        <span class="faint tiny">预览前 {{ Math.min(previewRows, previewTable.length) }} 行</span>
+        <span class="faint tiny">共 {{ rowCount }} 行 · {{ headers.length }} 列</span>
       </header>
 
       <div class="table-wrap">
@@ -137,7 +135,7 @@ function restart(): void {
           </thead>
           <tbody>
             <tr
-              v-for="(row, rowIndex) in previewTable.slice(hasHeader ? 1 : 0, (hasHeader ? 1 : 0) + previewRows)"
+              v-for="(row, rowIndex) in previewTable.slice(hasHeader ? 1 : 0)"
               :key="rowIndex"
             >
               <td v-for="(cell, cellIndex) in row" :key="cellIndex">{{ cell }}</td>
@@ -277,10 +275,12 @@ function restart(): void {
 }
 
 .table-wrap {
-  max-height: 260px;
+  max-height: 360px;
   overflow: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
+  /* 表头吸在容器顶部，但不能盖住底部的操作栏 */
+  isolation: isolate;
 }
 
 .preview-table {
@@ -306,7 +306,7 @@ function restart(): void {
   background: var(--surface-muted);
   font-weight: 600;
   color: var(--text-muted);
-  z-index: 1;
+  z-index: 2;
 }
 
 .preview-table tr:last-child td {
