@@ -57,9 +57,10 @@ onClickOutside(headerActions, () => {
 </script>
 
 <template>
-  <div class="app">
-    <!-- 顶部品牌、设置与步骤导航在滚动时吸顶 -->
-    <div class="app-top">
+  <div class="app-shell">
+    <div class="app">
+      <!-- 顶部品牌、设置与步骤导航在滚动时吸顶 -->
+      <div class="app-top">
       <header class="app-header">
         <div class="brand">
           <span class="brand-mark" aria-hidden="true">F</span>
@@ -113,6 +114,7 @@ onClickOutside(headerActions, () => {
         <component :is="currentComponent" />
       </StepTransition>
     </main>
+    </div>
 
     <footer class="app-footer">
       <p class="footer-hint">
@@ -145,15 +147,21 @@ onClickOutside(headerActions, () => {
 </template>
 
 <style scoped>
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
 .app {
   --app-gutter: var(--space-5);
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   width: min(920px, 100%);
-  min-height: 100vh;
   margin: 0 auto;
-  padding: 0 var(--app-gutter) var(--space-6);
+  padding: 0 var(--app-gutter) var(--space-4);
 }
 
 /* 顶部导航整体吸顶：品牌、设置、步骤圆点滚动时始终可见 */
@@ -247,6 +255,9 @@ onClickOutside(headerActions, () => {
   bottom: 0;
   /* 高于表格吸顶表头（z-index: 2）与顶部导航（20），避免被内容盖住 */
   z-index: 30;
+  /* 比中间工作区（920px）略宽，但不撑满整页 */
+  width: min(1040px, calc(100vw - 24px));
+  margin: 0 auto var(--space-3);
   display: flex;
   align-items: center;
   justify-content: space-between;
