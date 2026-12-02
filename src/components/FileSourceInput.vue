@@ -68,8 +68,15 @@ async function onTxtChange(event: Event): Promise<void> {
       <p v-if="folderPath" class="folder" :title="folderPath">{{ folderPath }}</p>
     </section>
 
-    <!-- 网页端：粘贴文件名列表 -->
-    <section v-else class="pane web">
+    <!-- 网页端：先给取文件名的命令，再给粘贴输入框 -->
+    <CommandPanel
+      v-if="!desktop"
+      :commands="listCommands"
+      title="获取文件名列表（自动复制）"
+      :hint="listHint"
+    />
+
+    <section v-if="!desktop" class="pane web">
       <div class="pane-head">
         <h3>粘贴文件名列表</h3>
         <span class="chip">网页端</span>
@@ -92,14 +99,6 @@ async function onTxtChange(event: Event): Promise<void> {
         <button type="button" class="btn btn-ghost" :disabled="!hasEntries" @click="clear">清空</button>
       </div>
     </section>
-
-    <!-- 网页端的取文件名命令独立成块，避免被上面的灰色面板压成另一种样式 -->
-    <CommandPanel
-      v-if="!desktop"
-      :commands="listCommands"
-      title="获取文件名列表（自动复制）"
-      :hint="listHint"
-    />
 
     <p v-if="error" class="alert" role="alert">{{ error }}</p>
 

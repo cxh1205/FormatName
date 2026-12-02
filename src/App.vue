@@ -174,10 +174,11 @@ onClickOutside(headerActions, () => {
   gap: var(--space-2);
   margin: 0 calc(var(--app-gutter) * -1);
   padding: var(--space-3) var(--app-gutter) var(--space-2);
-  /* 透明 + 毛玻璃，让 body 的渐变背景透上来，避免出现一条突兀的色带 */
-  background: transparent;
-  backdrop-filter: blur(18px) saturate(120%);
-  -webkit-backdrop-filter: blur(18px) saturate(120%);
+  /* 用与 body 完全相同的固定渐变做底：不透出内容，也和页面背景严丝合缝。
+     Windows WebView2 对 backdrop-filter 支持不稳定，因此不依赖模糊。 */
+  background-color: var(--bg);
+  background-image: var(--bg-gradient);
+  background-attachment: fixed;
   border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
 }
 
@@ -256,7 +257,7 @@ onClickOutside(headerActions, () => {
   /* 高于表格吸顶表头（z-index: 2）与顶部导航（20），避免被内容盖住 */
   z-index: 30;
   /* 比中间工作区（920px）略宽，但不撑满整页 */
-  width: min(1040px, calc(100vw - 24px));
+  width: min(920px, calc(100vw - 24px));
   margin: 0 auto var(--space-3);
   display: flex;
   align-items: center;

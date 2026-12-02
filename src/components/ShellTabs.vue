@@ -110,9 +110,9 @@ function choose(kind: ShellKind): void {
   place-items: center;
   width: 26px;
   height: 26px;
-  border: 0;
+  border: 1px solid var(--border);
   border-radius: 6px;
-  background: transparent;
+  background: var(--surface-muted);
   color: var(--text-muted);
   font-size: 14px;
   line-height: 1;
@@ -122,6 +122,7 @@ function choose(kind: ShellKind): void {
 .menu-btn:hover,
 .menu-btn[aria-expanded='true'] {
   background: var(--surface);
+  border-color: var(--border-strong);
   color: var(--text);
 }
 
