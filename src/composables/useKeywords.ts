@@ -25,7 +25,7 @@ export function useKeywords() {
     state.roster ? computeColumnStats(state.roster) : [],
   )
 
-  /** 已选关键字，顺序即优先级。 */
+  /** 已选关键词，顺序即优先级。 */
   const selected = computed<string[]>(() => state.selectedKeywords)
 
   /** 策略给出的推荐（列名 + 原因）。默认策略：姓名 > 学号 > 重复率为 0 的列。 */

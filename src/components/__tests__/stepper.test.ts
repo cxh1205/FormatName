@@ -16,7 +16,7 @@ describe('StepIndicator', () => {
     const wrapper = mount(StepIndicator, { props: { current: 3 } })
     const active = wrapper.findAll('.indicator-item.active')
     expect(active).toHaveLength(1)
-    expect(active[0].text()).toContain('排文件名')
+    expect(active[0].text()).toContain('排新格式')
     expect(active[0].attributes('aria-current')).toBe('step')
   })
 

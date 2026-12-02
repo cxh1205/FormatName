@@ -45,7 +45,7 @@ describe('六步走通', () => {
   it('缺少数据时无法跳过步骤', () => {
     const flow = useWorkflow()
     flow.applyRoster(roster)
-    // 没有勾选关键字，第 2 步不放行
+    // 没有勾选关键词，第 2 步不放行
     flow.next()
     expect(flow.state.step).toBe(2)
     expect(flow.blockReason.value).toBe('至少勾选一个关键字列')

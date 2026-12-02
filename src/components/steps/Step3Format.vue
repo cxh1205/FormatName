@@ -223,7 +223,7 @@ function addCustom(): void {
 </script>
 
 <template>
-<StepPanel :index="3" title="排文件名" hint="拖拽编排命名格式，分隔符是独立元素">
+<StepPanel :index="3" title="排新格式" hint="拖拽编排命名格式，分隔符是独立元素">
     <template #aside>
       <span class="chip chip-accent">{{ formatLabel || '空格式' }}</span>
     </template>

@@ -20,8 +20,8 @@ export interface StepMeta {
 /** 六个步骤的静态定义。顺序即流程顺序。 */
 export const STEPS: readonly StepMeta[] = [
   { index: 1, title: '传花名册', hint: '上传表格或粘贴花名册，确认表头' },
-  { index: 2, title: '选关键字', hint: '查看列统计，按推荐策略勾选参与匹配的列' },
-  { index: 3, title: '排文件名', hint: '拖拽编排命名格式，分隔符是独立元素' },
+  { index: 2, title: '选关键词', hint: '查看列统计，按推荐策略勾选参与匹配的列' },
+  { index: 3, title: '排新格式', hint: '拖拽编排命名格式，分隔符是独立元素' },
   { index: 4, title: '列文件名', hint: '确认要重命名的文件' },
   { index: 5, title: '对新旧名', hint: '把每个文件对应到学生，核对新旧名称' },
   { index: 6, title: '改文件名', hint: '执行重命名，或复制终端命令' },
@@ -123,7 +123,7 @@ export interface MatchResult {
 /** 格式编排的可用字段，value 是花名册列名。 */
 export interface FormatFieldOption {
   header: string
-  /** 该列在已选关键字中的优先级，越小越优先。 */
+  /** 该列在已选关键词中的优先级，越小越优先。 */
   priority: number
 }
 

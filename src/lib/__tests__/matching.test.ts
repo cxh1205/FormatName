@@ -117,7 +117,7 @@ describe('matchFiles', () => {
     expect(result.rowIndex).toBe(-1)
   })
 
-  it('没有花名册或没勾选关键字时全部 unmatched', () => {
+  it('没有花名册或没勾选关键词时全部 unmatched', () => {
     expect(matchFiles(['张三.docx'], null, ['姓名'], segments)[0].status).toBe('unmatched')
     expect(matchFiles(['张三.docx'], roster, [], segments)[0].status).toBe('unmatched')
   })

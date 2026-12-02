@@ -234,7 +234,6 @@ watch(pending, (list) => {
               </span>
               <span class="name-line">
                 <span class="name-tag">新名</span>
-                <span class="compare-arrow" aria-hidden="true">👉</span>
                 <span class="new-name" :class="{ 'unmatched-name': !entry.newName }">
                   {{ entry.newName || '待命名' }}
                 </span>

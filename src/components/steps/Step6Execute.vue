@@ -60,7 +60,6 @@ async function reloadAfterRename(): Promise<void> {
         <ul v-else class="plan-list">
           <li v-for="pair in pairs" :key="pair.from" class="plan-item">
             <span class="plan-from" :title="pair.from">{{ pair.from }}</span>
-            <span class="plan-arrow" aria-hidden="true">👉</span>
             <span class="plan-to" :title="pair.to">{{ pair.to }}</span>
           </li>
         </ul>

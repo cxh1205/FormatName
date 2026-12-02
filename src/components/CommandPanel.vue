@@ -55,7 +55,7 @@ async function copy(): Promise<void> {
 
     <div class="row">
       <button type="button" class="btn btn-primary" :disabled="props.commands === ''" @click="copy">
-        {{ copied ? '已复制' : '复制全部' }}
+        {{ copied ? '已复制' : '复制命令' }}
       </button>
       <span v-if="copyError" class="alert" role="alert">{{ copyError }}</span>
     </div>
