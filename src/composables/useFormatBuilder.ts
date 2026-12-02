@@ -1,4 +1,5 @@
 import { computed } from 'vue'
+import { findColumnIssues } from '../lib/filename'
 import {
   buildNamePreviews,
   defaultFormatSegments,
@@ -32,6 +33,18 @@ export function useFormatBuilder() {
 
   /** 编排区可选字段：花名册的全部表头，不再局限于已勾选的关键字。 */
   const paletteFields = computed<string[]>(() => state.roster?.headers ?? [])
+
+  /** 花名册里出现非法文件名字符的列。 */
+  const columnIssues = computed(() => findColumnIssues(state.roster))
+
+  const columnIssueList = computed(() => [...columnIssues.value.values()])
+
+  /** 字段名 → 提示文案，供面板与编排区标红。 */
+  const fieldIssueMessages = computed<Record<string, string>>(() => {
+    const messages: Record<string, string> = {}
+    for (const issue of columnIssues.value.values()) messages[issue.header] = issue.message
+    return messages
+  })
 
   const segments = computed<FormatSegment[]>(() => state.formatSegments)
 
@@ -67,12 +80,25 @@ export function useFormatBuilder() {
   }
 
   function addField(header: string): void {
-    setFormatSegments([...segments.value, { id: newSegmentId('field'), kind: 'field', value: header }])
+    insertSegment('field', header, segments.value.length)
   }
 
   function addSeparator(value: string): void {
     if (value === '') return
-    setFormatSegments([...segments.value, { id: newSegmentId('sep'), kind: 'separator', value }])
+    insertSegment('separator', value, segments.value.length)
+  }
+
+  /** 在指定位置插入一个段。调色板拖拽与点击都走这里。 */
+  function insertSegment(kind: 'field' | 'separator', value: string, index: number): void {
+    if (value.trim() === '' && kind === 'field') return
+    const next = [...segments.value]
+    const at = Math.max(0, Math.min(index, next.length))
+    next.splice(at, 0, {
+      id: newSegmentId(kind === 'field' ? 'field' : 'sep'),
+      kind,
+      value,
+    })
+    setFormatSegments(next)
   }
 
   function removeSegment(id: string): void {
@@ -95,6 +121,9 @@ export function useFormatBuilder() {
   return {
     fields,
     paletteFields,
+    columnIssues,
+    columnIssueList,
+    fieldIssueMessages,
     segments,
     separators,
     formatLabel,
@@ -104,6 +133,7 @@ export function useFormatBuilder() {
     ensureDefaults,
     addField,
     addSeparator,
+    insertSegment,
     removeSegment,
     reorder,
     resetToDefault,

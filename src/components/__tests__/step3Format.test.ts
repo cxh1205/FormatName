@@ -16,7 +16,7 @@ beforeEach(async () => {
 })
 
 describe('Step3Format', () => {
-  it('字段面板包含花名册全部表头，全部可拖入编排区', async () => {
+  it('字段面板包含花名册全部表头，编排区整块可拖', async () => {
     const flow = useWorkflow()
     flow.applyRoster(roster)
     flow.setKeywords(['姓名'])
@@ -32,20 +32,11 @@ describe('Step3Format', () => {
     expect(fieldTexts).toEqual(['姓名', '学号', '班级'])
 
     const draggables = wrapper.findAllComponents(VueDraggable)
-    expect(draggables.length).toBeGreaterThanOrEqual(3)
-
-    // 编排区：整块可拖（没有 handle），只有删除按钮被排除
+    expect(draggables).toHaveLength(1)
     const formatList = draggables[0]
     expect(formatList.props('filter')).toBe('.segment-remove')
     expect(formatList.props('handle')).toBeUndefined()
     expect(formatList.props('group')).toBe('format')
-
-    // 调色板：拖出时克隆，不允许拖回
-    const palettes = draggables.slice(1)
-    for (const palette of palettes) {
-      const group = palette.props('group') as { name: string; pull: string; put: boolean }
-      expect(group).toMatchObject({ name: 'format', pull: 'clone', put: false })
-    }
   })
 
   it('末尾添加分隔符后，实时预览里能看到它', async () => {
@@ -65,5 +56,56 @@ describe('Step3Format', () => {
     await nextTick()
 
     expect(wrapper.find('.preview-name').text()).toBe('张三_')
+  })
+
+  it('自定义分隔符含非法字符时按钮变红并禁用', async () => {
+    const flow = useWorkflow()
+    flow.applyRoster(roster)
+    flow.setKeywords(['姓名'])
+    flow.setFormatSegments([{ id: 'f1', kind: 'field', value: '姓名' }])
+
+    const wrapper = mount(Step3Format)
+    await nextTick()
+
+    const input = wrapper.find('input[aria-label="自定义分隔符"]')
+    await input.setValue('a/b')
+
+    const addButton = wrapper
+      .findAll('button')
+      .find((button) => button.text().trim() === '添加')
+    expect(addButton?.classes()).toContain('btn-danger')
+    expect(addButton?.attributes('disabled')).toBeDefined()
+    expect(wrapper.find('.sep-error').text()).toContain('文件名不支持')
+    expect(input.classes()).toContain('invalid')
+  })
+
+  it('花名册列里出现非法字符时，字段面板与编排区都标红并带原因', async () => {
+    const dirtyRoster = {
+      headers: ['姓名', '备注'],
+      rows: [
+        ['张三', 'a/b'],
+        ['李四', '正常'],
+      ],
+      source: 'csv' as const,
+    }
+
+    const flow = useWorkflow()
+    flow.applyRoster(dirtyRoster)
+    flow.setKeywords(['姓名'])
+    flow.setFormatSegments([{ id: 'f1', kind: 'field', value: '备注' }])
+
+    const wrapper = mount(Step3Format)
+    await nextTick()
+
+    const invalidSegment = wrapper.find('.segment.invalid')
+    expect(invalidSegment.exists()).toBe(true)
+    expect(invalidSegment.attributes('title')).toContain('文件名不支持')
+
+    const remarkPalette = wrapper
+      .findAll('.field-btn')
+      .find((button) => button.text().includes('备注'))
+    expect(remarkPalette?.classes()).toContain('invalid')
+    expect(remarkPalette?.attributes('title')).toContain('1 个单元格')
+    expect(wrapper.find('.column-warning').text()).toContain('备注')
   })
 })

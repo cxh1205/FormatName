@@ -7,9 +7,18 @@ const props = withDefaults(
     segments: FormatSegment[]
     /** 与调色板共用的 Sortable 组名，默认 format。 */
     group?: string
+    /** 字段名 → 非法字符提示，命中时整块标红并显示原因。 */
+    issues?: Record<string, string>
+    /** 调色板拖拽悬停在编排区上方时为 true。 */
+    dropActive?: boolean
   }>(),
-  { group: 'format' },
+  { group: 'format', issues: () => ({}), dropActive: false },
 )
+
+function issueOf(segment: FormatSegment): string {
+  if (segment.kind !== 'field') return ''
+  return props.issues[segment.value] ?? ''
+}
 
 const emit = defineEmits<{
   'update:segments': [segments: FormatSegment[]]
@@ -37,14 +46,15 @@ function onUpdate(value: FormatSegment[] | undefined): void {
     :fallback-tolerance="4"
     :swap-threshold="0.65"
     class="segment-list"
-    :class="{ empty: props.segments.length === 0 }"
+    :class="{ empty: props.segments.length === 0, 'drop-active': props.dropActive }"
     @update:model-value="onUpdate"
   >
     <div
       v-for="segment in props.segments"
       :key="segment.id"
       class="segment"
-      :class="segment.kind"
+      :class="[segment.kind, { invalid: issueOf(segment) !== '' }]"
+      :title="issueOf(segment)"
     >
       <span class="drag-handle" aria-hidden="true" title="拖动整块调整顺序">⣿</span>
       <span v-if="segment.kind === 'field'" class="segment-field">{{ segment.value }}</span>
@@ -81,6 +91,12 @@ function onUpdate(value: FormatSegment[] | undefined): void {
   font-size: 12.5px;
 }
 
+/* 调色板拖到上方时给出落点提示 */
+.segment-list.drop-active {
+  border-color: var(--accent);
+  background: var(--accent-softer);
+}
+
 .segment {
   display: inline-flex;
   align-items: center;
@@ -108,6 +124,17 @@ function onUpdate(value: FormatSegment[] | undefined): void {
 
 .segment.field {
   border-color: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+/* 该列出现过非法文件名字符：整块标红，悬停看原因 */
+.segment.invalid {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.segment.invalid .segment-field {
+  color: var(--danger);
+  text-decoration: underline wavy color-mix(in srgb, var(--danger) 60%, transparent);
 }
 
 .drag-handle {

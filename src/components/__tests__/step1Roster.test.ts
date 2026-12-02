@@ -22,4 +22,21 @@ describe('Step1Roster', () => {
     expect(wrapper.text()).toContain('共 15 行')
     expect(wrapper.text()).not.toContain('预览前')
   })
+
+  it('含非法文件名字符的单元格与表头标红并带原因', async () => {
+    const flow = useWorkflow()
+    flow.applyRoster({ headers: ['姓名'], rows: [['张/三']], source: 'csv' })
+
+    const wrapper = mount(Step1Roster)
+    await nextTick()
+
+    const cell = wrapper.find('td.invalid')
+    expect(cell.exists()).toBe(true)
+    expect(cell.text()).toBe('张/三')
+    expect(cell.attributes('title')).toContain('文件名不支持')
+
+    const header = wrapper.find('th.invalid')
+    expect(header.exists()).toBe(true)
+    expect(header.attributes('title')).toContain('1 个单元格')
+  })
 })

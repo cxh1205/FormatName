@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { VueDraggable } from 'vue-draggable-plus'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import StepPanel from '../StepPanel.vue'
 import FormatDraggable from '../FormatDraggable.vue'
 import { useFormatBuilder } from '../../composables/useFormatBuilder'
 import { useWorkflow } from '../../composables/useWorkflow'
-import { newSegmentId } from '../../lib/naming'
-import type { FormatSegment } from '../../lib/types'
+import { illegalCharsIn, illegalCharsLabel } from '../../lib/filename'
 
 const {
   fields,
   paletteFields,
+  columnIssueList,
+  fieldIssueMessages,
   segments,
   separators,
   formatLabel,
@@ -20,6 +20,7 @@ const {
   ensureDefaults,
   addField,
   addSeparator,
+  insertSegment,
   removeSegment,
   reorder,
   resetToDefault,
@@ -28,18 +29,57 @@ const {
 const { state } = useWorkflow()
 const customSeparator = ref('')
 
+/** 自定义分隔符里是否含文件名不支持的字符。 */
+const customSeparatorChars = computed(() => illegalCharsIn(customSeparator.value))
+const customSeparatorInvalid = computed(() => customSeparatorChars.value.length > 0)
+const customSeparatorMessage = computed(() =>
+  customSeparatorInvalid.value
+    ? `文件名不支持这些字符：${illegalCharsLabel(customSeparatorChars.value)}`
+    : '',
+)
+
+interface PaletteItem {
+  id: string
+  kind: 'field' | 'separator'
+  value: string
+  label: string
+}
+
+/** 编排区可拖入的字段：花名册的全部表头。 */
+const fieldPalette = computed<PaletteItem[]>(() =>
+  paletteFields.value.map((header) => ({
+    id: `field:${header}`,
+    kind: 'field',
+    value: header,
+    label: header,
+  })),
+)
+
+const separatorPalette = computed<PaletteItem[]>(() =>
+  separators.map((separator) => ({
+    id: `sep:${separator}`,
+    kind: 'separator',
+    value: separator,
+    label: separator === ' ' ? '空格' : separator,
+  })),
+)
+
 /** 调色板拖拽期间抑制 click，避免「拖一下加两个」。 */
 const paletteDragging = ref(false)
 
-function paletteStart(): void {
-  paletteDragging.value = true
+interface PaletteDrag {
+  kind: 'field' | 'separator'
+  value: string
+  label: string
+  startX: number
+  startY: number
+  x: number
+  y: number
+  active: boolean
 }
 
-function paletteEnd(): void {
-  window.setTimeout(() => {
-    paletteDragging.value = false
-  }, 0)
-}
+const paletteDrag = ref<PaletteDrag | null>(null)
+const dropIndex = ref<number | null>(null)
 
 function addFieldByClick(value: string): void {
   if (paletteDragging.value) return
@@ -51,36 +91,132 @@ function addSeparatorByClick(value: string): void {
   addSeparator(value)
 }
 
+/**
+ * 自己实现调色板拖拽：Sortable 的跨列表 clone 在 Windows WebView2 下不稳定，
+ * 这里用 pointer 事件 + 落点计算，行为和 Web / 桌面保持一致。
+ */
+function startPaletteDrag(event: PointerEvent, item: PaletteItem): void {
+  if (event.button !== 0) return
+  paletteDrag.value = {
+    kind: item.kind,
+    value: item.value,
+    label: item.label,
+    startX: event.clientX,
+    startY: event.clientY,
+    x: event.clientX,
+    y: event.clientY,
+    active: false,
+  }
+  window.addEventListener('pointermove', onPalettePointerMove)
+  window.addEventListener('pointerup', onPalettePointerUp, { once: true })
+  window.addEventListener('pointercancel', cancelPaletteDrag, { once: true })
+}
+
+function onPalettePointerMove(event: PointerEvent): void {
+  const drag = paletteDrag.value
+  if (!drag) return
+  const dx = event.clientX - drag.startX
+  const dy = event.clientY - drag.startY
+  if (!drag.active && Math.hypot(dx, dy) < 4) return
+
+  drag.active = true
+  paletteDragging.value = true
+  drag.x = event.clientX
+  drag.y = event.clientY
+  dropIndex.value = resolveDropIndex(event.clientX, event.clientY)
+  if (event.cancelable) event.preventDefault()
+}
+
+/** 根据指针位置算出插入下标；不在编排区内返回 null。 */
+function resolveDropIndex(x: number, y: number): number | null {
+  const list = document.querySelector<HTMLElement>('.segment-list')
+  if (!list) return null
+  const rect = list.getBoundingClientRect()
+  if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) return null
+
+  const items = [...list.querySelectorAll<HTMLElement>('.segment')]
+  for (let index = 0; index < items.length; index += 1) {
+    const itemRect = items[index].getBoundingClientRect()
+    const beforeThisRow = y < itemRect.top
+    const beforeCenter = y <= itemRect.bottom && x < itemRect.left + itemRect.width / 2
+    if (beforeThisRow || beforeCenter) return index
+  }
+  return items.length
+}
+
+/** 插入后用 FLIP 让原有段平滑避让（与拖拽的 180ms 保持一致）。 */
+async function insertWithAnimation(
+  item: { kind: 'field' | 'separator'; value: string },
+  index: number,
+): Promise<void> {
+  const list = document.querySelector<HTMLElement>('.segment-list')
+  const previous = new Map<HTMLElement, DOMRect>()
+  if (list) {
+    for (const element of list.querySelectorAll<HTMLElement>('.segment')) {
+      previous.set(element, element.getBoundingClientRect())
+    }
+  }
+
+  insertSegment(item.kind, item.value, index)
+  await nextTick()
+  if (!list) return
+
+  const raf =
+    typeof requestAnimationFrame === 'function'
+      ? requestAnimationFrame
+      : (callback: FrameRequestCallback) => window.setTimeout(callback, 0)
+
+  for (const [element, before] of previous) {
+    if (!element.isConnected) continue
+    const after = element.getBoundingClientRect()
+    const dx = before.left - after.left
+    const dy = before.top - after.top
+    if (dx === 0 && dy === 0) continue
+
+    element.style.transition = 'none'
+    element.style.transform = `translate(${dx}px, ${dy}px)`
+    raf(() => {
+      element.style.transition = 'transform var(--drag-duration) var(--step-easing)'
+      element.style.transform = ''
+      window.setTimeout(() => {
+        element.style.transition = ''
+      }, 220)
+    })
+  }
+}
+
+function onPalettePointerUp(event: PointerEvent): void {
+  const drag = paletteDrag.value
+  cleanupPaletteDrag()
+  if (drag?.active) {
+    const index = resolveDropIndex(event.clientX, event.clientY)
+    if (index !== null) void insertWithAnimation(drag, index)
+    window.setTimeout(() => {
+      paletteDragging.value = false
+    }, 0)
+  }
+}
+
+function cancelPaletteDrag(): void {
+  cleanupPaletteDrag()
+  paletteDragging.value = false
+}
+
+function cleanupPaletteDrag(): void {
+  window.removeEventListener('pointermove', onPalettePointerMove)
+  window.removeEventListener('pointerup', onPalettePointerUp)
+  window.removeEventListener('pointercancel', cancelPaletteDrag)
+  paletteDrag.value = null
+  dropIndex.value = null
+}
+
+onBeforeUnmount(cleanupPaletteDrag)
+
 onMounted(ensureDefaults)
-
-interface PaletteItem {
-  id: string
-  value: string
-}
-
-/** 编排区可拖入的字段：花名册的全部表头。 */
-const fieldPalette = computed<PaletteItem[]>(() =>
-  paletteFields.value.map((header) => ({ id: `field:${header}`, value: header })),
-)
-
-const separatorPalette = computed<PaletteItem[]>(() =>
-  separators.map((separator) => ({ id: `sep:${separator}`, value: separator })),
-)
-
-/** 从调色板拖出时克隆一个新段，不消耗原按钮。 */
-const paletteGroup = { name: 'format', pull: 'clone' as const, put: false }
-
-function cloneField(item: PaletteItem): FormatSegment {
-  return { id: newSegmentId('field'), kind: 'field', value: item.value }
-}
-
-function cloneSeparator(item: PaletteItem): FormatSegment {
-  return { id: newSegmentId('sep'), kind: 'separator', value: item.value }
-}
 
 function addCustom(): void {
   const value = customSeparator.value
-  if (value.trim() === '') return
+  if (value.trim() === '' || customSeparatorInvalid.value) return
   addSeparator(value)
   customSeparator.value = ''
 }
@@ -101,6 +237,8 @@ function addCustom(): void {
       <section class="builder">
         <FormatDraggable
           :segments="segments"
+          :issues="fieldIssueMessages"
+          :drop-active="dropIndex !== null"
           @update:segments="reorder"
           @remove="removeSegment"
         />
@@ -108,69 +246,73 @@ function addCustom(): void {
         <div class="palette">
           <div class="palette-group">
             <p class="palette-label">字段（拖到上方任意位置，点击则加到末尾）</p>
-            <VueDraggable
-              :model-value="fieldPalette"
-              :group="paletteGroup"
-              :sort="false"
-              :clone="cloneField"
-              :animation="180"
-              class="palette-items"
-              ghost-class="palette-ghost"
-              @start="paletteStart"
-              @end="paletteEnd"
-            >
+            <div class="palette-items">
               <button
                 v-for="item in fieldPalette"
                 :key="item.id"
                 type="button"
                 class="palette-btn field-btn"
-                :title="`拖入或点击添加字段「${item.value}」`"
+                :class="{ invalid: fieldIssueMessages[item.value] }"
+                :title="fieldIssueMessages[item.value] ?? `拖入或点击添加字段「${item.value}」`"
+                @pointerdown="startPaletteDrag($event, item)"
                 @click="addFieldByClick(item.value)"
               >
                 + {{ item.value }}
               </button>
-            </VueDraggable>
+            </div>
           </div>
 
           <div class="palette-group">
             <p class="palette-label">分隔符（拖到上方任意位置，点击则加到末尾）</p>
-            <VueDraggable
-              :model-value="separatorPalette"
-              :group="paletteGroup"
-              :sort="false"
-              :clone="cloneSeparator"
-              :animation="180"
-              class="palette-items"
-              ghost-class="palette-ghost"
-              @start="paletteStart"
-              @end="paletteEnd"
-            >
+            <div class="palette-items">
               <button
                 v-for="item in separatorPalette"
                 :key="item.id"
                 type="button"
                 class="palette-btn sep-btn"
                 :title="`拖入或点击添加分隔符「${item.value}」`"
+                @pointerdown="startPaletteDrag($event, item)"
                 @click="addSeparatorByClick(item.value)"
               >
-                <span class="sep-preview">{{ item.value === ' ' ? '空格' : item.value }}</span>
+                <span class="sep-preview">{{ item.label }}</span>
               </button>
-            </VueDraggable>
+            </div>
             <div class="custom-sep">
               <input
                 v-model="customSeparator"
                 class="field"
+                :class="{ invalid: customSeparatorInvalid }"
                 type="text"
                 maxlength="8"
                 placeholder="自定义"
                 aria-label="自定义分隔符"
+                :title="customSeparatorMessage"
                 @keydown.enter.prevent="addCustom"
               />
-              <button type="button" class="btn btn-sm" :disabled="customSeparator.trim() === ''" @click="addCustom">
+              <button
+                type="button"
+                class="btn btn-sm"
+                :class="{ 'btn-danger': customSeparatorInvalid }"
+                :disabled="customSeparator.trim() === '' || customSeparatorInvalid"
+                :title="customSeparatorInvalid ? customSeparatorMessage : '添加自定义分隔符'"
+                @click="addCustom"
+              >
                 添加
               </button>
             </div>
+            <p v-if="customSeparatorInvalid" class="sep-error" role="alert">
+              ⚠ {{ customSeparatorMessage }}，请换一个字符
+            </p>
           </div>
+        </div>
+
+        <div v-if="columnIssueList.length > 0" class="column-warning" role="alert">
+          <p class="column-warning-title">⚠ 花名册里有文件名不支持的字符</p>
+          <ul>
+            <li v-for="issue in columnIssueList" :key="issue.header">
+              <strong>{{ issue.header }}</strong>：{{ issue.message }}（生成的名字会自动去掉它们）
+            </li>
+          </ul>
         </div>
       </section>
 
@@ -212,6 +354,17 @@ function addCustom(): void {
         </button>
       </div>
     </template>
+
+    <!-- 拖动调色板时跟随指针的浮层 -->
+    <Teleport to="body">
+      <div
+        v-if="paletteDrag?.active"
+        class="palette-drag-ghost"
+        :style="{ left: `${paletteDrag.x}px`, top: `${paletteDrag.y}px` }"
+      >
+        {{ paletteDrag.kind === 'field' ? `+ ${paletteDrag.label}` : paletteDrag.label }}
+      </div>
+    </Teleport>
   </StepPanel>
 </template>
 
@@ -277,8 +430,29 @@ function addCustom(): void {
   background: var(--surface-muted);
   color: var(--text);
   font-size: 12.5px;
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none;
   transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.palette-btn:active {
+  cursor: grabbing;
+}
+
+/* 跟随指针的拖拽浮层 */
+.palette-drag-ghost {
+  position: fixed;
+  z-index: 90;
+  padding: 6px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 650;
+  box-shadow: var(--shadow-pop);
+  transform: translate(-50%, -140%);
+  pointer-events: none;
 }
 
 .palette-btn:hover {
@@ -312,6 +486,40 @@ function addCustom(): void {
 .palette-ghost {
   opacity: 0.4;
   border-style: dashed;
+}
+
+/* 该列含非法文件名字符：字段按钮标红，悬停显示原因 */
+.palette-btn.invalid {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.sep-error {
+  margin-top: 4px;
+  color: var(--danger);
+  font-size: 12px;
+}
+
+.column-warning {
+  padding: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
+  font-size: 12.5px;
+}
+
+.column-warning-title {
+  font-weight: 650;
+  color: var(--danger);
+}
+
+.column-warning ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 
 .custom-sep .field {

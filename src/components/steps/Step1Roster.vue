@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import StepPanel from '../StepPanel.vue'
 import { useRoster } from '../../composables/useRoster'
 import { resetWorkflow } from '../../composables/useWorkflow'
+import { findColumnIssues, illegalCharsIn, illegalCharsLabel } from '../../lib/filename'
 
 const {
   error,
@@ -20,11 +21,25 @@ const {
   toggleHeader,
   confirm,
   resetParsed,
+  candidateRoster,
 } = useRoster()
 
 const csvText = ref('')
 const dragActive = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
+
+/** 表头 → 该列非法字符提示，用于把整列标红。 */
+const columnIssues = computed(() => findColumnIssues(candidateRoster.value))
+
+function headerIssue(header: string): string {
+  return columnIssues.value.get(header)?.message ?? ''
+}
+
+/** 单元格里出现的非法字符提示；没有问题时返回空串。 */
+function cellIssue(cell: string): string {
+  const chars = illegalCharsIn(cell)
+  return chars.length > 0 ? `包含文件名不支持的字符：${illegalCharsLabel(chars)}` : ''
+}
 
 function onFileChange(event: Event): void {
   const input = event.target as HTMLInputElement
@@ -130,7 +145,15 @@ function restart(): void {
         <table class="preview-table">
           <thead v-if="hasHeader">
             <tr>
-              <th v-for="(header, index) in headers" :key="index" scope="col">{{ header }}</th>
+              <th
+                v-for="(header, index) in headers"
+                :key="index"
+                scope="col"
+                :class="{ invalid: headerIssue(header) !== '' }"
+                :title="headerIssue(header)"
+              >
+                {{ header }}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -138,7 +161,14 @@ function restart(): void {
               v-for="(row, rowIndex) in previewTable.slice(hasHeader ? 1 : 0)"
               :key="rowIndex"
             >
-              <td v-for="(cell, cellIndex) in row" :key="cellIndex">{{ cell }}</td>
+              <td
+                v-for="(cell, cellIndex) in row"
+                :key="cellIndex"
+                :class="{ invalid: cellIssue(cell) !== '' }"
+                :title="cellIssue(cell)"
+              >
+                {{ cell }}
+              </td>
             </tr>
           </tbody>
         </table>
@@ -307,6 +337,17 @@ function restart(): void {
   font-weight: 600;
   color: var(--text-muted);
   z-index: 2;
+}
+
+/* 含文件名不支持字符的列与单元格：红色高亮，悬停看原因 */
+.preview-table th.invalid {
+  color: var(--danger);
+}
+
+.preview-table td.invalid {
+  color: var(--danger);
+  background: var(--danger-soft);
+  font-weight: 600;
 }
 
 .preview-table tr:last-child td {

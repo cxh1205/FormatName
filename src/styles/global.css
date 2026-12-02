@@ -115,15 +115,29 @@ kbd {
   border-color: transparent;
 }
 
-.btn-ghost {
-  background: transparent;
+/* 危险操作/非法输入：按钮本身直接变红，而不是只靠提示文字 */
+.btn-danger {
+  background: var(--danger);
   border-color: transparent;
+  color: #fff;
+  box-shadow: 0 8px 20px -12px var(--danger);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 88%, black);
+  border-color: transparent;
+}
+
+/* 幽灵按钮也保持可见的按钮外观：默认有底色与描边，而不是只在悬停时才像按钮 */
+.btn-ghost {
+  background: var(--surface-muted);
+  border-color: var(--border);
   color: var(--text-muted);
 }
 
 .btn-ghost:hover:not(:disabled) {
-  background: var(--surface-muted);
-  border-color: transparent;
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
   color: var(--text);
 }
 
@@ -151,6 +165,13 @@ kbd {
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+/* 输入内容非法时直接标红 */
+.field.invalid,
+.field.invalid:focus {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px var(--danger-soft);
 }
 
 textarea.field {
