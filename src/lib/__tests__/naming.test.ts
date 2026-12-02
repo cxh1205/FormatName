@@ -38,6 +38,14 @@ describe('buildNewName', () => {
     expect(buildNewName([seg('field', '姓名'), seg('separator', '.')], { 姓名: '张三' })).toBe('张三')
   })
 
+  it('预设里所有可见分隔符都会出现在末尾', () => {
+    for (const separator of ['-', '_', '·', '、', '（', '）']) {
+      expect(
+        buildNewName([seg('field', '姓名'), seg('separator', separator)], { 姓名: '张三' }),
+      ).toBe(`张三${separator}`)
+    }
+  })
+
   it('去掉文件名字符集里的非法字符', () => {
     const segments = [seg('field', '姓名'), seg('separator', ':'), seg('field', '学号')]
     expect(buildNewName(segments, { 姓名: '张/三', 学号: '0*1' })).toBe('张三01')

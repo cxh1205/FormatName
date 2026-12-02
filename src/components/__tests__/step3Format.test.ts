@@ -47,4 +47,23 @@ describe('Step3Format', () => {
       expect(group).toMatchObject({ name: 'format', pull: 'clone', put: false })
     }
   })
+
+  it('末尾添加分隔符后，实时预览里能看到它', async () => {
+    const flow = useWorkflow()
+    flow.applyRoster(roster)
+    flow.setKeywords(['姓名'])
+    flow.setFormatSegments([{ id: 'f1', kind: 'field', value: '姓名' }])
+
+    const wrapper = mount(Step3Format)
+    await nextTick()
+
+    const underscore = wrapper
+      .findAll('.sep-btn')
+      .find((button) => button.text().trim() === '_')
+    expect(underscore).toBeTruthy()
+    await underscore!.trigger('click')
+    await nextTick()
+
+    expect(wrapper.find('.preview-name').text()).toBe('张三_')
+  })
 })
