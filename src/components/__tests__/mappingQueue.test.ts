@@ -69,5 +69,8 @@ describe('Step5Mapping', () => {
     ])
     expect(wrapper.text()).toContain('自动编号 1')
     expect(wrapper.text()).toContain('重复映射 1 组')
+    // 文件状态卡片上也要能看出重名与重复学生
+    expect(wrapper.text()).toContain('重名·已编号')
+    expect(wrapper.text()).toContain('同一学生重复')
   })
 })

@@ -1,7 +1,7 @@
 import { computed } from 'vue'
 import { matchFiles, rowLabel } from '../lib/matching'
 import { buildNewName, rowValues } from '../lib/naming'
-import { assignTargetNames } from '../lib/renamePlan'
+import { assignTargetNames, type AssignedTarget } from '../lib/renamePlan'
 import type { MappingPair, MatchResult } from '../lib/types'
 import { useWorkflow } from './useWorkflow'
 
@@ -17,6 +17,10 @@ export interface QueueEntry {
   /** 当前生效的行号；-1 表示自定义名称或未映射。 */
   rowIndex: number
   newName: string
+  /** 目标名因重名被自动编号时的编号；0 表示没有编号。 */
+  duplicateIndex: number
+  /** 是否与其他文件映射到了同一个学生。 */
+  duplicateStudent: boolean
   /** 自动匹配给出的候选行。 */
   candidates: number[]
 }
@@ -64,15 +68,26 @@ export function useAnalysis() {
   )
 
   const assignmentMap = computed(() => {
-    const map = new Map<string, string>()
-    for (const item of assignments.value) map.set(item.fileName, item.target)
+    const map = new Map<string, AssignedTarget>()
+    for (const item of assignments.value) map.set(item.fileName, item)
     return map
+  })
+
+  /** 每个学生被多少个文件映射。 */
+  const rowUsage = computed(() => {
+    const counts = new Map<number, number>()
+    for (const mapping of state.mappings) {
+      if (mapping.rowIndex < 0) continue
+      counts.set(mapping.rowIndex, (counts.get(mapping.rowIndex) ?? 0) + 1)
+    }
+    return counts
   })
 
   const queue = computed<QueueEntry[]>(() =>
     state.fileSource.entries.map((fileName, index) => {
       const suggestion = suggestions.value[index]
       const mapping = mappingMap.value.get(fileName)
+      const assignment = assignmentMap.value.get(fileName)
       const status: QueueStatus = mapping
         ? 'mapped'
         : suggestion?.status === 'duplicate'
@@ -80,8 +95,12 @@ export function useAnalysis() {
           : 'unmatched'
       const rowIndex = mapping ? mapping.rowIndex : (suggestion?.rowIndex ?? -1)
       const newName = mapping
-        ? (assignmentMap.value.get(fileName) ?? '')
+        ? (assignment?.target ?? '')
         : (suggestion?.newName ?? '')
+      const duplicateStudent =
+        mapping !== undefined &&
+        mapping.rowIndex >= 0 &&
+        (rowUsage.value.get(mapping.rowIndex) ?? 0) > 1
       return {
         fileName,
         index,
@@ -90,6 +109,8 @@ export function useAnalysis() {
         suggestion,
         rowIndex,
         newName,
+        duplicateIndex: mapping ? (assignment?.duplicateIndex ?? 0) : 0,
+        duplicateStudent,
         candidates: suggestion?.candidateRows ?? [],
       }
     }),
@@ -98,14 +119,9 @@ export function useAnalysis() {
   const pending = computed(() => queue.value.filter((entry) => entry.status !== 'mapped'))
 
   /** 同一个学生被多个文件映射的组数。 */
-  const duplicateMappingGroups = computed(() => {
-    const counts = new Map<number, number>()
-    for (const mapping of state.mappings) {
-      if (mapping.rowIndex < 0) continue
-      counts.set(mapping.rowIndex, (counts.get(mapping.rowIndex) ?? 0) + 1)
-    }
-    return [...counts.values()].filter((count) => count > 1).length
-  })
+  const duplicateMappingGroups = computed(
+    () => [...rowUsage.value.values()].filter((count) => count > 1).length,
+  )
 
   const stats = computed(() => ({
     total: queue.value.length,

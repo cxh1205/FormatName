@@ -184,44 +184,62 @@ watch(pending, (list) => {
           <li
             v-for="entry in visibleQueue"
             :key="entry.fileName"
-            class="file-row"
-            :class="{ active: entry.fileName === selectedFile }"
+            class="file-card"
+            :class="{ active: entry.fileName === selectedFile, mapped: entry.status === 'mapped' }"
           >
-            <button type="button" class="file-main" @click="selectFile(entry.fileName)">
-              <span class="file-compare">
-                <span class="old-name" :title="entry.fileName">{{ entry.fileName }}</span>
-                <span class="compare-arrow" aria-hidden="true">👉</span>
-                <span v-if="entry.newName" class="new-name" :title="entry.newName">
-                  {{ entry.newName }}
-                </span>
-                <span v-else class="new-name unmatched-name">待命名</span>
+            <header class="card-head">
+              <span class="chip" :class="statusClass(entry)">{{ statusLabel(entry) }}</span>
+              <span
+                v-if="entry.duplicateIndex > 0"
+                class="chip chip-warning"
+                title="目标名重复，已自动追加编号"
+              >
+                重名·已编号
               </span>
-              <span class="file-meta">
-                <span class="chip" :class="statusClass(entry)">{{ statusLabel(entry) }}</span>
-                <span v-if="!entry.newName && entry.status === 'duplicate'" class="faint tiny">
-                  {{ entry.candidates.length }} 个候选人
+              <span
+                v-if="entry.duplicateStudent"
+                class="chip chip-warning"
+                title="同一学生被多个文件占用"
+              >
+                同一学生重复
+              </span>
+              <span v-if="!entry.newName && entry.status === 'duplicate'" class="chip">
+                {{ entry.candidates.length }} 个候选人
+              </span>
+              <span class="spacer" />
+              <span class="card-actions">
+                <button
+                  v-if="entry.suggestion?.status === 'matched'"
+                  type="button"
+                  class="btn btn-ghost btn-sm"
+                  @click="useSuggestion(entry.fileName)"
+                >
+                  用建议
+                </button>
+                <button
+                  v-if="entry.status === 'mapped'"
+                  type="button"
+                  class="btn btn-ghost btn-sm"
+                  @click="removeMapping(entry.fileName)"
+                >
+                  取消
+                </button>
+              </span>
+            </header>
+
+            <button type="button" class="card-body" @click="selectFile(entry.fileName)">
+              <span class="name-line">
+                <span class="name-tag">原名</span>
+                <span class="old-name">{{ entry.fileName }}</span>
+              </span>
+              <span class="name-line">
+                <span class="name-tag">新名</span>
+                <span class="compare-arrow" aria-hidden="true">👉</span>
+                <span class="new-name" :class="{ 'unmatched-name': !entry.newName }">
+                  {{ entry.newName || '待命名' }}
                 </span>
               </span>
             </button>
-
-            <span class="file-actions">
-              <button
-                v-if="entry.suggestion?.status === 'matched'"
-                type="button"
-                class="btn btn-ghost btn-sm"
-                @click="useSuggestion(entry.fileName)"
-              >
-                用建议
-              </button>
-              <button
-                v-if="entry.status === 'mapped'"
-                type="button"
-                class="btn btn-ghost btn-sm"
-                @click="removeMapping(entry.fileName)"
-              >
-                取消
-              </button>
-            </span>
           </li>
 
           <li v-if="visibleQueue.length === 0" class="empty-row faint">
@@ -315,7 +333,7 @@ watch(pending, (list) => {
 
 .columns {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
   gap: var(--space-3);
   align-items: start;
 }
@@ -375,97 +393,118 @@ watch(pending, (list) => {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  max-height: 420px;
   overflow: auto;
 }
 
-.file-row {
+.file-list {
+  gap: 8px;
+  padding: 2px;
+  max-height: 540px;
+}
+
+.student-list {
+  gap: 4px;
+  max-height: 420px;
+}
+
+/* ---------- 左侧文件卡片 ---------- */
+
+.file-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow: hidden;
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.file-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.file-card.active {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: var(--accent-softer);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.file-card.mapped {
+  border-left: 3px solid color-mix(in srgb, var(--success) 50%, transparent);
+}
+
+.card-head {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  transition: background-color 120ms ease, border-color 120ms ease;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 8px 10px 0;
 }
 
-.file-row:hover {
-  background: var(--surface-hover);
+.card-actions {
+  display: flex;
+  gap: 2px;
 }
 
-.file-row.active {
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
-  background: var(--accent-softer);
-}
-
-.file-main {
-  flex: 1;
-  min-width: 0;
+.card-body {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 7px 8px;
+  gap: 5px;
+  width: 100%;
+  padding: 8px 10px 10px;
   border: 0;
   background: none;
   text-align: left;
   cursor: pointer;
 }
 
-.file-compare {
+.name-line {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
   min-width: 0;
 }
 
-/* 旧名：红色删除线；新名：绿色加粗 */
+.name-tag {
+  flex: none;
+  width: 28px;
+  padding-top: 1px;
+  color: var(--text-faint);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+/* 旧名：红色删除线；新名：绿色加粗。都允许换行，保证长文件名可辨认 */
 .old-name {
-  flex: 0 1 auto;
-  max-width: 45%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   color: var(--danger);
   text-decoration: line-through;
   text-decoration-color: color-mix(in srgb, var(--danger) 65%, transparent);
-  font-size: 13px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .compare-arrow {
   flex: none;
   font-size: 11px;
-  line-height: 1;
+  line-height: 1.7;
   opacity: 0.85;
 }
 
 .new-name {
-  flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   color: var(--success);
   font-weight: 700;
   font-size: 13px;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .new-name.unmatched-name {
   color: var(--text-faint);
   font-weight: 500;
   font-style: italic;
-}
-
-.file-meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.file-actions {
-  display: flex;
-  gap: 2px;
-  padding-right: 4px;
 }
 
 .search {
