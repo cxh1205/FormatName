@@ -24,7 +24,7 @@ onMounted(ensureDefaults)
 </script>
 
 <template>
-  <StepPanel :index="2" title="关键字" hint="查看每列的统计信息，勾选参与匹配的列">
+<StepPanel :index="2" title="选关键字" hint="查看列统计，按推荐策略勾选参与匹配的列">
     <template #aside>
       <span class="chip chip-accent">已选 {{ selected.length }} 列</span>
     </template>

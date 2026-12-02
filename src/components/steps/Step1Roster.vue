@@ -59,7 +59,7 @@ function restart(): void {
 </script>
 
 <template>
-  <StepPanel :index="1" title="花名册" hint="上传或粘贴花名册，确认表头">
+<StepPanel :index="1" title="传花名册" hint="上传表格或粘贴花名册，确认表头">
     <template #aside>
       <span v-if="isLocalTable || previewTable.length" class="chip chip-accent">
         {{ sourceLabel }} · {{ rowCount }} 行 · {{ headers.length }} 列

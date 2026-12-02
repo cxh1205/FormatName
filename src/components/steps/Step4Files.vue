@@ -7,7 +7,7 @@ const { desktop, entries, hasEntries } = useFileSource()
 </script>
 
 <template>
-  <StepPanel :index="4" title="文件清单" hint="确认要重命名的文件">
+<StepPanel :index="4" title="列文件名" hint="确认要重命名的文件">
     <template #aside>
       <span class="chip" :class="hasEntries ? 'chip-accent' : ''">
         {{ hasEntries ? `${entries.length} 个文件` : '暂无文件' }}

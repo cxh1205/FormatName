@@ -19,12 +19,12 @@ export interface StepMeta {
 
 /** 六个步骤的静态定义。顺序即流程顺序。 */
 export const STEPS: readonly StepMeta[] = [
-  { index: 1, title: '花名册', hint: '上传或粘贴花名册，确认表头' },
-  { index: 2, title: '关键字', hint: '查看每列的统计信息，勾选参与匹配的列' },
-  { index: 3, title: '格式', hint: '拖拽编排命名格式，分隔符是独立元素' },
-  { index: 4, title: '文件清单', hint: '确认要重命名的文件' },
-  { index: 5, title: '映射', hint: '把文件逐一对应到花名册的学生' },
-  { index: 6, title: '执行', hint: '执行重命名，或复制终端命令' },
+  { index: 1, title: '传花名册', hint: '上传表格或粘贴花名册，确认表头' },
+  { index: 2, title: '选关键字', hint: '查看列统计，按推荐策略勾选参与匹配的列' },
+  { index: 3, title: '排文件名', hint: '拖拽编排命名格式，分隔符是独立元素' },
+  { index: 4, title: '列文件名', hint: '确认要重命名的文件' },
+  { index: 5, title: '对新旧名', hint: '把每个文件对应到学生，核对新旧名称' },
+  { index: 6, title: '改文件名', hint: '执行重命名，或复制终端命令' },
 ]
 
 /** 花名册来源。xlsx 走 SheetJS，csv 走 papaparse，粘贴走 DOMParser / 纯文本。 */

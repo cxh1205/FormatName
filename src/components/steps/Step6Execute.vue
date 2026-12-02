@@ -27,7 +27,7 @@ async function reloadAfterRename(): Promise<void> {
 </script>
 
 <template>
-  <StepPanel :index="6" title="执行" hint="执行重命名，或复制终端命令">
+<StepPanel :index="6" title="改文件名" hint="执行重命名，或复制终端命令">
     <template #aside>
       <span class="chip" :class="problems.length === 0 && pairs.length > 0 ? 'chip-success' : 'chip-warning'">
         {{ pairs.length }} 个文件待改名

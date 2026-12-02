@@ -7,7 +7,7 @@ const { stats } = useAnalysis()
 </script>
 
 <template>
-  <StepPanel :index="5" title="映射" hint="把文件逐一对应到花名册的学生">
+<StepPanel :index="5" title="对新旧名" hint="把每个文件对应到学生，核对新旧名称">
     <template #aside>
       <span class="chip" :class="stats.pending === 0 && stats.total > 0 ? 'chip-success' : 'chip-warning'">
         {{ stats.mapped }} / {{ stats.total }} 已映射
