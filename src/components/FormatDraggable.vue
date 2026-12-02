@@ -2,9 +2,14 @@
 import { VueDraggable } from 'vue-draggable-plus'
 import type { FormatSegment } from '../lib/types'
 
-const props = defineProps<{
-  segments: FormatSegment[]
-}>()
+const props = withDefaults(
+  defineProps<{
+    segments: FormatSegment[]
+    /** 与调色板共用的 Sortable 组名，默认 format。 */
+    group?: string
+  }>(),
+  { group: 'format' },
+)
 
 const emit = defineEmits<{
   'update:segments': [segments: FormatSegment[]]
@@ -19,10 +24,12 @@ function onUpdate(value: FormatSegment[] | undefined): void {
 <template>
   <!-- animation: 180 是避让动画的关键，不要改成更重的动画库 -->
   <!-- Windows 的 WebView2 里原生 HTML5 拖拽不可靠，必须走 Sortable 的 fallback 模式 -->
+  <!-- 整块字段都可拖动，只有删除按钮被 filter 排除 -->
   <VueDraggable
     :model-value="props.segments"
     :animation="180"
-    handle=".drag-handle"
+    :group="props.group"
+    filter=".segment-remove"
     ghost-class="segment-ghost"
     drag-class="segment-dragging"
     :force-fallback="true"
@@ -39,7 +46,7 @@ function onUpdate(value: FormatSegment[] | undefined): void {
       class="segment"
       :class="segment.kind"
     >
-      <span class="drag-handle" aria-hidden="true" title="拖动调整顺序">⣿</span>
+      <span class="drag-handle" aria-hidden="true" title="拖动整块调整顺序">⣿</span>
       <span v-if="segment.kind === 'field'" class="segment-field">{{ segment.value }}</span>
       <span v-else class="segment-separator">“{{ segment.value }}”</span>
       <button
@@ -86,9 +93,13 @@ function onUpdate(value: FormatSegment[] | undefined): void {
   border-radius: var(--radius-sm);
   background: var(--surface);
   box-shadow: var(--shadow-sm);
-  cursor: default;
+  cursor: grab;
   user-select: none;
   transition: box-shadow 140ms ease, border-color 140ms ease;
+}
+
+.segment:active {
+  cursor: grabbing;
 }
 
 .segment:hover {

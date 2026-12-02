@@ -27,8 +27,11 @@ const PREVIEW_LIMIT = 8
 export function useFormatBuilder() {
   const { state, setFormatSegments } = useWorkflow()
 
-  /** 可用的字段：第 2 步勾选的关键字，顺序即优先级。 */
+  /** 可用的字段：第 2 步勾选的关键字，顺序即优先级（默认格式用它）。 */
   const fields = computed<string[]>(() => state.selectedKeywords)
+
+  /** 编排区可选字段：花名册的全部表头，不再局限于已勾选的关键字。 */
+  const paletteFields = computed<string[]>(() => state.roster?.headers ?? [])
 
   const segments = computed<FormatSegment[]>(() => state.formatSegments)
 
@@ -91,6 +94,7 @@ export function useFormatBuilder() {
 
   return {
     fields,
+    paletteFields,
     segments,
     separators,
     formatLabel,

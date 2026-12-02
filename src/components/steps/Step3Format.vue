@@ -1,12 +1,16 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { VueDraggable } from 'vue-draggable-plus'
 import StepPanel from '../StepPanel.vue'
 import FormatDraggable from '../FormatDraggable.vue'
 import { useFormatBuilder } from '../../composables/useFormatBuilder'
 import { useWorkflow } from '../../composables/useWorkflow'
+import { newSegmentId } from '../../lib/naming'
+import type { FormatSegment } from '../../lib/types'
 
 const {
   fields,
+  paletteFields,
   segments,
   separators,
   formatLabel,
@@ -24,7 +28,55 @@ const {
 const { state } = useWorkflow()
 const customSeparator = ref('')
 
+/** 调色板拖拽期间抑制 click，避免「拖一下加两个」。 */
+const paletteDragging = ref(false)
+
+function paletteStart(): void {
+  paletteDragging.value = true
+}
+
+function paletteEnd(): void {
+  window.setTimeout(() => {
+    paletteDragging.value = false
+  }, 0)
+}
+
+function addFieldByClick(value: string): void {
+  if (paletteDragging.value) return
+  addField(value)
+}
+
+function addSeparatorByClick(value: string): void {
+  if (paletteDragging.value) return
+  addSeparator(value)
+}
+
 onMounted(ensureDefaults)
+
+interface PaletteItem {
+  id: string
+  value: string
+}
+
+/** 编排区可拖入的字段：花名册的全部表头。 */
+const fieldPalette = computed<PaletteItem[]>(() =>
+  paletteFields.value.map((header) => ({ id: `field:${header}`, value: header })),
+)
+
+const separatorPalette = computed<PaletteItem[]>(() =>
+  separators.map((separator) => ({ id: `sep:${separator}`, value: separator })),
+)
+
+/** 从调色板拖出时克隆一个新段，不消耗原按钮。 */
+const paletteGroup = { name: 'format', pull: 'clone' as const, put: false }
+
+function cloneField(item: PaletteItem): FormatSegment {
+  return { id: newSegmentId('field'), kind: 'field', value: item.value }
+}
+
+function cloneSeparator(item: PaletteItem): FormatSegment {
+  return { id: newSegmentId('sep'), kind: 'separator', value: item.value }
+}
 
 function addCustom(): void {
   const value = customSeparator.value
@@ -40,9 +92,9 @@ function addCustom(): void {
       <span class="chip chip-accent">{{ formatLabel || '空格式' }}</span>
     </template>
 
-    <div v-if="fields.length === 0" class="empty">
-      <p>还没有可用的字段</p>
-      <p class="faint">请回到第 2 步，至少勾选一个关键字列。</p>
+    <div v-if="paletteFields.length === 0" class="empty">
+      <p>花名册还没有表头</p>
+      <p class="faint">请回到第 1 步重新解析花名册。</p>
     </div>
 
     <template v-else>
@@ -55,48 +107,68 @@ function addCustom(): void {
 
         <div class="palette">
           <div class="palette-group">
-            <p class="palette-label">字段</p>
-            <div class="palette-items">
+            <p class="palette-label">字段（拖到上方任意位置，点击则加到末尾）</p>
+            <VueDraggable
+              :model-value="fieldPalette"
+              :group="paletteGroup"
+              :sort="false"
+              :clone="cloneField"
+              :animation="180"
+              class="palette-items"
+              ghost-class="palette-ghost"
+              @start="paletteStart"
+              @end="paletteEnd"
+            >
               <button
-                v-for="header in fields"
-                :key="header"
+                v-for="item in fieldPalette"
+                :key="item.id"
                 type="button"
                 class="palette-btn field-btn"
-                :title="`添加字段「${header}」`"
-                @click="addField(header)"
+                :title="`拖入或点击添加字段「${item.value}」`"
+                @click="addFieldByClick(item.value)"
               >
-                + {{ header }}
+                + {{ item.value }}
               </button>
-            </div>
+            </VueDraggable>
           </div>
 
           <div class="palette-group">
-            <p class="palette-label">分隔符</p>
-            <div class="palette-items">
+            <p class="palette-label">分隔符（拖到上方任意位置，点击则加到末尾）</p>
+            <VueDraggable
+              :model-value="separatorPalette"
+              :group="paletteGroup"
+              :sort="false"
+              :clone="cloneSeparator"
+              :animation="180"
+              class="palette-items"
+              ghost-class="palette-ghost"
+              @start="paletteStart"
+              @end="paletteEnd"
+            >
               <button
-                v-for="separator in separators"
-                :key="separator"
+                v-for="item in separatorPalette"
+                :key="item.id"
                 type="button"
                 class="palette-btn sep-btn"
-                :title="`添加分隔符「${separator}」`"
-                @click="addSeparator(separator)"
+                :title="`拖入或点击添加分隔符「${item.value}」`"
+                @click="addSeparatorByClick(item.value)"
               >
-                <span class="sep-preview">{{ separator === ' ' ? '空格' : separator }}</span>
+                <span class="sep-preview">{{ item.value === ' ' ? '空格' : item.value }}</span>
               </button>
-              <div class="custom-sep">
-                <input
-                  v-model="customSeparator"
-                  class="field"
-                  type="text"
-                  maxlength="8"
-                  placeholder="自定义"
-                  aria-label="自定义分隔符"
-                  @keydown.enter.prevent="addCustom"
-                />
-                <button type="button" class="btn btn-sm" :disabled="customSeparator.trim() === ''" @click="addCustom">
-                  添加
-                </button>
-              </div>
+            </VueDraggable>
+            <div class="custom-sep">
+              <input
+                v-model="customSeparator"
+                class="field"
+                type="text"
+                maxlength="8"
+                placeholder="自定义"
+                aria-label="自定义分隔符"
+                @keydown.enter.prevent="addCustom"
+              />
+              <button type="button" class="btn btn-sm" :disabled="customSeparator.trim() === ''" @click="addCustom">
+                添加
+              </button>
             </div>
           </div>
         </div>
@@ -232,8 +304,14 @@ function addCustom(): void {
 
 .custom-sep {
   display: flex;
+  align-items: center;
   gap: 6px;
-  margin-left: auto;
+  margin-top: 6px;
+}
+
+.palette-ghost {
+  opacity: 0.4;
+  border-style: dashed;
 }
 
 .custom-sep .field {
