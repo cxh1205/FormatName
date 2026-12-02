@@ -95,7 +95,7 @@ async function reloadAfterRename(): Promise<void> {
     <!-- 网页端：生成命令 -->
     <section v-else class="command-pane">
       <p class="hint faint">
-        网页端不执行重命名。请先按 ⓘ 的提示在作业文件夹里打开终端，再粘贴下面的命令。
+        网页端不执行重命名。请先按「如何打开终端」的提示在作业文件夹里打开终端，再粘贴下面的命令。
       </p>
 
       <CommandPanel

@@ -166,9 +166,11 @@ onClickOutside(headerActions, () => {
   gap: var(--space-2);
   margin: 0 calc(var(--app-gutter) * -1);
   padding: var(--space-3) var(--app-gutter) var(--space-2);
-  background: color-mix(in srgb, var(--bg) 86%, transparent);
-  backdrop-filter: blur(14px);
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  /* 透明 + 毛玻璃，让 body 的渐变背景透上来，避免出现一条突兀的色带 */
+  background: transparent;
+  backdrop-filter: blur(18px) saturate(120%);
+  -webkit-backdrop-filter: blur(18px) saturate(120%);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
 }
 
 .app-header {

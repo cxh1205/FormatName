@@ -91,13 +91,15 @@ async function onTxtChange(event: Event): Promise<void> {
         <button type="button" class="btn" @click="txtInput?.click()">上传 .txt 文件</button>
         <button type="button" class="btn btn-ghost" :disabled="!hasEntries" @click="clear">清空</button>
       </div>
-
-      <CommandPanel
-        :commands="listCommands"
-        title="获取文件名列表（自动复制）"
-        :hint="listHint"
-      />
     </section>
+
+    <!-- 网页端的取文件名命令独立成块，避免被上面的灰色面板压成另一种样式 -->
+    <CommandPanel
+      v-if="!desktop"
+      :commands="listCommands"
+      title="获取文件名列表（自动复制）"
+      :hint="listHint"
+    />
 
     <p v-if="error" class="alert" role="alert">{{ error }}</p>
 

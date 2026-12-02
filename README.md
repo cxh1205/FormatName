@@ -38,7 +38,7 @@ samples = [
     "李四 作业.pdf",
     "王五.docx",
     "新建PowerPoint文档.pptx",
-    "0003.txt",
+    "2024004.txt",
 ]
 
 for name in samples:
@@ -54,27 +54,13 @@ for name in samples:
 把下面的 HTML 保存为 `roster.html`，用浏览器打开，**选中渲染出来的整个表格并复制**；
 回到 FormatName 第 1 步，在「粘贴 Excel 内容」区域按 Ctrl / Cmd + V（浏览器复制会同时带上 `text/html`，能还原行列）。
 
-```html
-<!doctype html>
-<html lang="zh-CN">
-  <head>
-    <meta charset="utf-8" />
-    <title>样例花名册</title>
-  </head>
-  <body>
-    <table border="1" cellspacing="0" cellpadding="6">
-      <thead>
-        <tr><th>姓名</th><th>学号</th><th>班级</th></tr>
-      </thead>
-      <tbody>
-        <tr><td>张三</td><td>2024001</td><td>三班</td></tr>
-        <tr><td>李四</td><td>2024002</td><td>三班</td></tr>
-        <tr><td>王五</td><td>2024003</td><td>四班</td></tr>
-      </tbody>
-    </table>
-  </body>
-</html>
-```
+| 姓名 | 学号    | 班级 |
+| :--- | :------ | :--- |
+| 张三 | 2024001 | 三班 |
+| 李四 | 2024002 | 三班 |
+| 王五 | 2024003 | 四班 |
+| 赵六 | 2024004 | 四班 |
+| 孙七 | 2024005 | 四班 |
 
 也可以把表格内容粘进 Excel，另存为 `.csv` / `.xlsx` 后在第 1 步用「上传文件」导入。
 

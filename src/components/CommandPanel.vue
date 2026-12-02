@@ -39,13 +39,13 @@ async function copy(): Promise<void> {
       </div>
       <button
         type="button"
-        class="info-btn"
+        class="btn btn-sm guide-btn"
         title="如何在这个文件夹里打开终端"
-        aria-label="如何在这个文件夹里打开终端"
         :aria-expanded="showGuide"
         @click="showGuide = true"
       >
-        ⓘ
+        <span aria-hidden="true">ⓘ</span>
+        如何打开终端
       </button>
     </header>
 
@@ -90,23 +90,18 @@ async function copy(): Promise<void> {
   font-size: 13.5px;
 }
 
-.info-btn {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border: 1px solid var(--border);
-  border-radius: 50%;
+.guide-btn {
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text);
+  border-color: var(--border-strong);
   background: var(--surface);
-  color: var(--text-muted);
-  font-size: 12px;
-  cursor: pointer;
-  transition: color 120ms ease, border-color 120ms ease;
 }
 
-.info-btn:hover {
+.guide-btn:hover {
   color: var(--accent);
   border-color: var(--accent);
+  background: var(--accent-softer);
 }
 
 .hint {
