@@ -220,6 +220,13 @@ textarea.field {
   color: var(--accent);
 }
 
+/* 小圆角标签：用于行内占用提示等紧凑场景 */
+.chip-sm {
+  border-radius: var(--radius-sm);
+  padding: 2px 8px;
+  font-size: 11.5px;
+}
+
 .chip-success {
   background: var(--success-soft);
   color: var(--success);

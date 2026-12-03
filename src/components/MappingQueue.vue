@@ -281,7 +281,7 @@ watch(pending, (list) => {
                 </span>
                 <span v-if="row.newName !== ''" class="student-old faint">{{ row.label }}</span>
               </span>
-              <span v-if="row.takenBy.length > 0" class="chip chip-accent">
+              <span v-if="row.takenBy.length > 0" class="chip chip-accent chip-sm">
                 已被 {{ row.takenBy.length }} 个文件占用
               </span>
             </button>
@@ -412,7 +412,6 @@ watch(pending, (list) => {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--surface);
-  overflow: hidden;
   transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
 }
 

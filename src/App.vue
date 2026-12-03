@@ -4,7 +4,6 @@ import { onClickOutside } from '@vueuse/core'
 import StepIndicator from './components/StepIndicator.vue'
 import StepTransition from './components/StepTransition.vue'
 import ThemeSettings from './components/ThemeSettings.vue'
-import PluginMarket from './components/PluginMarket.vue'
 import Step1Roster from './components/steps/Step1Roster.vue'
 import Step2Keywords from './components/steps/Step2Keywords.vue'
 import Step3Format from './components/steps/Step3Format.vue'
@@ -12,7 +11,6 @@ import Step4Files from './components/steps/Step4Files.vue'
 import Step5Mapping from './components/steps/Step5Mapping.vue'
 import Step6Execute from './components/steps/Step6Execute.vue'
 import { useWorkflow } from './composables/useWorkflow'
-import { useTheme } from './composables/useTheme'
 import { closeWindow, minimizeWindow, toggleMaximizeWindow, windowChrome } from './lib/backend'
 import type { StepIndex } from './lib/types'
 
@@ -30,7 +28,6 @@ const {
   saving,
   lastSavedAt,
 } = useWorkflow()
-const { resolvedMode, toggleMode } = useTheme()
 
 const saveLabel = computed(() => {
   if (!hydrated.value) return '正在恢复上次进度…'
@@ -50,7 +47,6 @@ const stepComponents = {
 const currentComponent = computed(() => stepComponents[step.value])
 
 const showSettings = ref(false)
-const showPlugins = ref(false)
 const headerActions = ref<HTMLElement | null>(null)
 onClickOutside(headerActions, () => {
   showSettings.value = false
@@ -63,64 +59,44 @@ const showCustomControls = chrome === 'custom'
 
 <template>
   <div class="app-shell" :class="{ 'has-window-controls': showCustomControls }">
-    <div class="app">
-      <!-- 顶部品牌、设置与步骤导航在滚动时吸顶；桌面端同时作为可拖拽的标题栏 -->
-      <div class="app-top">
-        <header class="app-header" data-tauri-drag-region>
-          <div class="brand" data-tauri-drag-region>
-            <span class="brand-mark" aria-hidden="true">F</span>
-            <span class="brand-text">
-              <strong>FormatName</strong>
-              <span class="brand-version">3.0</span>
-            </span>
-          </div>
-
-          <div class="header-right">
-            <div ref="headerActions" class="header-actions">
-              <button
-                type="button"
-                class="btn btn-ghost btn-sm icon-btn"
-                :aria-label="resolvedMode === 'dark' ? '切换到亮色模式' : '切换到暗色模式'"
-                :title="resolvedMode === 'dark' ? '切换到亮色模式' : '切换到暗色模式'"
-                @click="toggleMode()"
-              >
-                <span aria-hidden="true">{{ resolvedMode === 'dark' ? '☀' : '☾' }}</span>
-              </button>
-              <button
-                type="button"
-                class="btn btn-ghost btn-sm"
-                aria-haspopup="dialog"
-                :aria-expanded="showPlugins"
-                @click="showPlugins = true"
-              >
-                插件
-              </button>
-              <button
-                type="button"
-                class="btn btn-ghost btn-sm"
-                aria-haspopup="dialog"
-                :aria-expanded="showSettings"
-                @click="showSettings = !showSettings"
-              >
-                外观
-              </button>
-              <ThemeSettings v-if="showSettings" @close="showSettings = false" />
-            </div>
-          </div>
-        </header>
-
-        <div class="app-indicator">
-          <StepIndicator :current="step" :reachable="furthestReachable" @select="goTo" />
+    <!-- 顶部全宽吸顶栏：品牌、设置、步骤导航；桌面端同时作为可拖拽的标题栏 -->
+    <div class="app-top">
+      <header class="app-header" data-tauri-drag-region>
+        <div class="brand" data-tauri-drag-region>
+          <span class="brand-mark" aria-hidden="true">F</span>
+          <span class="brand-text">
+            <strong>FormatName</strong>
+            <span class="brand-version">3.0</span>
+          </span>
         </div>
+
+        <div class="header-right">
+          <div ref="headerActions" class="header-actions">
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm"
+              aria-haspopup="dialog"
+              :aria-expanded="showSettings"
+              @click="showSettings = !showSettings"
+            >
+              设置
+            </button>
+            <ThemeSettings v-if="showSettings" @close="showSettings = false" />
+          </div>
+        </div>
+      </header>
+
+      <div class="indicator-wrap">
+        <StepIndicator :current="step" :reachable="furthestReachable" @select="goTo" />
       </div>
+    </div>
 
-    <PluginMarket v-if="showPlugins" @close="showPlugins = false" />
-
-    <main class="app-main">
-      <StepTransition :step-key="step" :direction="direction">
-        <component :is="currentComponent" />
-      </StepTransition>
-    </main>
+    <div class="app">
+      <main class="app-main">
+        <StepTransition :step-key="step" :direction="direction">
+          <component :is="currentComponent" />
+        </StepTransition>
+      </main>
     </div>
 
     <!-- 窗口按钮固定在窗口右上角，所有桌面端使用同一规则 -->
@@ -186,13 +162,13 @@ const showCustomControls = chrome === 'custom'
 
 <style scoped>
 .app-shell {
+  --app-gutter: var(--space-5);
   display: flex;
   flex-direction: column;
   min-height: 100vh;
 }
 
 .app {
-  --app-gutter: var(--space-5);
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -210,8 +186,8 @@ const showCustomControls = chrome === 'custom'
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  margin: 0 calc(var(--app-gutter) * -1);
-  padding: var(--space-3) var(--app-gutter) var(--space-2);
+  width: 100%;
+  padding: var(--space-3) 20px var(--space-2);
   /* 用与 body 完全相同的固定渐变做底：不透出内容，也和页面背景严丝合缝。
      Windows WebView2 对 backdrop-filter 支持不稳定，因此不依赖模糊。 */
   background-color: var(--bg);
@@ -225,6 +201,7 @@ const showCustomControls = chrome === 'custom'
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+  width: 100%;
 }
 
 .brand {
@@ -324,15 +301,9 @@ const showCustomControls = chrome === 'custom'
   color: #fff;
 }
 
-.icon-btn {
-  /* 与其它 .btn-sm 同高：padding 保持上下 6px，只把宽度收窄成方形 */
-  width: 34px;
-  padding: 6px 0;
-  font-size: 15px;
-  line-height: inherit;
-}
-
-.app-indicator {
+.indicator-wrap {
+  width: min(920px, 100%);
+  margin: 0 auto;
   padding: 0 var(--space-2);
 }
 
@@ -380,8 +351,12 @@ const showCustomControls = chrome === 'custom'
 }
 
 @media (max-width: 560px) {
-  .app {
+  .app-shell {
     --app-gutter: var(--space-3);
+  }
+
+  .app-top {
+    padding-inline: 12px;
   }
 
   .app-footer {
