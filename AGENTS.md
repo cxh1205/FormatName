@@ -139,6 +139,8 @@ export interface PluginInstance {
 
 **主题**：`tokens.css` 中 `--accent` 默认为紫色，设置页允许用户更换主色，写入持久化后即时生效。亮暗模式通过 `useColorMode` 管理，`.dark` 覆盖变量。**不要引入 Tailwind 或组件库的主题体系。**
 
+**国际化**：界面文案通过 `src/i18n` 的 `t('中文原文', params?)` 获取，简体直接返回原文，繁体与英文对照表在 `src/i18n/zh-TW.ts`、`src/i18n/en.ts`。新增文案必须同时补两份字典；语言选择持久化在 `formatname.locale`，默认简体中文。**不要在组件里按语言写 `if` 分支，也不要硬编码非中文文案。**
+
 ## 5. 前后端解耦、持久化与跨平台多态
 
 ### 5.1 `backend.ts`：唯一的平台分叉点
