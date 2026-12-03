@@ -42,17 +42,15 @@ export function canExecuteRename(): boolean {
   return isTauri()
 }
 
-/** 窗口标题栏形态：自绘（Windows/Linux）、原生红绿灯（macOS）、网页无窗口。 */
-export type WindowChrome = 'custom' | 'native' | 'none'
+/** 窗口标题栏形态：桌面端自绘、网页无窗口。 */
+export type WindowChrome = 'custom' | 'none'
 
 /**
- * 桌面端顶部采用沉浸式标题栏：
- * - Windows / Linux 关闭原生边框，由应用自绘最小化 / 最大化 / 关闭；
- * - macOS 使用 titleBarStyle: Overlay，保留原生红绿灯与拖拽行为。
+ * 桌面端统一采用沉浸式标题栏：关闭原生边框，由应用自绘最小化 / 最大化 / 关闭，
+ * 固定在窗口右上角。macOS 与 Windows / Linux 使用同一套规则。
  */
 export function windowChrome(): WindowChrome {
-  if (!isTauri()) return 'none'
-  return detectOS() === 'macos' ? 'native' : 'custom'
+  return isTauri() ? 'custom' : 'none'
 }
 
 async function currentWindow() {

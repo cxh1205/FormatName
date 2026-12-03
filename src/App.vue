@@ -56,14 +56,13 @@ onClickOutside(headerActions, () => {
   showSettings.value = false
 })
 
-/** 桌面端沉浸式标题栏：Windows/Linux 自绘按钮，macOS 保留原生红绿灯。 */
+/** 桌面端沉浸式标题栏：窗口按钮固定在窗口右上角。 */
 const chrome = windowChrome()
 const showCustomControls = chrome === 'custom'
-const isMacNative = chrome === 'native'
 </script>
 
 <template>
-  <div class="app-shell" :class="{ 'mac-native': isMacNative }">
+  <div class="app-shell" :class="{ 'has-window-controls': showCustomControls }">
     <div class="app">
       <!-- 顶部品牌、设置与步骤导航在滚动时吸顶；桌面端同时作为可拖拽的标题栏 -->
       <div class="app-top">
@@ -107,36 +106,6 @@ const isMacNative = chrome === 'native'
               </button>
               <ThemeSettings v-if="showSettings" @close="showSettings = false" />
             </div>
-
-            <div v-if="showCustomControls" class="window-controls">
-              <button
-                type="button"
-                class="window-btn"
-                aria-label="最小化"
-                title="最小化"
-                @click="minimizeWindow()"
-              >
-                <span aria-hidden="true">─</span>
-              </button>
-              <button
-                type="button"
-                class="window-btn"
-                aria-label="最大化 / 还原"
-                title="最大化 / 还原"
-                @click="toggleMaximizeWindow()"
-              >
-                <span aria-hidden="true">▢</span>
-              </button>
-              <button
-                type="button"
-                class="window-btn close"
-                aria-label="关闭"
-                title="关闭"
-                @click="closeWindow()"
-              >
-                <span aria-hidden="true">✕</span>
-              </button>
-            </div>
           </div>
         </header>
 
@@ -152,6 +121,37 @@ const isMacNative = chrome === 'native'
         <component :is="currentComponent" />
       </StepTransition>
     </main>
+    </div>
+
+    <!-- 窗口按钮固定在窗口右上角，所有桌面端使用同一规则 -->
+    <div v-if="showCustomControls" class="window-controls">
+      <button
+        type="button"
+        class="window-btn"
+        aria-label="最小化"
+        title="最小化"
+        @click="minimizeWindow()"
+      >
+        <span aria-hidden="true">─</span>
+      </button>
+      <button
+        type="button"
+        class="window-btn"
+        aria-label="最大化 / 还原"
+        title="最大化 / 还原"
+        @click="toggleMaximizeWindow()"
+      >
+        <span aria-hidden="true">▢</span>
+      </button>
+      <button
+        type="button"
+        class="window-btn close"
+        aria-label="关闭"
+        title="关闭"
+        @click="closeWindow()"
+      >
+        <span aria-hidden="true">✕</span>
+      </button>
     </div>
 
     <footer class="app-footer">
@@ -280,21 +280,27 @@ const isMacNative = chrome === 'native'
   gap: var(--space-2);
 }
 
-/* ---------- 沉浸式标题栏（Windows / Linux 自绘） ---------- */
+/* ---------- 沉浸式标题栏（所有桌面端一致） ---------- */
 
 .window-controls {
+  position: fixed;
+  top: 8px;
+  right: 10px;
+  z-index: 60;
   display: flex;
   align-items: center;
   gap: 2px;
-  margin-left: var(--space-1);
-  padding-left: var(--space-2);
-  border-left: 1px solid var(--border);
+}
+
+/* 给固定在角落的窗口按钮让出位置，避免与「插件 / 外观」重叠 */
+.has-window-controls .app-header {
+  padding-right: 112px;
 }
 
 .window-btn {
   display: grid;
   place-items: center;
-  width: 30px;
+  width: 32px;
   height: 26px;
   border: 1px solid transparent;
   border-radius: 6px;
@@ -316,11 +322,6 @@ const isMacNative = chrome === 'native'
   background: var(--danger);
   border-color: transparent;
   color: #fff;
-}
-
-/* macOS 用原生红绿灯叠加在内容上，给左侧留出避让空间 */
-.mac-native .app-header {
-  padding-left: 64px;
 }
 
 .icon-btn {
