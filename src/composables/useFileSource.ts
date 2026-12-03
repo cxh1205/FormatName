@@ -81,6 +81,29 @@ export function useFileSource() {
     }
   }
 
+  /**
+   * 手动输入文件夹路径。
+   * 直接调用 list_files 校验：不存在、不是目录、无权限都会把后端错误转成提示。
+   */
+  async function applyFolderPath(path: string): Promise<boolean> {
+    const trimmed = path.trim()
+    if (trimmed === '') {
+      error.value = '请输入文件夹路径'
+      return false
+    }
+    busy.value = true
+    error.value = null
+    try {
+      await refresh(trimmed)
+      return true
+    } catch (err) {
+      error.value = `无法使用该文件夹：${messageOf(err)}`
+      return false
+    } finally {
+      busy.value = false
+    }
+  }
+
   /** 桌面端重新读取当前文件夹。 */
   async function reload(): Promise<void> {
     if (!folderPath.value) {
@@ -141,6 +164,7 @@ export function useFileSource() {
     busy,
     sizeOf,
     chooseFolder,
+    applyFolderPath,
     reload,
     refresh,
     loadPasted,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import CommandPanel from './CommandPanel.vue'
 import { generateListCommands } from '../lib/shell'
 import { useShell } from '../composables/useShell'
@@ -16,6 +16,7 @@ const {
   busy,
   sizeOf,
   chooseFolder,
+  applyFolderPath,
   reload,
   loadPasted,
   loadTxtFile,
@@ -23,6 +24,16 @@ const {
 } = useFileSource()
 
 const txtInput = ref<HTMLInputElement | null>(null)
+const pathInput = ref(folderPath.value)
+
+watch(folderPath, (value) => {
+  if (value !== '') pathInput.value = value
+})
+
+function applyPath(): void {
+  if (busy.value) return
+  void applyFolderPath(pathInput.value)
+}
 
 const { active: shell } = useShell()
 const listCommands = computed(() => generateListCommands(shell.value, { clipboard: true }))
@@ -65,6 +76,29 @@ async function onTxtChange(event: Event): Promise<void> {
         <button type="button" class="btn" :disabled="busy || !folderPath" @click="reload">刷新列表</button>
         <button type="button" class="btn btn-ghost" :disabled="!hasEntries" @click="clear">清空</button>
       </div>
+
+      <div class="path-row">
+        <input
+          v-model="pathInput"
+          class="field"
+          type="text"
+          placeholder="或直接输入文件夹路径，例如 D:\作业"
+          aria-label="文件夹路径"
+          @keydown.enter.prevent="applyPath"
+        />
+        <button
+          type="button"
+          class="btn"
+          :disabled="busy || pathInput.trim() === ''"
+          title="校验路径并读取其中的文件"
+          @click="applyPath"
+        >
+          使用此路径
+        </button>
+      </div>
+      <p class="faint tiny">
+        系统选择框只返回文件夹路径，无法读取框内已打开的文件；选完或输入后，下方会列出该文件夹里的文件。
+      </p>
       <p v-if="folderPath" class="folder" :title="folderPath">{{ folderPath }}</p>
     </section>
 
@@ -157,6 +191,21 @@ async function onTxtChange(event: Event): Promise<void> {
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
+}
+
+.path-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.path-row .field {
+  flex: 1;
+  min-width: 0;
+}
+
+.path-row .btn {
+  flex: none;
 }
 
 .folder {
