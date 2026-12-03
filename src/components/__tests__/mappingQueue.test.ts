@@ -65,7 +65,7 @@ describe('Step5Mapping', () => {
 
     expect(wrapper.findAll('.new-name').map((node) => node.text())).toEqual([
       '张三.docx',
-      '张三(2).docx',
+      '张三(1).docx',
     ])
     expect(wrapper.text()).toContain('自动编号 1')
     expect(wrapper.text()).toContain('重复映射 1 组')

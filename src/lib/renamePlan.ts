@@ -112,17 +112,18 @@ export function assignTargetNames(
       continue
     }
 
-    let index = 1
+    let suffix = 0
     let candidate = base
+    // 第二个同名的文件从 (1) 开始编号，而不是 (2)
     while (occupied.has(candidate.toLowerCase())) {
-      index += 1
-      candidate = addDuplicateSuffix(base, index)
+      suffix += 1
+      candidate = addDuplicateSuffix(base, suffix)
     }
     occupied.add(candidate.toLowerCase())
     assigned.set(fileName, {
       fileName,
       target: candidate,
-      duplicateIndex: index === 1 ? 0 : index,
+      duplicateIndex: suffix,
     })
   }
 

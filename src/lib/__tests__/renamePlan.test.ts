@@ -54,8 +54,8 @@ describe('assignTargetNames', () => {
       roster,
       segments,
     )
-    expect(targets.map((item) => item.target)).toEqual(['张三_01.docx', '张三_01(2).docx'])
-    expect(targets.map((item) => item.duplicateIndex)).toEqual([0, 2])
+    expect(targets.map((item) => item.target)).toEqual(['张三_01.docx', '张三_01(1).docx'])
+    expect(targets.map((item) => item.duplicateIndex)).toEqual([0, 1])
   })
 
   it('未映射文件保持原名，并把名字占住', () => {
@@ -65,7 +65,7 @@ describe('assignTargetNames', () => {
       roster,
       segments,
     )
-    expect(targets[0].target).toBe('张三_01(2).docx')
+    expect(targets[0].target).toBe('张三_01(1).docx')
     expect(targets[1]).toEqual({ fileName: '张三_01.docx', target: '', duplicateIndex: 0 })
   })
 
@@ -76,7 +76,7 @@ describe('assignTargetNames', () => {
       roster,
       segments,
     )
-    expect(targets.map((item) => item.target)).toEqual(['张三 补交.pdf', '张三 补交(2).pdf'])
+    expect(targets.map((item) => item.target)).toEqual(['张三 补交.pdf', '张三 补交(1).pdf'])
   })
 })
 
@@ -122,7 +122,7 @@ describe('buildRenamePlan', () => {
     expect(plan.problems).toEqual([])
     expect(plan.pairs).toEqual([
       { from: '张三a.docx', to: '张三_01.docx' },
-      { from: '张三b.docx', to: '张三_01(2).docx' },
+      { from: '张三b.docx', to: '张三_01(1).docx' },
     ])
     expect(plan.duplicateCount).toBe(1)
   })
@@ -134,7 +134,7 @@ describe('buildRenamePlan', () => {
       roster,
       segments,
     )
-    expect(plan.pairs).toEqual([{ from: '张三a.docx', to: '张三_01(2).docx' }])
+    expect(plan.pairs).toEqual([{ from: '张三a.docx', to: '张三_01(1).docx' }])
     // 没有映射的那个文件仍然进入问题列表
     expect(plan.problems).toEqual([{ fileName: '张三_01.docx', reason: '还没有映射到学生' }])
     expect(plan.duplicateCount).toBe(1)
@@ -149,8 +149,8 @@ describe('buildRenamePlan', () => {
     )
     expect(plan.pairs.map((pair) => pair.to)).toEqual([
       '张三_01.docx',
+      '张三_01(1).docx',
       '张三_01(2).docx',
-      '张三_01(3).docx',
     ])
     expect(plan.duplicateCount).toBe(2)
   })
