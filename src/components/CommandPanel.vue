@@ -4,6 +4,7 @@ import { copyText } from '../lib/clipboard'
 import { useShell } from '../composables/useShell'
 import ShellTabs from './ShellTabs.vue'
 import TerminalGuide from './TerminalGuide.vue'
+import { t } from '../i18n'
 
 const props = defineProps<{
   commands: string
@@ -25,7 +26,9 @@ async function copy(): Promise<void> {
       copied.value = false
     }, 2000)
   } catch (error) {
-    copyError.value = `复制失败：${error instanceof Error ? error.message : String(error)}`
+    copyError.value = t('复制失败：{message}', {
+      message: error instanceof Error ? error.message : String(error),
+    })
   }
 }
 </script>
@@ -34,28 +37,28 @@ async function copy(): Promise<void> {
   <section class="command-panel">
     <header class="panel-head">
       <div class="head-left">
-        <h3>{{ title ?? '命令' }}</h3>
+        <h3>{{ title ?? t('命令') }}</h3>
         <ShellTabs />
       </div>
       <button
         type="button"
         class="btn btn-sm guide-btn"
-        title="如何在这个文件夹里打开终端"
+        :title="t('如何在这个文件夹里打开终端')"
         :aria-expanded="showGuide"
         @click="showGuide = true"
       >
         <span aria-hidden="true">ⓘ</span>
-        如何打开终端
+        {{ t('如何打开终端') }}
       </button>
     </header>
 
     <p v-if="hint" class="hint faint">{{ hint }}</p>
 
-    <pre class="commands" data-testid="commands">{{ commands || '（还没有可生成的命令）' }}</pre>
+    <pre class="commands" data-testid="commands">{{ commands || t('（还没有可生成的命令）') }}</pre>
 
     <div class="row">
       <button type="button" class="btn btn-primary" :disabled="props.commands === ''" @click="copy">
-        {{ copied ? '已复制' : '复制命令' }}
+        {{ copied ? t('已复制') : t('复制命令') }}
       </button>
       <span v-if="copyError" class="alert" role="alert">{{ copyError }}</span>
     </div>

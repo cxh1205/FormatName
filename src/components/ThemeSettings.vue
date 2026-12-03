@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { useTheme, type ThemeMode } from '../composables/useTheme'
+import { useI18n } from '../i18n'
 
 const emit = defineEmits<{ close: [] }>()
 
 const { mode, resolvedMode, accent, presets, setMode, setAccent, resetAccent } = useTheme()
+const { locale, locales, t, setLocale } = useI18n()
 
 const modeOptions: { value: ThemeMode; label: string; icon: string }[] = [
   { value: 'auto', label: '跟随系统', icon: '🖥' },
@@ -13,14 +15,32 @@ const modeOptions: { value: ThemeMode; label: string; icon: string }[] = [
 </script>
 
 <template>
-  <div class="settings card" role="dialog" aria-label="外观设置">
+  <div class="settings card" role="dialog" :aria-label="t('设置')">
     <header class="settings-head">
-      <h3>外观</h3>
-      <button type="button" class="btn btn-ghost btn-sm" aria-label="关闭设置" @click="emit('close')">✕</button>
+      <h3>{{ t('设置') }}</h3>
+      <button type="button" class="btn btn-ghost btn-sm" :aria-label="t('关闭设置')" @click="emit('close')">
+        ✕
+      </button>
     </header>
 
     <div class="settings-group">
-      <p class="settings-label">主题</p>
+      <p class="settings-label">{{ t('语言') }}</p>
+      <div class="segmented">
+        <button
+          v-for="option in locales"
+          :key="option.value"
+          type="button"
+          class="segmented-item"
+          :class="{ active: locale === option.value }"
+          @click="setLocale(option.value)"
+        >
+          {{ option.label }}
+        </button>
+      </div>
+    </div>
+
+    <div class="settings-group">
+      <p class="settings-label">{{ t('主题') }}</p>
       <div class="segmented">
         <button
           v-for="option in modeOptions"
@@ -31,17 +51,17 @@ const modeOptions: { value: ThemeMode; label: string; icon: string }[] = [
           @click="setMode(option.value)"
         >
           <span aria-hidden="true">{{ option.icon }}</span>
-          {{ option.label }}
+          {{ t(option.label) }}
         </button>
       </div>
       <p class="settings-note faint">
-        当前生效：{{ resolvedMode === 'dark' ? '暗色' : '亮色' }}
-        <template v-if="mode === 'auto'">（跟随系统）</template>
+        {{ t('当前生效：{mode}', { mode: t(resolvedMode === 'dark' ? '暗色' : '亮色') }) }}
+        <template v-if="mode === 'auto'">{{ t('（跟随系统）') }}</template>
       </p>
     </div>
 
     <div class="settings-group">
-      <p class="settings-label">主色</p>
+      <p class="settings-label">{{ t('主色') }}</p>
       <div class="swatches">
         <button
           v-for="preset in presets"
@@ -50,13 +70,13 @@ const modeOptions: { value: ThemeMode; label: string; icon: string }[] = [
           class="swatch"
           :class="{ active: accent.toLowerCase() === preset.value.toLowerCase() }"
           :style="{ '--swatch': preset.value }"
-          :aria-label="preset.label"
-          :title="preset.label"
+          :aria-label="t(preset.label)"
+          :title="t(preset.label)"
           @click="setAccent(preset.value)"
         />
       </div>
       <div class="settings-row">
-        <label class="settings-label" for="accent-input">自定义</label>
+        <label class="settings-label" for="accent-input">{{ t('自定义') }}</label>
         <input
           id="accent-input"
           class="field"
@@ -64,7 +84,7 @@ const modeOptions: { value: ThemeMode; label: string; icon: string }[] = [
           :value="accent"
           @input="setAccent(($event.target as HTMLInputElement).value)"
         />
-        <button type="button" class="btn btn-ghost btn-sm" @click="resetAccent">恢复默认</button>
+        <button type="button" class="btn btn-ghost btn-sm" @click="resetAccent">{{ t('恢复默认') }}</button>
       </div>
     </div>
   </div>

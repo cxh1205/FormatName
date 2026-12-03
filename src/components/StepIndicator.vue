@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { STEPS, type StepIndex } from '../lib/types'
+import { t } from '../i18n'
 
 const props = defineProps<{
   current: StepIndex
@@ -19,7 +20,7 @@ function select(index: StepIndex): void {
 </script>
 
 <template>
-  <nav class="indicator" aria-label="工作流步骤">
+  <nav class="indicator" :aria-label="t('工作流步骤')">
     <button
       v-for="item in STEPS"
       :key="item.index"
@@ -28,12 +29,12 @@ function select(index: StepIndex): void {
       :class="{ active: item.index === current, reachable: item.index <= maxReachable, todo: item.index > maxReachable }"
       :disabled="item.index > maxReachable"
       :aria-current="item.index === current ? 'step' : undefined"
-      :title="`${item.index}. ${item.title}：${item.hint}`"
+      :title="`${item.index}. ${t(item.title)}：${t(item.hint)}`"
       @click="select(item.index)"
     >
       <span class="indicator-line" aria-hidden="true" />
       <span class="indicator-dot" aria-hidden="true">{{ item.index }}</span>
-      <span class="indicator-label">{{ item.title }}</span>
+      <span class="indicator-label">{{ t(item.title) }}</span>
     </button>
   </nav>
 </template>

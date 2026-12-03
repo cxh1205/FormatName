@@ -5,6 +5,9 @@ import CommandPanel from '../CommandPanel.vue'
 import { useExecution } from '../../composables/useExecution'
 import { useFileSource } from '../../composables/useFileSource'
 import { copyText } from '../../lib/clipboard'
+import { useI18n } from '../../i18n'
+
+const { t } = useI18n()
 
 const {
   pairs,
@@ -55,36 +58,36 @@ async function reloadAfterRollback(): Promise<void> {
 </script>
 
 <template>
-<StepPanel :index="6" title="改文件名" hint="执行重命名，或复制终端命令">
+<StepPanel :index="6" :title="t('改文件名')" :hint="t('执行重命名，或复制终端命令')">
     <template #aside>
       <span class="chip" :class="problems.length === 0 && pairs.length > 0 ? 'chip-success' : 'chip-warning'">
-        {{ pairs.length }} 个文件待改名
+        {{ t('{count} 个文件待改名', { count: pairs.length }) }}
       </span>
     </template>
 
     <div v-if="problems.length > 0" class="problems">
-      <p class="problems-title">有 {{ problems.length }} 个问题需要先解决</p>
+      <p class="problems-title">{{ t('有 {count} 个问题需要先解决', { count: problems.length }) }}</p>
       <ul class="problem-list">
         <li v-for="problem in problems.slice(0, 8)" :key="problem.fileName">
           <span class="problem-file" :title="problem.fileName">{{ problem.fileName }}</span>
           <span class="faint">{{ problem.reason }}</span>
         </li>
       </ul>
-      <p v-if="problems.length > 8" class="faint tiny">还有 {{ problems.length - 8 }} 个问题未显示。</p>
+      <p v-if="problems.length > 8" class="faint tiny">{{ t('还有 {count} 个问题未显示。', { count: problems.length - 8 }) }}</p>
     </div>
 
     <!-- 桌面端：直接执行 -->
     <section v-if="executable" class="execute-pane">
       <div class="row">
-        <span class="chip">{{ folderPath || '未选择文件夹' }}</span>
+        <span class="chip">{{ folderPath || t('未选择文件夹') }}</span>
         <span v-if="duplicateCount > 0" class="chip chip-accent">
-          自动编号 {{ duplicateCount }} 个重名
+          {{ t('自动编号 {count} 个重名', { count: duplicateCount }) }}
         </span>
-        <span class="faint tiny">改名结果会写入状态目录下的 rename-manifest JSON，便于回查。</span>
+        <span class="faint tiny">{{ t('改名结果会写入状态目录下的 rename-manifest JSON，便于回查。') }}</span>
       </div>
 
       <div class="plan">
-        <div v-if="pairs.length === 0" class="empty faint">没有需要改名的文件。</div>
+        <div v-if="pairs.length === 0" class="empty faint">{{ t('没有需要改名的文件。') }}</div>
         <ul v-else class="plan-list">
           <li v-for="pair in pairs" :key="pair.from" class="plan-item">
             <span class="plan-from" :title="pair.from">{{ pair.from }}</span>
@@ -100,17 +103,17 @@ async function reloadAfterRollback(): Promise<void> {
           :disabled="running || problems.length > 0 || pairs.length === 0 || !folderPath"
           @click="execute"
         >
-          {{ running ? '执行中…' : `执行重命名（${pairs.length}）` }}
+          {{ running ? t('执行中…') : t('执行重命名（{count}）', { count: pairs.length }) }}
         </button>
-        <button v-if="report" type="button" class="btn" @click="reloadAfterRename">重新读取文件夹</button>
+        <button v-if="report" type="button" class="btn" @click="reloadAfterRename">{{ t('重新读取文件夹') }}</button>
       </div>
 
       <p v-if="executeError" class="alert" role="alert">{{ executeError }}</p>
 
       <div v-if="report" class="report" :class="{ partial: report.failures.length > 0 }">
         <p class="report-title">
-          成功 {{ report.renamed }} 个<template v-if="report.failures.length > 0">
-            ，失败 {{ report.failures.length }} 个</template
+          {{ t('成功 {count} 个', { count: report.renamed }) }}<template v-if="report.failures.length > 0">
+            {{ t('，失败 {count} 个', { count: report.failures.length }) }}</template
           >
         </p>
         <ul v-if="report.failures.length > 0" class="failure-list">
@@ -124,10 +127,10 @@ async function reloadAfterRollback(): Promise<void> {
 
       <!-- 桌面端回退按钮收在折叠区，避免误触 -->
       <details class="rollback-card">
-        <summary>回退（撤销本次重命名）</summary>
+        <summary>{{ t('回退（撤销本次重命名）') }}</summary>
         <div class="rollback-body">
           <p class="faint tiny">
-            如果刚才的结果不对，可以按反向计划把文件改回原名；回退同样会写 manifest。
+            {{ t('如果刚才的结果不对，可以按反向计划把文件改回原名；回退同样会写 manifest。') }}
           </p>
           <div class="row">
             <button
@@ -136,7 +139,7 @@ async function reloadAfterRollback(): Promise<void> {
               :disabled="rollbackRunning || !report || pairs.length === 0"
               @click="executeRollback"
             >
-              {{ rollbackRunning ? '回退中…' : '撤销本次重命名' }}
+              {{ rollbackRunning ? t('回退中…') : t('撤销本次重命名') }}
             </button>
             <button v-if="rollbackReport" type="button" class="btn btn-ghost btn-sm" @click="reloadAfterRollback">
               重新读取文件夹
@@ -145,8 +148,8 @@ async function reloadAfterRollback(): Promise<void> {
           <p v-if="rollbackError" class="alert" role="alert">{{ rollbackError }}</p>
           <div v-if="rollbackReport" class="report" :class="{ partial: rollbackReport.failures.length > 0 }">
             <p class="report-title">
-              回退成功 {{ rollbackReport.renamed }} 个<template v-if="rollbackReport.failures.length > 0">
-                ，失败 {{ rollbackReport.failures.length }} 个</template
+              {{ t('回退成功 {count} 个', { count: rollbackReport.renamed }) }}<template v-if="rollbackReport.failures.length > 0">
+                {{ t('，失败 {count} 个', { count: rollbackReport.failures.length }) }}</template
               >
             </p>
             <ul v-if="rollbackReport.failures.length > 0" class="failure-list">
@@ -163,25 +166,25 @@ async function reloadAfterRollback(): Promise<void> {
     <!-- 网页端：生成命令 -->
     <section v-else class="command-pane">
       <p class="hint faint">
-        网页端不执行重命名。请先按「如何打开终端」的提示在作业文件夹里打开终端，再粘贴下面的命令。
+        {{ t('网页端不执行重命名。请先按「如何打开终端」的提示在作业文件夹里打开终端，再粘贴下面的命令。') }}
       </p>
 
       <CommandPanel
         :commands="commands"
-        title="重命名命令"
-        hint="命令里的引号已按所选终端处理；每条命令对应一个文件。"
+        :title="t('重命名命令')"
+        :hint="t('命令里的引号已按所选终端处理；每条命令对应一个文件。')"
       />
 
-      <span class="faint tiny">共 {{ pairs.length }} 条命令；切换命令格式后会自动记住选择。</span>
+      <span class="faint tiny">{{ t('共 {count} 条命令；切换命令格式后会自动记住选择。', { count: pairs.length }) }}</span>
 
       <!-- 网页端回退命令：可展开，避免一上来就干扰视线 -->
       <details class="rollback-card" data-testid="rollback-card">
-        <summary>回退命令（万一改错了）</summary>
+        <summary>{{ t('回退命令（万一改错了）') }}</summary>
         <div class="rollback-body">
           <p class="faint tiny">
-            在同一个作业文件夹执行下面的反向命令，可以把文件名改回原来的样子。
+            {{ t('在同一个作业文件夹执行下面的反向命令，可以把文件名改回原来的样子。') }}
           </p>
-          <pre class="rollback-commands" data-testid="rollback-commands">{{ rollbackCommands || '（还没有可生成的命令）' }}</pre>
+          <pre class="rollback-commands" data-testid="rollback-commands">{{ rollbackCommands || t('（还没有可生成的命令）') }}</pre>
           <div class="row">
             <button
               type="button"
@@ -189,7 +192,7 @@ async function reloadAfterRollback(): Promise<void> {
               :disabled="rollbackCommands === ''"
               @click="copyRollback"
             >
-              {{ rollbackCopied ? '已复制' : '复制回退命令' }}
+              {{ rollbackCopied ? t('已复制') : t('复制回退命令') }}
             </button>
           </div>
         </div>
@@ -197,9 +200,9 @@ async function reloadAfterRollback(): Promise<void> {
     </section>
 
     <template #footer>
-      <span class="chip">第 6 步不显示“下一步”</span>
+      <span class="chip">{{ t('第 6 步不显示“下一步”') }}</span>
       <span class="faint tiny">
-        {{ executable ? '执行后仍可回到第 4 步刷新文件清单。' : '复制命令后可在任意平台的终端执行。' }}
+        {{ executable ? t('执行后仍可回到第 4 步刷新文件清单。') : t('复制命令后可在任意平台的终端执行。') }}
       </span>
     </template>
   </StepPanel>

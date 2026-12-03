@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { onClickOutside } from '@vueuse/core'
 import { shellGroups, shellLabel, type ShellKind } from '../lib/shell'
 import { useShell } from '../composables/useShell'
+import { t } from '../i18n'
 
 const { active, visible, select } = useShell()
 
@@ -22,7 +23,7 @@ function choose(kind: ShellKind): void {
 
 <template>
   <div ref="root" class="shell-tabs">
-    <div class="tablist" role="tablist" aria-label="命令格式">
+    <div class="tablist" role="tablist" :aria-label="t('命令格式')">
       <button
         v-for="kind in visible"
         :key="kind"
@@ -40,7 +41,7 @@ function choose(kind: ShellKind): void {
         class="menu-btn"
         aria-haspopup="menu"
         :aria-expanded="open"
-        title="其他命令格式"
+        :title="t('其他命令格式')"
         @click.stop="open = !open"
       >
         ⋯
@@ -48,9 +49,9 @@ function choose(kind: ShellKind): void {
     </div>
 
     <div v-if="open" class="menu" role="menu">
-      <p class="menu-title">选择命令格式</p>
+      <p class="menu-title">{{ t('选择命令格式') }}</p>
       <template v-for="group in groups" :key="group.label">
-        <p class="menu-group">{{ group.label }}</p>
+        <p class="menu-group">{{ t(group.label) }}</p>
         <button
           v-for="option in group.options"
           :key="option.kind"

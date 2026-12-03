@@ -12,6 +12,7 @@ import Step5Mapping from './components/steps/Step5Mapping.vue'
 import Step6Execute from './components/steps/Step6Execute.vue'
 import { useWorkflow } from './composables/useWorkflow'
 import { closeWindow, minimizeWindow, toggleMaximizeWindow, windowChrome } from './lib/backend'
+import { t } from './i18n'
 import type { StepIndex } from './lib/types'
 
 const {
@@ -30,9 +31,9 @@ const {
 } = useWorkflow()
 
 const saveLabel = computed(() => {
-  if (!hydrated.value) return '正在恢复上次进度…'
-  if (saving.value) return '保存中…'
-  return lastSavedAt.value ? '已自动保存' : '尚未保存'
+  if (!hydrated.value) return t('正在恢复上次进度…')
+  if (saving.value) return t('保存中…')
+  return lastSavedAt.value ? t('已自动保存') : t('尚未保存')
 })
 
 const stepComponents = {
@@ -66,7 +67,7 @@ const showCustomControls = chrome === 'custom'
           <span class="brand-mark" aria-hidden="true">F</span>
           <span class="brand-text">
             <strong>FormatName</strong>
-            <span class="brand-version">3.0.0</span>
+            <span class="brand-version">3.0.1</span>
           </span>
         </div>
 
@@ -79,7 +80,7 @@ const showCustomControls = chrome === 'custom'
               :aria-expanded="showSettings"
               @click="showSettings = !showSettings"
             >
-              设置
+              {{ t('设置') }}
             </button>
             <ThemeSettings v-if="showSettings" @close="showSettings = false" />
           </div>
@@ -104,8 +105,8 @@ const showCustomControls = chrome === 'custom'
       <button
         type="button"
         class="window-btn"
-        aria-label="最小化"
-        title="最小化"
+        :aria-label="t('最小化')"
+        :title="t('最小化')"
         @click="minimizeWindow()"
       >
         <span aria-hidden="true">─</span>
@@ -113,8 +114,8 @@ const showCustomControls = chrome === 'custom'
       <button
         type="button"
         class="window-btn"
-        aria-label="最大化 / 还原"
-        title="最大化 / 还原"
+        :aria-label="t('最大化 / 还原')"
+        :title="t('最大化 / 还原')"
         @click="toggleMaximizeWindow()"
       >
         <span aria-hidden="true">▢</span>
@@ -122,8 +123,8 @@ const showCustomControls = chrome === 'custom'
       <button
         type="button"
         class="window-btn close"
-        aria-label="关闭"
-        title="关闭"
+        :aria-label="t('关闭')"
+        :title="t('关闭')"
         @click="closeWindow()"
       >
         <span aria-hidden="true">✕</span>
@@ -133,19 +134,19 @@ const showCustomControls = chrome === 'custom'
     <footer class="app-footer">
       <p class="footer-hint">
         <template v-if="step === 6">
-          <span class="faint">执行后仍可回到任意步骤修改，改动会自动重置后续结果。</span>
+          <span class="faint">{{ t('执行后仍可回到任意步骤修改，改动会自动重置后续结果。') }}</span>
         </template>
         <template v-else-if="blockReason">
-          <span class="chip chip-warning">{{ blockReason }}</span>
+          <span class="chip chip-warning">{{ t(blockReason) }}</span>
         </template>
         <template v-else>
-          <span class="faint">本步已就绪，可以继续。</span>
+          <span class="faint">{{ t('本步已就绪，可以继续。') }}</span>
         </template>
       </p>
 
       <div class="footer-actions">
-        <span class="save-state faint" :title="'工作流状态会在步骤切换与关键改动后自动保存'">{{ saveLabel }}</span>
-        <button type="button" class="btn" :disabled="!canGoPrev" @click="prev">上一步</button>
+        <span class="save-state faint" :title="t('工作流状态会在步骤切换与关键改动后自动保存')">{{ saveLabel }}</span>
+        <button type="button" class="btn" :disabled="!canGoPrev" @click="prev">{{ t('上一步') }}</button>
         <button
           v-if="step < 6"
           type="button"
@@ -153,7 +154,7 @@ const showCustomControls = chrome === 'custom'
           :disabled="!canGoNext"
           @click="next"
         >
-          下一步
+          {{ t('下一步') }}
         </button>
       </div>
     </footer>

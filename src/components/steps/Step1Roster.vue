@@ -4,6 +4,9 @@ import StepPanel from '../StepPanel.vue'
 import { useRoster } from '../../composables/useRoster'
 import { resetWorkflow } from '../../composables/useWorkflow'
 import { findColumnIssues, illegalCharsIn, illegalCharsLabel } from '../../lib/filename'
+import { useI18n } from '../../i18n'
+
+const { t } = useI18n()
 
 const {
   error,
@@ -74,10 +77,10 @@ function restart(): void {
 </script>
 
 <template>
-<StepPanel :index="1" title="传花名册" hint="上传表格或粘贴花名册，确认表头">
+<StepPanel :index="1" :title="t('传花名册')" :hint="t('上传表格或粘贴花名册，确认表头')">
     <template #aside>
       <span v-if="isLocalTable || previewTable.length" class="chip chip-accent">
-        {{ sourceLabel }} · {{ rowCount }} 行 · {{ headers.length }} 列
+        {{ t(sourceLabel) }} · {{ t('{rows} 行 · {cols} 列', { rows: rowCount, cols: headers.length }) }}
       </span>
     </template>
 
@@ -90,8 +93,8 @@ function restart(): void {
         @dragleave.prevent="dragActive = false"
         @drop.prevent="onDrop"
       >
-        <h3>上传文件</h3>
-        <p class="muted">支持 .xlsx / .xls / .csv 表格文件，也可以直接把文件拖进来。</p>
+        <h3>{{ t('上传文件') }}</h3>
+        <p class="muted">{{ t('支持 .xlsx / .xls / .csv 表格文件，也可以直接把文件拖进来。') }}</p>
         <input
           ref="fileInput"
           type="file"
@@ -100,15 +103,15 @@ function restart(): void {
           @change="onFileChange"
         />
         <button type="button" class="btn btn-primary" :disabled="busy" @click="fileInput?.click()">
-          {{ busy ? '解析中…' : '选择文件' }}
+          {{ busy ? t('解析中…') : t('选择文件') }}
         </button>
         <p v-if="fileName" class="file-name faint" :title="fileName">{{ fileName }}</p>
       </section>
 
       <!-- 方式二：粘贴 CSV -->
       <section class="source card-flat">
-        <h3>粘贴 CSV</h3>
-        <p class="muted">逗号、制表符、分号都能识别，带引号的字段也能正确解析。</p>
+        <h3>{{ t('粘贴 CSV') }}</h3>
+        <p class="muted">{{ t('逗号、制表符、分号都能识别，带引号的字段也能正确解析。') }}</p>
         <textarea
           v-model="csvText"
           class="field"
@@ -116,17 +119,17 @@ function restart(): void {
           placeholder="姓名,学号,班级&#10;张三,01,三班"
           spellcheck="false"
         />
-        <button type="button" class="btn btn-primary" @click="parseCsv" :disabled="!csvText.trim()">解析 CSV</button>
+        <button type="button" class="btn btn-primary" @click="parseCsv" :disabled="!csvText.trim()">{{ t('解析 CSV') }}</button>
       </section>
 
       <!-- 方式三：粘贴 Excel 内容 -->
       <section class="source card-flat">
-        <h3>粘贴 Excel 内容</h3>
-        <p class="muted">在 Excel 里选中区域后复制，直接在本区域按 Ctrl+V。</p>
+        <h3>{{ t('粘贴 Excel 内容') }}</h3>
+        <p class="muted">{{ t('在 Excel 里选中区域后复制，直接在本区域按 Ctrl+V。') }}</p>
         <div class="paste-zone" tabindex="0" role="button" @paste="onExcelPaste">
-          <span class="paste-hint">点这里，然后按 Ctrl / Cmd + V 粘贴</span>
+          <span class="paste-hint">{{ t('点这里，然后按 Ctrl / Cmd + V 粘贴') }}</span>
         </div>
-        <p class="faint tiny">优先读取剪贴板里的 HTML 表格，保留原有行列；拿不到表格时按纯文本解析。</p>
+        <p class="faint tiny">{{ t('优先读取剪贴板里的 HTML 表格，保留原有行列；拿不到表格时按纯文本解析。') }}</p>
       </section>
     </div>
 
@@ -136,9 +139,9 @@ function restart(): void {
       <header class="preview-head">
         <label class="header-toggle">
           <input type="checkbox" :checked="hasHeader" @change="toggleHeader" />
-          首行是表头
+          {{ t('首行是表头') }}
         </label>
-        <span class="faint tiny">共 {{ rowCount }} 行 · {{ headers.length }} 列</span>
+        <span class="faint tiny">{{ t('共 {rows} 行 · {cols} 列', { rows: rowCount, cols: headers.length }) }}</span>
       </header>
 
       <div class="table-wrap">
@@ -177,13 +180,13 @@ function restart(): void {
 
     <template #footer>
       <div class="footer-left">
-        <span v-if="previewTable.length" class="chip chip-success">已解析 {{ rowCount }} 行数据</span>
-        <span v-else class="faint">还没有解析出花名册</span>
+        <span v-if="previewTable.length" class="chip chip-success">{{ t('已解析 {rows} 行数据', { rows: rowCount }) }}</span>
+        <span v-else class="faint">{{ t('还没有解析出花名册') }}</span>
       </div>
       <div class="footer-right">
-        <button type="button" class="btn btn-ghost" @click="restart">清空重来</button>
+        <button type="button" class="btn btn-ghost" @click="restart">{{ t('清空重来') }}</button>
         <button type="button" class="btn btn-primary" :disabled="!previewTable.length" @click="confirm">
-          使用这份花名册
+          {{ t('使用这份花名册') }}
         </button>
       </div>
     </template>

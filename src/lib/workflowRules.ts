@@ -34,7 +34,7 @@ export function advanceBlockReason(state: WorkflowState, from: StepIndex): strin
     case 1:
       return hasRoster(state) ? null : '请先解析花名册'
     case 2:
-      return state.selectedKeywords.length > 0 ? null : '至少勾选一个关键字列'
+      return state.selectedKeywords.length > 0 ? null : '至少勾选一个关键词列'
     case 3:
       return hasFormatField(state) ? null : '命名格式中至少需要一个字段'
     case 4:
@@ -129,7 +129,7 @@ export function resetAfterRosterChange(state: WorkflowState, next: RosterData): 
 }
 
 /**
- * 第 2 步改关键字：清空第 3–4 步的派生状态（格式）。
+ * 第 2 步改关键词：清空第 3–4 步的派生状态（格式）。
  * **映射保留**：按 5.3 第 6 条，映射只在花名册被替换或文件来源被更换时清空。
  */
 export function resetAfterKeywordChange(state: WorkflowState, keywords: string[]): WorkflowState {

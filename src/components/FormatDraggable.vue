@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { VueDraggable } from 'vue-draggable-plus'
 import type { FormatSegment } from '../lib/types'
+import { t } from '../i18n'
 
 const props = withDefaults(
   defineProps<{
@@ -56,14 +57,14 @@ function onUpdate(value: FormatSegment[] | undefined): void {
       :class="[segment.kind, { invalid: issueOf(segment) !== '' }]"
       :title="issueOf(segment)"
     >
-      <span class="drag-handle" aria-hidden="true" title="拖动整块调整顺序">⣿</span>
+      <span class="drag-handle" aria-hidden="true" :title="t('拖动整块调整顺序')">⣿</span>
       <span v-if="segment.kind === 'field'" class="segment-field">{{ segment.value }}</span>
       <span v-else class="segment-separator">“{{ segment.value }}”</span>
       <button
         type="button"
         class="segment-remove"
-        :aria-label="`移除 ${segment.value}`"
-        title="移除"
+        :aria-label="t('移除 {name}', { name: segment.value })"
+        :title="t('移除')"
         @click="emit('remove', segment.id)"
       >
         ✕

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { formatRate } from '../lib/keywords'
 import type { RosterColumnStats } from '../lib/types'
+import { t } from '../i18n'
 
 const props = defineProps<{
   stats: RosterColumnStats[]
@@ -33,23 +34,25 @@ function priorityOf(header: string): number {
         <span class="checkbox" aria-hidden="true">{{ isSelected(item.header) ? '✓' : '' }}</span>
         <span class="stat-title">
           <strong>{{ item.header }}</strong>
-          <span class="faint tiny">第 {{ item.index + 1 }} 列</span>
+          <span class="faint tiny">{{ t('第 {index} 列', { index: item.index + 1 }) }}</span>
         </span>
-        <span v-if="isSelected(item.header)" class="chip chip-accent">优先级 {{ priorityOf(item.header) }}</span>
+        <span v-if="isSelected(item.header)" class="chip chip-accent">
+          {{ t('优先级 {priority}', { priority: priorityOf(item.header) }) }}
+        </span>
       </span>
 
       <span class="stat-metrics">
         <span class="metric">
           <span class="metric-value">{{ formatRate(item.nonEmptyRate) }}</span>
-          <span class="metric-label">非空率</span>
+          <span class="metric-label">{{ t('非空率') }}</span>
         </span>
         <span class="metric">
           <span class="metric-value">{{ item.unique }}</span>
-          <span class="metric-label">唯一值</span>
+          <span class="metric-label">{{ t('唯一值') }}</span>
         </span>
         <span class="metric">
           <span class="metric-value" :class="{ warn: item.duplicateGroups > 0 }">{{ item.duplicateGroups }}</span>
-          <span class="metric-label">重复组</span>
+          <span class="metric-label">{{ t('重复组') }}</span>
         </span>
       </span>
 

@@ -3,6 +3,9 @@ import { onMounted } from 'vue'
 import StepPanel from '../StepPanel.vue'
 import KeywordStats from '../KeywordStats.vue'
 import { useKeywords } from '../../composables/useKeywords'
+import { useI18n } from '../../i18n'
+
+const { t } = useI18n()
 
 const {
   stats,
@@ -24,36 +27,36 @@ onMounted(ensureDefaults)
 </script>
 
 <template>
-<StepPanel :index="2" title="选关键词" hint="查看列统计，按推荐策略勾选参与匹配的列">
+<StepPanel :index="2" :title="t('选关键词')" :hint="t('查看列统计，按推荐策略勾选参与匹配的列')">
     <template #aside>
-      <span class="chip chip-accent">已选 {{ selected.length }} 列</span>
+      <span class="chip chip-accent">{{ t('已选 {count} 列', { count: selected.length }) }}</span>
     </template>
 
     <div v-if="stats.length === 0" class="empty">
-      <p>还没有花名册数据</p>
-      <p class="faint">请回到第 1 步上传或粘贴花名册。</p>
+      <p>{{ t('还没有花名册数据') }}</p>
+      <p class="faint">{{ t('请回到第 1 步上传或粘贴花名册。') }}</p>
     </div>
 
     <div v-else class="columns">
       <section class="left">
         <div class="strategy">
-          <span class="chip chip-accent">推荐策略：{{ strategyName }}</span>
-          <p class="faint tiny">{{ strategyReason }}</p>
+          <span class="chip chip-accent">{{ t('推荐策略：{name}', { name: t(strategyName) }) }}</span>
+          <p class="faint tiny">{{ t(strategyReason) }}</p>
           <p v-if="suggested.length > 0" class="faint tiny">
-            推荐勾选：{{ suggested.join(' → ') }}（可安装插件替换推荐策略）
+            {{ t('推荐勾选：{headers}（可安装插件替换推荐策略）', { headers: suggested.join(' → ') }) }}
           </p>
         </div>
 
-        <h3 class="section-title">列统计</h3>
+        <h3 class="section-title">{{ t('列统计') }}</h3>
         <KeywordStats :stats="stats" :selected="selected" @toggle="toggle" />
         <p class="hint faint">
-          唯一值越多的列越适合做关键字；非空率低或重复组多，说明这一列容易匹配失败或撞车。
+          {{ t('唯一值越多的列越适合做关键词；非空率低或重复组多，说明这一列容易匹配失败或撞车。') }}
         </p>
       </section>
 
       <aside class="right">
         <div class="order-head">
-          <h3 class="section-title">匹配顺序</h3>
+          <h3 class="section-title">{{ t('匹配顺序') }}</h3>
           <button
             v-if="suggested.length > 0"
             type="button"
@@ -61,7 +64,7 @@ onMounted(ensureDefaults)
             :disabled="selected.length === suggested.length && suggested.every(isSelected)"
             @click="useSuggested"
           >
-            使用推荐
+            {{ t('使用推荐') }}
           </button>
         </div>
 
@@ -74,8 +77,8 @@ onMounted(ensureDefaults)
                 type="button"
                 class="mini-btn"
                 :disabled="index === 0"
-                aria-label="上移"
-                title="提高优先级"
+                :aria-label="t('上移')"
+                :title="t('提高优先级')"
                 @click="move(index, index - 1)"
               >
                 ↑
@@ -84,30 +87,36 @@ onMounted(ensureDefaults)
                 type="button"
                 class="mini-btn"
                 :disabled="index === selected.length - 1"
-                aria-label="下移"
-                title="降低优先级"
+                :aria-label="t('下移')"
+                :title="t('降低优先级')"
                 @click="move(index, index + 1)"
               >
                 ↓
               </button>
-              <button type="button" class="mini-btn danger" aria-label="移除" title="移除" @click="toggle(header)">
+              <button
+                type="button"
+                class="mini-btn danger"
+                :aria-label="t('移除')"
+                :title="t('移除')"
+                @click="toggle(header)"
+              >
                 ✕
               </button>
             </span>
           </li>
         </ol>
 
-        <p v-else class="empty-order faint">还没有勾选任何列。至少勾选一列才能继续。</p>
+        <p v-else class="empty-order faint">{{ t('还没有勾选任何列。至少勾选一列才能继续。') }}</p>
 
         <div v-if="selected.length > 0" class="order-foot">
-          <p class="faint tiny">排在前面的列优先参与匹配；前一列对不上时才用下一列。</p>
+          <p class="faint tiny">{{ t('排在前面的列优先参与匹配；前一列对不上时才用下一列。') }}</p>
           <button v-if="selected.length > 0" type="button" class="btn btn-ghost btn-sm" @click="clearAll">
-            全部取消
+            {{ t('全部取消') }}
           </button>
         </div>
 
         <div v-if="hasDuplicates" class="warning">
-          <p class="warning-title">这些取值重复，匹配时会撞车</p>
+          <p class="warning-title">{{ t('这些取值重复，匹配时会撞车') }}</p>
           <ul class="warning-list">
             <template v-for="group in duplicates" :key="group.header">
               <li v-for="item in group.values" :key="`${group.header}-${item.value}`">
@@ -117,15 +126,19 @@ onMounted(ensureDefaults)
               </li>
             </template>
           </ul>
-          <p class="faint tiny">重复的取值需要在第 5 步手动指定，或补充更多关键字列来提高区分度。</p>
+          <p class="faint tiny">
+            {{ t('重复的取值需要在第 5 步手动指定，或补充更多关键词列来提高区分度。') }}
+          </p>
         </div>
       </aside>
     </div>
 
     <template #footer>
       <div class="footer-left">
-        <span v-if="selected.length === 0" class="chip chip-warning">至少勾选一个关键字列</span>
-        <span v-else class="faint">匹配顺序：{{ selected.join(' → ') }}</span>
+        <span v-if="selected.length === 0" class="chip chip-warning">{{ t('至少勾选一个关键词列') }}</span>
+        <span v-else class="faint">
+          {{ t('匹配顺序：{order}', { order: selected.join(' → ') }) }}
+        </span>
       </div>
     </template>
   </StepPanel>

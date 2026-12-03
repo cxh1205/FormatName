@@ -1,5 +1,5 @@
 /**
- * 关键字推荐策略（可插拔）。
+ * 关键词推荐策略（可插拔）。
  *
  * 第 2 步的默认勾选不再写死「唯一值最多」，而是交给一个策略对象决定。
  * 3.0 只内置默认策略；后续插件适配时调用 registerKeywordStrategy 注册实现、
@@ -83,7 +83,7 @@ export const defaultKeywordStrategy: KeywordStrategy = {
     if (id.length > 0) return build(id, '没有姓名类列，改用学号 / 工号 / 证件号类列')
     if (unique.length > 0) return build(unique, '没有姓名或学号类列，改用重复率为 0 的列')
     if (usable.length > 0) return build([usable[0]], '所有列都有重复值，先选唯一值最多的一列')
-    return { headers: [], reason: '没有可用的关键字列', strategyId: DEFAULT_KEYWORD_STRATEGY_ID }
+    return { headers: [], reason: '没有可用的关键词列', strategyId: DEFAULT_KEYWORD_STRATEGY_ID }
   },
 }
 
@@ -93,7 +93,7 @@ let activeId = DEFAULT_KEYWORD_STRATEGY_ID
 /** 注册一个策略。插件适配时调用这里。 */
 export function registerKeywordStrategy(strategy: KeywordStrategy): void {
   if (!strategy.id || !strategy.name || typeof strategy.recommend !== 'function') {
-    throw new Error('关键字策略必须提供 id、name 与 recommend()')
+    throw new Error('关键词策略必须提供 id、name 与 recommend()')
   }
   strategies.set(strategy.id, strategy)
 }
@@ -109,7 +109,7 @@ export function listKeywordStrategies(): KeywordStrategy[] {
 }
 
 export function setActiveKeywordStrategy(id: string): void {
-  if (!strategies.has(id)) throw new Error(`未注册的关键字策略：${id}`)
+  if (!strategies.has(id)) throw new Error(`未注册的关键词策略：${id}`)
   activeId = id
 }
 

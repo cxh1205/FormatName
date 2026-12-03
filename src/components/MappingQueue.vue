@@ -3,6 +3,9 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { normalizeForMatch } from '../lib/matching'
 import { naturalSortBy } from '../lib/naturalSort'
 import { useAnalysis, type QueueEntry } from '../composables/useAnalysis'
+import { useI18n } from '../i18n'
+
+const { t } = useI18n()
 
 const {
   roster,
@@ -58,9 +61,9 @@ const filteredRows = computed(() => {
 })
 
 function statusLabel(entry: QueueEntry): string {
-  if (entry.status === 'mapped') return '已映射'
-  if (entry.status === 'duplicate') return '需裁决'
-  return '未匹配'
+  if (entry.status === 'mapped') return t('已映射')
+  if (entry.status === 'duplicate') return t('需裁决')
+  return t('未匹配')
 }
 
 function statusClass(entry: QueueEntry): string {
@@ -117,27 +120,27 @@ watch(pending, (list) => {
 
 <template>
   <div v-if="!roster" class="empty">
-    <p>还没有花名册</p>
-    <p class="faint">请回到第 1 步解析花名册后再做映射。</p>
+    <p>{{ t('还没有花名册') }}</p>
+    <p class="faint">{{ t('请回到第 1 步解析花名册后再做映射。') }}</p>
   </div>
 
   <div v-else class="mapping">
     <header class="summary">
-      <span class="chip">共 {{ stats.total }} 个文件</span>
-      <span class="chip chip-success">已映射 {{ stats.mapped }}</span>
+      <span class="chip">{{ t('共 {count} 个文件', { count: stats.total }) }}</span>
+      <span class="chip chip-success">{{ t('已映射 {count}', { count: stats.mapped }) }}</span>
       <span class="chip" :class="stats.pending > 0 ? 'chip-warning' : 'chip-success'">
-        待处理 {{ stats.pending }}
+        {{ t('待处理 {count}', { count: stats.pending }) }}
       </span>
-      <span v-if="stats.duplicates > 0" class="chip chip-warning">重复 {{ stats.duplicates }}</span>
-      <span v-if="stats.unmatched > 0" class="chip chip-danger">未匹配 {{ stats.unmatched }}</span>
-      <span v-if="stats.autoNumbered > 0" class="chip chip-accent">自动编号 {{ stats.autoNumbered }}</span>
+      <span v-if="stats.duplicates > 0" class="chip chip-warning">{{ t('重复 {count}', { count: stats.duplicates }) }}</span>
+      <span v-if="stats.unmatched > 0" class="chip chip-danger">{{ t('未匹配 {count}', { count: stats.unmatched }) }}</span>
+      <span v-if="stats.autoNumbered > 0" class="chip chip-accent">{{ t('自动编号 {count}', { count: stats.autoNumbered }) }}</span>
       <span v-if="stats.duplicateMappings > 0" class="chip chip-warning">
-        重复映射 {{ stats.duplicateMappings }} 组
+        {{ t('重复映射 {count} 组', { count: stats.duplicateMappings }) }}
       </span>
       <span class="spacer" />
-      <button type="button" class="btn btn-accent btn-sm" @click="autoAssign">重新自动匹配</button>
+      <button type="button" class="btn btn-accent btn-sm" @click="autoAssign">{{ t('重新自动匹配') }}</button>
       <button type="button" class="btn btn-ghost btn-sm" :disabled="stats.mapped === 0" @click="resetMappings">
-        清空映射
+        {{ t('清空映射') }}
       </button>
     </header>
 
@@ -145,7 +148,7 @@ watch(pending, (list) => {
       <!-- 左：文件队列 -->
       <section class="panel left">
         <div class="panel-head">
-          <h3>文件队列</h3>
+          <h3>{{ t('文件队列') }}</h3>
           <div class="tabs" role="tablist">
             <button
               type="button"
@@ -155,7 +158,7 @@ watch(pending, (list) => {
               :aria-selected="filter === 'all'"
               @click="filter = 'all'"
             >
-              全部 {{ stats.total }}
+              {{ t('全部 {count}', { count: stats.total }) }}
             </button>
             <button
               type="button"
@@ -165,7 +168,7 @@ watch(pending, (list) => {
               :aria-selected="filter === 'pending'"
               @click="filter = 'pending'"
             >
-              待处理 {{ stats.pending }}
+              {{ t('待处理 {count}', { count: stats.pending }) }}
             </button>
             <button
               type="button"
@@ -194,17 +197,17 @@ watch(pending, (list) => {
                 class="chip chip-warning"
                 title="目标名重复，已自动追加编号"
               >
-                重名·已编号
+                {{ t('重名·已编号') }}
               </span>
               <span
                 v-if="entry.duplicateStudent"
                 class="chip chip-warning"
                 title="同一学生被多个文件占用"
               >
-                同一学生重复
+                {{ t('同一学生重复') }}
               </span>
               <span v-if="!entry.newName && entry.status === 'duplicate'" class="chip">
-                {{ entry.candidates.length }} 个候选人
+                {{ t('{count} 个候选人', { count: entry.candidates.length }) }}
               </span>
               <span class="spacer" />
               <span class="card-actions">
@@ -214,7 +217,7 @@ watch(pending, (list) => {
                   class="btn btn-accent btn-sm"
                   @click="useSuggestion(entry.fileName)"
                 >
-                  用建议
+                  {{ t('用建议') }}
                 </button>
                 <button
                   v-if="entry.status === 'mapped'"
@@ -222,27 +225,27 @@ watch(pending, (list) => {
                   class="btn btn-ghost btn-sm"
                   @click="removeMapping(entry.fileName)"
                 >
-                  取消
+                  {{ t('取消') }}
                 </button>
               </span>
             </header>
 
             <button type="button" class="card-body" @click="selectFile(entry.fileName)">
               <span class="name-line">
-                <span class="name-tag">原名</span>
+                <span class="name-tag">{{ t('原名') }}</span>
                 <span class="old-name">{{ entry.fileName }}</span>
               </span>
               <span class="name-line">
-                <span class="name-tag">新名</span>
+                <span class="name-tag">{{ t('新名') }}</span>
                 <span class="new-name" :class="{ 'unmatched-name': !entry.newName }">
-                  {{ entry.newName || '待命名' }}
+                  {{ entry.newName || t('待命名') }}
                 </span>
               </span>
             </button>
           </li>
 
           <li v-if="visibleQueue.length === 0" class="empty-row faint">
-            {{ filter === 'pending' ? '所有文件都处理完了。' : '这个筛选下没有文件。' }}
+            {{ filter === 'pending' ? t('所有文件都处理完了。') : t('这个筛选下没有文件。') }}
           </li>
         </ul>
       </section>
@@ -250,21 +253,21 @@ watch(pending, (list) => {
       <!-- 右：学生列表 -->
       <section class="panel right">
         <div class="panel-head">
-          <h3>花名册</h3>
+          <h3>{{ t('花名册') }}</h3>
           <input
             v-model="search"
             class="field search"
             type="search"
-            placeholder="搜索学生"
-            aria-label="搜索学生"
+            :placeholder="t('搜索学生')"
+            :aria-label="t('搜索学生')"
           />
         </div>
 
         <p class="selection faint">
           <template v-if="selectedEntry">
-            正在为 <strong>{{ selectedEntry.fileName }}</strong> 选择学生
+            {{ t('正在为 {name} 选择学生', { name: selectedEntry.fileName }) }}
           </template>
-          <template v-else>先在左侧点一个文件，再点右侧学生完成映射</template>
+          <template v-else>{{ t('先在左侧点一个文件，再点右侧学生完成映射') }}</template>
         </p>
 
         <ul class="student-list">
@@ -282,12 +285,12 @@ watch(pending, (list) => {
                 <span v-if="row.newName !== ''" class="student-old faint">{{ row.label }}</span>
               </span>
               <span v-if="row.takenBy.length > 0" class="chip chip-accent chip-sm">
-                已被 {{ row.takenBy.length }} 个文件占用
+                {{ t('已被 {count} 个文件占用', { count: row.takenBy.length }) }}
               </span>
             </button>
           </li>
 
-          <li v-if="filteredRows.length === 0" class="empty-row faint">没有匹配的学生</li>
+          <li v-if="filteredRows.length === 0" class="empty-row faint">{{ t('没有匹配的学生') }}</li>
         </ul>
 
         <div class="custom">
@@ -295,17 +298,17 @@ watch(pending, (list) => {
             v-model="customName"
             class="field"
             type="text"
-            placeholder="自由输入新文件名（如：张三 补交）"
-            aria-label="自由输入新文件名"
+            :placeholder="t('自由输入新文件名（如：张三 补交）')"
+            :aria-label="t('自由输入新文件名')"
             :disabled="!selectedEntry"
             @keydown.enter.prevent="applyCustomName"
           />
           <button type="button" class="btn" :disabled="!selectedEntry || customName.trim() === ''" @click="applyCustomName">
-            使用
+            {{ t('使用') }}
           </button>
         </div>
         <p class="faint tiny">
-          自定义名称不关联花名册行；关键字为 {{ keywords.join(' → ') || '（未选择）' }}。
+          {{ t('自定义名称不关联花名册行；关键词为 {keywords}。', { keywords: keywords.join(' → ') || t('（未选择）') }) }}
         </p>
       </section>
     </div>

@@ -48,7 +48,7 @@ describe('六步走通', () => {
     // 没有勾选关键词，第 2 步不放行
     flow.next()
     expect(flow.state.step).toBe(2)
-    expect(flow.blockReason.value).toBe('至少勾选一个关键字列')
+    expect(flow.blockReason.value).toBe('至少勾选一个关键词列')
   })
 
   it('第 3 步改格式保留文件清单与映射', () => {
@@ -64,7 +64,7 @@ describe('六步走通', () => {
     expect(flow.state.mappings).toHaveLength(1)
   })
 
-  it('更换文件来源清空映射但保留关键字与格式', () => {
+  it('更换文件来源清空映射但保留关键词与格式', () => {
     const flow = useWorkflow()
     flow.applyRoster(roster)
     flow.setKeywords(['姓名'])

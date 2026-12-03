@@ -3,6 +3,9 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import StepPanel from '../StepPanel.vue'
 import FormatDraggable from '../FormatDraggable.vue'
 import { useFormatBuilder } from '../../composables/useFormatBuilder'
+import { useI18n } from '../../i18n'
+
+const { t } = useI18n()
 import { useWorkflow } from '../../composables/useWorkflow'
 import { illegalCharsIn, illegalCharsLabel } from '../../lib/filename'
 
@@ -223,14 +226,14 @@ function addCustom(): void {
 </script>
 
 <template>
-<StepPanel :index="3" title="排新格式" hint="拖拽编排命名格式，分隔符是独立元素">
+<StepPanel :index="3" :title="t('排新格式')" :hint="t('拖拽编排命名格式，分隔符是独立元素')">
     <template #aside>
-      <span class="chip chip-accent">{{ formatLabel || '空格式' }}</span>
+      <span class="chip chip-accent">{{ formatLabel || t('空格式') }}</span>
     </template>
 
     <div v-if="paletteFields.length === 0" class="empty">
-      <p>花名册还没有表头</p>
-      <p class="faint">请回到第 1 步重新解析花名册。</p>
+      <p>{{ t('花名册还没有表头') }}</p>
+      <p class="faint">{{ t('请回到第 1 步重新解析花名册。') }}</p>
     </div>
 
     <template v-else>
@@ -245,7 +248,7 @@ function addCustom(): void {
 
         <div class="palette">
           <div class="palette-group">
-            <p class="palette-label">字段（拖到上方任意位置，点击则加到末尾）</p>
+            <p class="palette-label">{{ t('字段（拖到上方任意位置，点击则加到末尾）') }}</p>
             <div class="palette-items">
               <button
                 v-for="item in fieldPalette"
@@ -253,7 +256,7 @@ function addCustom(): void {
                 type="button"
                 class="palette-btn field-btn"
                 :class="{ invalid: fieldIssueMessages[item.value] }"
-                :title="fieldIssueMessages[item.value] ?? `拖入或点击添加字段「${item.value}」`"
+                :title="fieldIssueMessages[item.value] ?? t('拖入或点击添加字段「{value}」', { value: item.value })"
                 @pointerdown="startPaletteDrag($event, item)"
                 @click="addFieldByClick(item.value)"
               >
@@ -263,18 +266,18 @@ function addCustom(): void {
           </div>
 
           <div class="palette-group">
-            <p class="palette-label">分隔符（拖到上方任意位置，点击则加到末尾）</p>
+            <p class="palette-label">{{ t('分隔符（拖到上方任意位置，点击则加到末尾）') }}</p>
             <div class="palette-items">
               <button
                 v-for="item in separatorPalette"
                 :key="item.id"
                 type="button"
                 class="palette-btn sep-btn"
-                :title="`拖入或点击添加分隔符「${item.value}」`"
+                :title="t('拖入或点击添加分隔符「{value}」', { value: item.value })"
                 @pointerdown="startPaletteDrag($event, item)"
                 @click="addSeparatorByClick(item.value)"
               >
-                <span class="sep-preview">{{ item.label }}</span>
+                <span class="sep-preview">{{ t(item.label) }}</span>
               </button>
             </div>
             <div class="custom-sep">
@@ -284,8 +287,8 @@ function addCustom(): void {
                 :class="{ invalid: customSeparatorInvalid }"
                 type="text"
                 maxlength="8"
-                placeholder="自定义"
-                aria-label="自定义分隔符"
+                :placeholder="t('自定义')"
+                :aria-label="t('自定义分隔符')"
                 :title="customSeparatorMessage"
                 @keydown.enter.prevent="addCustom"
               />
@@ -294,23 +297,23 @@ function addCustom(): void {
                 class="btn btn-sm"
                 :class="{ 'btn-danger': customSeparatorInvalid }"
                 :disabled="customSeparator.trim() === '' || customSeparatorInvalid"
-                :title="customSeparatorInvalid ? customSeparatorMessage : '添加自定义分隔符'"
+                :title="customSeparatorInvalid ? customSeparatorMessage : t('添加自定义分隔符')"
                 @click="addCustom"
               >
-                添加
+                {{ t('添加') }}
               </button>
             </div>
             <p v-if="customSeparatorInvalid" class="sep-error" role="alert">
-              ⚠ {{ customSeparatorMessage }}，请换一个字符
+              ⚠ {{ customSeparatorMessage }}，{{ t('请换一个字符') }}
             </p>
           </div>
         </div>
 
         <div v-if="columnIssueList.length > 0" class="column-warning" role="alert">
-          <p class="column-warning-title">⚠ 花名册里有文件名不支持的字符</p>
+          <p class="column-warning-title">⚠ {{ t('花名册里有文件名不支持的字符') }}</p>
           <ul>
             <li v-for="issue in columnIssueList" :key="issue.header">
-              <strong>{{ issue.header }}</strong>：{{ issue.message }}（生成的名字会自动去掉它们）
+              <strong>{{ issue.header }}</strong>：{{ issue.message }}（{{ t('生成的名字会自动去掉它们') }}）
             </li>
           </ul>
         </div>
@@ -318,39 +321,41 @@ function addCustom(): void {
 
       <section class="preview">
         <header class="preview-head">
-          <h3 class="section-title">实时预览</h3>
-          <span class="faint tiny">扩展名保持不变，这里只显示主名</span>
+          <h3 class="section-title">{{ t('实时预览') }}</h3>
+          <span class="faint tiny">{{ t('扩展名保持不变，这里只显示主名') }}</span>
         </header>
 
         <div v-if="previews.length === 0" class="empty small">
-          <p class="faint">花名册没有数据行，无法预览。</p>
+          <p class="faint">{{ t('花名册没有数据行，无法预览。') }}</p>
         </div>
 
         <ul v-else class="preview-list">
           <li v-for="row in previews" :key="row.index" class="preview-item">
             <span class="preview-index">{{ row.index + 1 }}</span>
             <span class="preview-name" :class="{ duplicate: row.duplicate }">
-              {{ row.newName || '（空文件名）' }}
+              {{ row.newName || t('（空文件名）') }}
             </span>
-            <span v-if="row.duplicate" class="chip chip-warning">重名</span>
+            <span v-if="row.duplicate" class="chip chip-warning">{{ t('重名') }}</span>
           </li>
         </ul>
 
         <p v-if="previews.length > 0 && state.roster && state.roster.rows.length > previews.length" class="faint tiny">
-          仅显示前 {{ previews.length }} 行，共 {{ state.roster.rows.length }} 行。
+          {{ t('仅显示前 {shown} 行，共 {total} 行。', { shown: previews.length, total: state.roster.rows.length }) }}
         </p>
       </section>
     </template>
 
     <template #footer>
       <div class="footer-left">
-        <span v-if="!hasField" class="chip chip-warning">格式中至少需要一个字段</span>
-        <span v-else-if="duplicateCount > 0" class="chip chip-warning">{{ duplicateCount }} 组重名，可在第 5 步手动区分</span>
-        <span v-else class="chip chip-success">格式已就绪</span>
+        <span v-if="!hasField" class="chip chip-warning">{{ t('格式中至少需要一个字段') }}</span>
+        <span v-else-if="duplicateCount > 0" class="chip chip-warning">
+          {{ t('{count} 组重名，可在第 5 步手动区分', { count: duplicateCount }) }}
+        </span>
+        <span v-else class="chip chip-success">{{ t('格式已就绪') }}</span>
       </div>
       <div class="footer-right">
         <button type="button" class="btn btn-ghost" :disabled="fields.length === 0" @click="resetToDefault">
-          重置为默认
+          {{ t('重置为默认') }}
         </button>
       </div>
     </template>

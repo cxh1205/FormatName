@@ -51,8 +51,8 @@ describe('推进校验', () => {
     )
   })
 
-  it('第 2 步要求至少一个关键字', () => {
-    expect(advanceBlockReason(baseState({ selectedKeywords: [] }), 2)).toBe('至少勾选一个关键字列')
+  it('第 2 步要求至少一个关键词', () => {
+    expect(advanceBlockReason(baseState({ selectedKeywords: [] }), 2)).toBe('至少勾选一个关键词列')
     expect(canAdvance(baseState(), 2)).toBe(true)
   })
 
@@ -170,7 +170,7 @@ describe('第 5.3 节递进重置规则', () => {
     expect(resetAfterRosterChange(state, state.roster!)).toBeNull()
   })
 
-  it('第 2 步改关键字：清空格式，保留文件清单与映射', () => {
+  it('第 2 步改关键词：清空格式，保留文件清单与映射', () => {
     const next = resetAfterKeywordChange(baseState(), ['学号'])
     expect(next.step).toBe(3)
     expect(next.selectedKeywords).toEqual(['学号'])
@@ -188,7 +188,7 @@ describe('第 5.3 节递进重置规则', () => {
     expect(next.mappings).toHaveLength(2)
   })
 
-  it('第 4 步更换文件来源：清空第 5–6 步，保留关键字与格式', () => {
+  it('第 4 步更换文件来源：清空第 5–6 步，保留关键词与格式', () => {
     const fileSource: FileSourceState = { mode: 'folder', folderPath: 'D:\\作业', entries: ['王五.docx'] }
     const next = resetAfterFileSourceChange(baseState(), fileSource)
     expect(next.step).toBe(5)

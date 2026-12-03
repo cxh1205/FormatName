@@ -4,6 +4,7 @@ import CommandPanel from './CommandPanel.vue'
 import { generateListCommands } from '../lib/shell'
 import { useShell } from '../composables/useShell'
 import { useFileSource } from '../composables/useFileSource'
+import { t } from '../i18n'
 
 const {
   desktop,
@@ -39,8 +40,8 @@ const { active: shell } = useShell()
 const listCommands = computed(() => generateListCommands(shell.value, { clipboard: true }))
 const listHint = computed(() =>
   shell.value === 'linux-bash'
-    ? '执行后文件名会打印并复制到剪贴板（需要安装 xclip 或 wl-copy）；回到本页在输入框按 Ctrl / Cmd + V 粘贴。'
-    : '执行后文件名会打印在终端，同时写入剪贴板；回到本页在输入框按 Ctrl / Cmd + V 直接粘贴。',
+    ? t('执行后文件名会打印并复制到剪贴板（需要安装 xclip 或 wl-copy）；回到本页在输入框按 Ctrl / Cmd + V 粘贴。')
+    : t('执行后文件名会打印在终端，同时写入剪贴板；回到本页在输入框按 Ctrl / Cmd + V 直接粘贴。'),
 )
 
 onMounted(() => {
@@ -65,16 +66,20 @@ async function onTxtChange(event: Event): Promise<void> {
     <!-- 桌面端：选择文件夹 -->
     <section v-if="desktop" class="pane desktop">
       <div class="pane-head">
-        <h3>选择作业文件夹</h3>
-        <span class="chip">桌面端</span>
+        <h3>{{ t('选择作业文件夹') }}</h3>
+        <span class="chip">{{ t('桌面端') }}</span>
       </div>
-      <p class="muted">应用会读取该文件夹下的文件（不递归、跳过子目录与隐藏文件）。</p>
+      <p class="muted">{{ t('应用会读取该文件夹下的文件（不递归、跳过子目录与隐藏文件）。') }}</p>
       <div class="row">
         <button type="button" class="btn btn-primary" :disabled="busy" @click="chooseFolder">
-          {{ busy ? '读取中…' : '选择作业文件夹' }}
+          {{ busy ? t('读取中…') : t('选择作业文件夹') }}
         </button>
-        <button type="button" class="btn" :disabled="busy || !folderPath" @click="reload">刷新列表</button>
-        <button type="button" class="btn btn-ghost" :disabled="!hasEntries" @click="clear">清空</button>
+        <button type="button" class="btn" :disabled="busy || !folderPath" @click="reload">
+          {{ t('刷新列表') }}
+        </button>
+        <button type="button" class="btn btn-ghost" :disabled="!hasEntries" @click="clear">
+          {{ t('清空') }}
+        </button>
       </div>
 
       <div class="path-row">
@@ -82,22 +87,22 @@ async function onTxtChange(event: Event): Promise<void> {
           v-model="pathInput"
           class="field"
           type="text"
-          placeholder="或直接输入文件夹路径，例如 D:\作业"
-          aria-label="文件夹路径"
+          :placeholder="t('或直接输入文件夹路径，例如 D:\\作业')"
+          :aria-label="t('文件夹路径')"
           @keydown.enter.prevent="applyPath"
         />
         <button
           type="button"
           class="btn"
           :disabled="busy || pathInput.trim() === ''"
-          title="校验路径并读取其中的文件"
+          :title="t('校验路径并读取其中的文件')"
           @click="applyPath"
         >
-          使用此路径
+          {{ t('使用此路径') }}
         </button>
       </div>
       <p class="faint tiny">
-        系统选择框只返回文件夹路径，无法读取框内已打开的文件；选完或输入后，下方会列出该文件夹里的文件。
+        {{ t('系统选择框只返回文件夹路径，无法读取框内已打开的文件；选完或输入后，下方会列出该文件夹里的文件。') }}
       </p>
       <p v-if="folderPath" class="folder" :title="folderPath">{{ folderPath }}</p>
     </section>
@@ -106,18 +111,17 @@ async function onTxtChange(event: Event): Promise<void> {
     <CommandPanel
       v-if="!desktop"
       :commands="listCommands"
-      title="获取文件名列表（自动复制）"
+      :title="t('获取文件名列表（自动复制）')"
       :hint="listHint"
     />
 
     <section v-if="!desktop" class="pane web">
       <div class="pane-head">
-        <h3>粘贴文件名列表</h3>
-        <span class="chip">网页端</span>
+        <h3>{{ t('粘贴文件名列表') }}</h3>
+        <span class="chip">{{ t('网页端') }}</span>
       </div>
       <p class="muted">
-        把作业文件夹里的文件名粘贴到这里，每行一个。浏览器不允许网页读取本地目录，这是硬限制，
-        所以网页端以「生成命令」而不是「直接重命名」的方式工作。
+        {{ t('把作业文件夹里的文件名粘贴到这里，每行一个。浏览器不允许网页读取本地目录，这是硬限制，所以网页端以「生成命令」而不是「直接重命名」的方式工作。') }}
       </p>
       <textarea
         v-model="pastedText"
@@ -127,10 +131,10 @@ async function onTxtChange(event: Event): Promise<void> {
         placeholder="张三的作业.docx&#10;李四 作业.pdf&#10;王五.docx"
       />
       <div class="row">
-        <button type="button" class="btn btn-primary" @click="parsePasted">解析列表</button>
+        <button type="button" class="btn btn-primary" @click="parsePasted">{{ t('解析列表') }}</button>
         <input ref="txtInput" type="file" accept=".txt,text/plain" class="hidden-input" @change="onTxtChange" />
-        <button type="button" class="btn" @click="txtInput?.click()">上传 .txt 文件</button>
-        <button type="button" class="btn btn-ghost" :disabled="!hasEntries" @click="clear">清空</button>
+        <button type="button" class="btn" @click="txtInput?.click()">{{ t('上传 .txt 文件') }}</button>
+        <button type="button" class="btn btn-ghost" :disabled="!hasEntries" @click="clear">{{ t('清空') }}</button>
       </div>
     </section>
 
@@ -138,9 +142,9 @@ async function onTxtChange(event: Event): Promise<void> {
 
     <section v-if="hasEntries" class="file-panel">
       <header class="file-head">
-        <h3>文件清单</h3>
+        <h3>{{ t('文件清单') }}</h3>
         <span class="faint tiny">
-          {{ entries.length }} 个文件<template v-if="sizeLabel"> · {{ sizeLabel }}</template>
+          {{ t('{count} 个文件', { count: entries.length }) }}<template v-if="sizeLabel"> · {{ sizeLabel }}</template>
         </span>
       </header>
       <ul class="file-list">

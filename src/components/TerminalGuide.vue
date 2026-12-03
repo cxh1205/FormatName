@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { OSKind } from '../lib/platform'
 import { terminalGuide } from '../lib/shell'
+import { t } from '../i18n'
 
 const props = defineProps<{ os: OSKind }>()
 const emit = defineEmits<{ close: [] }>()
@@ -10,21 +11,21 @@ const guide = computed(() => terminalGuide(props.os))
 </script>
 
 <template>
-  <div class="overlay" role="dialog" aria-modal="true" aria-label="如何打开终端" @click.self="emit('close')">
+  <div class="overlay" role="dialog" aria-modal="true" :aria-label="t('如何打开终端')" @click.self="emit('close')">
     <div class="guide card">
       <header class="guide-head">
-        <h3>{{ guide.title }}</h3>
-        <button type="button" class="btn btn-ghost btn-sm" aria-label="关闭" @click="emit('close')">✕</button>
+        <h3>{{ t('如何打开终端') }}</h3>
+        <button type="button" class="btn btn-ghost btn-sm" :aria-label="t('关闭')" @click="emit('close')">✕</button>
       </header>
 
       <ol class="steps">
-        <li v-for="(step, index) in guide.steps" :key="index">{{ step }}</li>
+        <li v-for="(step, index) in guide.steps" :key="index">{{ t(step) }}</li>
       </ol>
 
-      <p v-if="guide.note" class="note faint">{{ guide.note }}</p>
+      <p v-if="guide.note" class="note faint">{{ t(guide.note) }}</p>
 
       <footer class="guide-foot">
-        <button type="button" class="btn btn-primary" @click="emit('close')">知道了</button>
+        <button type="button" class="btn btn-primary" @click="emit('close')">{{ t('知道了') }}</button>
       </footer>
     </div>
   </div>

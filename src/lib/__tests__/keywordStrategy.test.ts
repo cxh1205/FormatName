@@ -115,7 +115,7 @@ describe('策略注册表', () => {
 
   it('拒绝缺少必要字段的策略', () => {
     expect(() => registerKeywordStrategy({ id: '', name: '', recommend: defaultKeywordStrategy.recommend })).toThrow()
-    expect(() => setActiveKeywordStrategy('missing')).toThrow('未注册的关键字策略')
+    expect(() => setActiveKeywordStrategy('missing')).toThrow('未注册的关键词策略')
   })
 
   it('重置后只剩内置策略', () => {
