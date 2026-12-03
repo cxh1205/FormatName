@@ -12,13 +12,6 @@ const emit = defineEmits<{ select: [step: StepIndex] }>()
 
 const maxReachable = computed<StepIndex>(() => props.reachable ?? props.current)
 
-function stateOf(index: StepIndex): 'done' | 'active' | 'todo' {
-  if (index === props.current) return 'active'
-  // 前序数据没改过时，后面的步骤也能直接点过去，因此和「已完成」同色
-  if (index <= maxReachable.value) return 'done'
-  return 'todo'
-}
-
 function select(index: StepIndex): void {
   if (index > maxReachable.value) return
   emit('select', index)
@@ -32,7 +25,7 @@ function select(index: StepIndex): void {
       :key="item.index"
       type="button"
       class="indicator-item"
-      :class="stateOf(item.index)"
+      :class="{ active: item.index === current, reachable: item.index <= maxReachable, todo: item.index > maxReachable }"
       :disabled="item.index > maxReachable"
       :aria-current="item.index === current ? 'step' : undefined"
       :title="`${item.index}. ${item.title}：${item.hint}`"
@@ -92,7 +85,7 @@ function select(index: StepIndex): void {
   display: none;
 }
 
-.indicator-item.done .indicator-line {
+.indicator-item.reachable .indicator-line {
   height: var(--indicator-line-done);
   background: color-mix(in srgb, var(--accent) 75%, transparent);
 }
@@ -119,13 +112,6 @@ function select(index: StepIndex): void {
     box-shadow 200ms ease, transform 200ms ease;
 }
 
-.indicator-item.done .indicator-dot {
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--border-strong));
-  background: var(--surface);
-  color: var(--text);
-  font-weight: 750;
-}
-
 .indicator-item.active .indicator-dot {
   border-color: transparent;
   background: var(--accent);
@@ -134,9 +120,13 @@ function select(index: StepIndex): void {
   transform: scale(1.06);
 }
 
-/* 数据还不支持到达的步骤：圆点更浅 */
+/* 未点亮的步骤：灰色、更浅、不可点击 */
 .indicator-item.todo .indicator-dot {
-  opacity: 0.5;
+  opacity: 0.45;
+}
+
+.indicator-item.todo .indicator-label {
+  color: var(--text-faint);
 }
 
 /* 非当前步骤的文字统一加粗、灰色；当前步骤用主题色强调 */

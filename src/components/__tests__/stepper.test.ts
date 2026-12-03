@@ -34,12 +34,29 @@ describe('StepIndicator', () => {
     const wrapper = mount(StepIndicator, { props: { current: 2, reachable: 5 } })
     const items = wrapper.findAll('.indicator-item')
 
-    expect(items[4].classes()).toContain('done')
+    expect(items[4].classes()).toContain('reachable')
+    expect(items[4].classes()).not.toContain('active')
     expect(items[4].attributes('disabled')).toBeUndefined()
     expect(items[5].attributes('disabled')).toBeDefined()
     expect(items[5].classes()).toContain('todo')
 
     await items[4].trigger('click')
     expect(wrapper.emitted('select')).toEqual([[5]])
+  })
+
+  it('回看第 3 步时，已到达的其它步骤保持普通样式，未到达的第 6 步灰色禁用', () => {
+    const wrapper = mount(StepIndicator, { props: { current: 3, reachable: 5 } })
+    const items = wrapper.findAll('.indicator-item')
+
+    expect(items.map((item) => item.classes())).toEqual([
+      expect.arrayContaining(['reachable']),
+      expect.arrayContaining(['reachable']),
+      expect.arrayContaining(['active']),
+      expect.arrayContaining(['reachable']),
+      expect.arrayContaining(['reachable']),
+      expect.arrayContaining(['todo']),
+    ])
+    expect(items[0].classes()).not.toContain('active')
+    expect(items[5].attributes('disabled')).toBeDefined()
   })
 })
