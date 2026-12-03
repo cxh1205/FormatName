@@ -59,6 +59,12 @@ describe('backend 适配层', () => {
     await expect(loadWorkflowState()).resolves.toBeNull()
   })
 
+  it('网页端没有窗口标题栏控件', async () => {
+    const { windowChrome, minimizeWindow } = await import('../backend')
+    expect(windowChrome()).toBe('none')
+    await expect(minimizeWindow()).resolves.toBeUndefined()
+  })
+
   it('空工作流从第 1 步开始', () => {
     const state = createEmptyWorkflow()
     expect(state.step).toBe(1)

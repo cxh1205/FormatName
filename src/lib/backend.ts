@@ -42,6 +42,39 @@ export function canExecuteRename(): boolean {
   return isTauri()
 }
 
+/** 窗口标题栏形态：自绘（Windows/Linux）、原生红绿灯（macOS）、网页无窗口。 */
+export type WindowChrome = 'custom' | 'native' | 'none'
+
+/**
+ * 桌面端顶部采用沉浸式标题栏：
+ * - Windows / Linux 关闭原生边框，由应用自绘最小化 / 最大化 / 关闭；
+ * - macOS 使用 titleBarStyle: Overlay，保留原生红绿灯与拖拽行为。
+ */
+export function windowChrome(): WindowChrome {
+  if (!isTauri()) return 'none'
+  return detectOS() === 'macos' ? 'native' : 'custom'
+}
+
+async function currentWindow() {
+  const { getCurrentWindow } = await import('@tauri-apps/api/window')
+  return getCurrentWindow()
+}
+
+export async function minimizeWindow(): Promise<void> {
+  if (!isTauri()) return
+  await (await currentWindow()).minimize()
+}
+
+export async function toggleMaximizeWindow(): Promise<void> {
+  if (!isTauri()) return
+  await (await currentWindow()).toggleMaximize()
+}
+
+export async function closeWindow(): Promise<void> {
+  if (!isTauri()) return
+  await (await currentWindow()).close()
+}
+
 /** 列目录。Web 端是浏览器的硬限制，文件名列表由用户粘贴。 */
 export async function listFiles(folder: string): Promise<FileEntry[]> {
   if (isTauri()) return invoke<FileEntry[]>('list_files', { folder })

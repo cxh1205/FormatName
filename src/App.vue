@@ -13,6 +13,7 @@ import Step5Mapping from './components/steps/Step5Mapping.vue'
 import Step6Execute from './components/steps/Step6Execute.vue'
 import { useWorkflow } from './composables/useWorkflow'
 import { useTheme } from './composables/useTheme'
+import { closeWindow, minimizeWindow, toggleMaximizeWindow, windowChrome } from './lib/backend'
 import type { StepIndex } from './lib/types'
 
 const {
@@ -54,58 +55,95 @@ const headerActions = ref<HTMLElement | null>(null)
 onClickOutside(headerActions, () => {
   showSettings.value = false
 })
+
+/** 桌面端沉浸式标题栏：Windows/Linux 自绘按钮，macOS 保留原生红绿灯。 */
+const chrome = windowChrome()
+const showCustomControls = chrome === 'custom'
+const isMacNative = chrome === 'native'
 </script>
 
 <template>
-  <div class="app-shell">
+  <div class="app-shell" :class="{ 'mac-native': isMacNative }">
     <div class="app">
-      <!-- 顶部品牌、设置与步骤导航在滚动时吸顶 -->
+      <!-- 顶部品牌、设置与步骤导航在滚动时吸顶；桌面端同时作为可拖拽的标题栏 -->
       <div class="app-top">
-      <header class="app-header">
-        <div class="brand">
-          <span class="brand-mark" aria-hidden="true">F</span>
-          <span class="brand-text">
-            <strong>FormatName</strong>
-            <span class="brand-version">3.0</span>
-          </span>
-        </div>
+        <header class="app-header" data-tauri-drag-region>
+          <div class="brand" data-tauri-drag-region>
+            <span class="brand-mark" aria-hidden="true">F</span>
+            <span class="brand-text">
+              <strong>FormatName</strong>
+              <span class="brand-version">3.0</span>
+            </span>
+          </div>
 
-        <div ref="headerActions" class="header-actions">
-          <button
-            type="button"
-            class="btn btn-ghost btn-sm icon-btn"
-            :aria-label="resolvedMode === 'dark' ? '切换到亮色模式' : '切换到暗色模式'"
-            :title="resolvedMode === 'dark' ? '切换到亮色模式' : '切换到暗色模式'"
-            @click="toggleMode()"
-          >
-            <span aria-hidden="true">{{ resolvedMode === 'dark' ? '☀' : '☾' }}</span>
-          </button>
-          <button
-            type="button"
-            class="btn btn-ghost btn-sm"
-            aria-haspopup="dialog"
-            :aria-expanded="showPlugins"
-            @click="showPlugins = true"
-          >
-            插件
-          </button>
-          <button
-            type="button"
-            class="btn btn-ghost btn-sm"
-            aria-haspopup="dialog"
-            :aria-expanded="showSettings"
-            @click="showSettings = !showSettings"
-          >
-            外观
-          </button>
-          <ThemeSettings v-if="showSettings" @close="showSettings = false" />
-        </div>
-      </header>
+          <div class="header-right">
+            <div ref="headerActions" class="header-actions">
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm icon-btn"
+                :aria-label="resolvedMode === 'dark' ? '切换到亮色模式' : '切换到暗色模式'"
+                :title="resolvedMode === 'dark' ? '切换到亮色模式' : '切换到暗色模式'"
+                @click="toggleMode()"
+              >
+                <span aria-hidden="true">{{ resolvedMode === 'dark' ? '☀' : '☾' }}</span>
+              </button>
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm"
+                aria-haspopup="dialog"
+                :aria-expanded="showPlugins"
+                @click="showPlugins = true"
+              >
+                插件
+              </button>
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm"
+                aria-haspopup="dialog"
+                :aria-expanded="showSettings"
+                @click="showSettings = !showSettings"
+              >
+                外观
+              </button>
+              <ThemeSettings v-if="showSettings" @close="showSettings = false" />
+            </div>
 
-      <div class="app-indicator">
-        <StepIndicator :current="step" :reachable="furthestReachable" @select="goTo" />
+            <div v-if="showCustomControls" class="window-controls">
+              <button
+                type="button"
+                class="window-btn"
+                aria-label="最小化"
+                title="最小化"
+                @click="minimizeWindow()"
+              >
+                <span aria-hidden="true">─</span>
+              </button>
+              <button
+                type="button"
+                class="window-btn"
+                aria-label="最大化 / 还原"
+                title="最大化 / 还原"
+                @click="toggleMaximizeWindow()"
+              >
+                <span aria-hidden="true">▢</span>
+              </button>
+              <button
+                type="button"
+                class="window-btn close"
+                aria-label="关闭"
+                title="关闭"
+                @click="closeWindow()"
+              >
+                <span aria-hidden="true">✕</span>
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <div class="app-indicator">
+          <StepIndicator :current="step" :reachable="furthestReachable" @select="goTo" />
+        </div>
       </div>
-    </div>
 
     <PluginMarket v-if="showPlugins" @close="showPlugins = false" />
 
@@ -234,6 +272,55 @@ onClickOutside(headerActions, () => {
   display: flex;
   align-items: center;
   gap: 4px;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ---------- 沉浸式标题栏（Windows / Linux 自绘） ---------- */
+
+.window-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: var(--space-1);
+  padding-left: var(--space-2);
+  border-left: 1px solid var(--border);
+}
+
+.window-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 26px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.window-btn:hover {
+  background: var(--surface-muted);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.window-btn.close:hover {
+  background: var(--danger);
+  border-color: transparent;
+  color: #fff;
+}
+
+/* macOS 用原生红绿灯叠加在内容上，给左侧留出避让空间 */
+.mac-native .app-header {
+  padding-left: 64px;
 }
 
 .icon-btn {
