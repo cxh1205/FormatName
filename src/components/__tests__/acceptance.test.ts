@@ -72,6 +72,10 @@ describe('Step6Execute', () => {
     await nextTick()
 
     expect(commands()).toBe('ren "张三的作业.docx" "张三.docx"')
+    // 回退命令默认收在折叠卡片里，内容是反向改名
+    expect(wrapper.find('[data-testid="rollback-commands"]').text()).toBe(
+      'ren "张三.docx" "张三的作业.docx"',
+    )
     // 选中的 CMD 被追加到系统默认按钮之后，菜单按钮仍在末尾
     expect(wrapper.findAll('.tab').map((tab) => tab.text().trim())).toEqual(['PowerShell', 'CMD'])
 

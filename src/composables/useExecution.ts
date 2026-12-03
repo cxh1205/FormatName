@@ -34,9 +34,23 @@ export function useExecution() {
 
   const commands = computed(() => generateRenameCommands({ pairs: pairs.value }, shell.value))
 
+  /** 反向计划：把新名字改回原名。 */
+  const rollbackPairs = computed(() =>
+    pairs.value.map((pair) => ({ from: pair.to, to: pair.from })),
+  )
+
+  /** Web 端可复制的回退命令。 */
+  const rollbackCommands = computed(() =>
+    generateRenameCommands({ pairs: rollbackPairs.value }, shell.value),
+  )
+
   const running = ref(false)
   const report = ref<RenameReport | null>(null)
   const executeError = ref<string | null>(null)
+
+  const rollbackRunning = ref(false)
+  const rollbackReport = ref<RenameReport | null>(null)
+  const rollbackError = ref<string | null>(null)
 
   async function execute(): Promise<void> {
     if (!executable) {
@@ -72,6 +86,41 @@ export function useExecution() {
     executeError.value = null
   }
 
+  /** 撤销本次重命名：把新名字按反向计划改回去。 */
+  async function executeRollback(): Promise<void> {
+    if (!executable) {
+      rollbackError.value = 'Web 端不执行重命名，请复制回退命令到终端运行'
+      return
+    }
+    if (folderPath.value === '') {
+      rollbackError.value = '还没有选择作业文件夹'
+      return
+    }
+    if (rollbackPairs.value.length === 0) {
+      rollbackError.value = '没有可回退的文件'
+      return
+    }
+    if (report.value === null) {
+      rollbackError.value = '请先执行一次重命名，再回退'
+      return
+    }
+
+    rollbackRunning.value = true
+    rollbackError.value = null
+    try {
+      rollbackReport.value = await renameFiles(folderPath.value, { pairs: rollbackPairs.value })
+    } catch (error) {
+      rollbackError.value = `回退失败：${error instanceof Error ? error.message : String(error)}`
+    } finally {
+      rollbackRunning.value = false
+    }
+  }
+
+  function clearRollbackReport(): void {
+    rollbackReport.value = null
+    rollbackError.value = null
+  }
+
   return {
     pairs,
     problems,
@@ -79,10 +128,17 @@ export function useExecution() {
     executable,
     folderPath,
     commands,
+    rollbackPairs,
+    rollbackCommands,
     running,
     report,
     executeError,
     execute,
     clearReport,
+    rollbackRunning,
+    rollbackReport,
+    rollbackError,
+    executeRollback,
+    clearRollbackReport,
   }
 }

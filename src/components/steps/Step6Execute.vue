@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import StepPanel from '../StepPanel.vue'
 import CommandPanel from '../CommandPanel.vue'
 import { useExecution } from '../../composables/useExecution'
 import { useFileSource } from '../../composables/useFileSource'
+import { copyText } from '../../lib/clipboard'
 
 const {
   pairs,
@@ -11,16 +13,42 @@ const {
   executable,
   folderPath,
   commands,
+  rollbackCommands,
   running,
   report,
   executeError,
   execute,
   clearReport,
+  rollbackRunning,
+  rollbackReport,
+  rollbackError,
+  executeRollback,
+  clearRollbackReport,
 } = useExecution()
 
 const { reload } = useFileSource()
 
+const rollbackCopied = ref(false)
+
 async function reloadAfterRename(): Promise<void> {
+  clearReport()
+  await reload()
+}
+
+async function copyRollback(): Promise<void> {
+  try {
+    await copyText(rollbackCommands.value)
+    rollbackCopied.value = true
+    window.setTimeout(() => {
+      rollbackCopied.value = false
+    }, 2000)
+  } catch {
+    // 复制失败时保持按钮原状，用户也可以手动选中命令
+  }
+}
+
+async function reloadAfterRollback(): Promise<void> {
+  clearRollbackReport()
   clearReport()
   await reload()
 }
@@ -93,6 +121,43 @@ async function reloadAfterRename(): Promise<void> {
         </ul>
         <p v-if="report.manifestPath" class="faint tiny mono">manifest：{{ report.manifestPath }}</p>
       </div>
+
+      <!-- 桌面端回退按钮收在折叠区，避免误触 -->
+      <details class="rollback-card">
+        <summary>回退（撤销本次重命名）</summary>
+        <div class="rollback-body">
+          <p class="faint tiny">
+            如果刚才的结果不对，可以按反向计划把文件改回原名；回退同样会写 manifest。
+          </p>
+          <div class="row">
+            <button
+              type="button"
+              class="btn btn-sm"
+              :disabled="rollbackRunning || !report || pairs.length === 0"
+              @click="executeRollback"
+            >
+              {{ rollbackRunning ? '回退中…' : '撤销本次重命名' }}
+            </button>
+            <button v-if="rollbackReport" type="button" class="btn btn-ghost btn-sm" @click="reloadAfterRollback">
+              重新读取文件夹
+            </button>
+          </div>
+          <p v-if="rollbackError" class="alert" role="alert">{{ rollbackError }}</p>
+          <div v-if="rollbackReport" class="report" :class="{ partial: rollbackReport.failures.length > 0 }">
+            <p class="report-title">
+              回退成功 {{ rollbackReport.renamed }} 个<template v-if="rollbackReport.failures.length > 0">
+                ，失败 {{ rollbackReport.failures.length }} 个</template
+              >
+            </p>
+            <ul v-if="rollbackReport.failures.length > 0" class="failure-list">
+              <li v-for="failure in rollbackReport.failures" :key="failure.from">
+                <span class="plan-from">{{ failure.from }}</span>
+                <span class="faint">：{{ failure.reason }}</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </details>
     </section>
 
     <!-- 网页端：生成命令 -->
@@ -108,6 +173,27 @@ async function reloadAfterRename(): Promise<void> {
       />
 
       <span class="faint tiny">共 {{ pairs.length }} 条命令；切换命令格式后会自动记住选择。</span>
+
+      <!-- 网页端回退命令：可展开，避免一上来就干扰视线 -->
+      <details class="rollback-card" data-testid="rollback-card">
+        <summary>回退命令（万一改错了）</summary>
+        <div class="rollback-body">
+          <p class="faint tiny">
+            在同一个作业文件夹执行下面的反向命令，可以把文件名改回原来的样子。
+          </p>
+          <pre class="rollback-commands" data-testid="rollback-commands">{{ rollbackCommands || '（还没有可生成的命令）' }}</pre>
+          <div class="row">
+            <button
+              type="button"
+              class="btn btn-sm"
+              :disabled="rollbackCommands === ''"
+              @click="copyRollback"
+            >
+              {{ rollbackCopied ? '已复制' : '复制回退命令' }}
+            </button>
+          </div>
+        </div>
+      </details>
     </section>
 
     <template #footer>
@@ -293,6 +379,49 @@ async function reloadAfterRename(): Promise<void> {
 .hint {
   font-size: 12.5px;
   line-height: 1.6;
+}
+
+/* 回退区域：默认折叠，展开后与命令面板保持同一套视觉 */
+.rollback-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+  overflow: hidden;
+}
+
+.rollback-card > summary {
+  padding: 9px 12px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  user-select: none;
+}
+
+.rollback-card[open] > summary {
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+
+.rollback-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.rollback-commands {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.7;
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre;
 }
 
 .tiny {
