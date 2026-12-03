@@ -75,15 +75,16 @@ function select(index: StepIndex): void {
   color: var(--text);
 }
 
-/* 圆点之间的连接线：可直达的步骤用粗主题色，跨不过去的用细灰线 */
+/* 圆点之间的连接线：高度由 tokens.css 的变量控制，居中偏移保证调粗后仍对齐 */
 .indicator-line {
   position: absolute;
-  top: 19.5px;
+  top: 20px;
   left: calc(-50% + 14px);
   right: calc(50% + 14px);
-  height: 1px;
+  height: var(--indicator-line-idle);
   border-radius: 999px;
   background: color-mix(in srgb, var(--border-strong) 85%, transparent);
+  transform: translateY(-50%);
   transition: background-color 220ms ease, height 220ms ease;
 }
 
@@ -91,10 +92,14 @@ function select(index: StepIndex): void {
   display: none;
 }
 
-.indicator-item.done .indicator-line,
-.indicator-item.active .indicator-line {
-  height: 3px;
+.indicator-item.done .indicator-line {
+  height: var(--indicator-line-done);
   background: color-mix(in srgb, var(--accent) 75%, transparent);
+}
+
+.indicator-item.active .indicator-line {
+  height: var(--indicator-line-active);
+  background: color-mix(in srgb, var(--accent) 85%, transparent);
 }
 
 .indicator-dot {

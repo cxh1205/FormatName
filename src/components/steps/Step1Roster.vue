@@ -99,7 +99,7 @@ function restart(): void {
           class="hidden-input"
           @change="onFileChange"
         />
-        <button type="button" class="btn" :disabled="busy" @click="fileInput?.click()">
+        <button type="button" class="btn btn-primary" :disabled="busy" @click="fileInput?.click()">
           {{ busy ? '解析中…' : '选择文件' }}
         </button>
         <p v-if="fileName" class="file-name faint" :title="fileName">{{ fileName }}</p>
@@ -116,7 +116,7 @@ function restart(): void {
           placeholder="姓名,学号,班级&#10;张三,01,三班"
           spellcheck="false"
         />
-        <button type="button" class="btn" @click="parseCsv">解析 CSV</button>
+        <button type="button" class="btn btn-primary" @click="parseCsv" :disabled="!csvText.trim()">解析 CSV</button>
       </section>
 
       <!-- 方式三：粘贴 Excel 内容 -->
@@ -230,6 +230,7 @@ function restart(): void {
 
 .card-flat .btn {
   margin-top: auto;
+  width: 100%;
 }
 
 .hidden-input {

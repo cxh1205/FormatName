@@ -57,7 +57,7 @@ onMounted(ensureDefaults)
           <button
             v-if="suggested.length > 0"
             type="button"
-            class="btn btn-ghost btn-sm"
+            class="btn btn-accent btn-sm"
             :disabled="selected.length === suggested.length && suggested.every(isSelected)"
             @click="useSuggested"
           >

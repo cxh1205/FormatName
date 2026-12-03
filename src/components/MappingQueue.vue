@@ -135,7 +135,7 @@ watch(pending, (list) => {
         重复映射 {{ stats.duplicateMappings }} 组
       </span>
       <span class="spacer" />
-      <button type="button" class="btn btn-ghost btn-sm" @click="autoAssign">再次自动匹配</button>
+      <button type="button" class="btn btn-accent btn-sm" @click="autoAssign">重新自动匹配</button>
       <button type="button" class="btn btn-ghost btn-sm" :disabled="stats.mapped === 0" @click="resetMappings">
         清空映射
       </button>
@@ -211,7 +211,7 @@ watch(pending, (list) => {
                 <button
                   v-if="entry.suggestion?.status === 'matched'"
                   type="button"
-                  class="btn btn-ghost btn-sm"
+                  class="btn btn-accent btn-sm"
                   @click="useSuggestion(entry.fileName)"
                 >
                   用建议
@@ -472,15 +472,22 @@ watch(pending, (list) => {
   line-height: 1.55;
 }
 
-/* 旧名：红色删除线；新名：绿色加粗。都允许换行，保证长文件名可辨认 */
+/* 旧名：红色删除线；新名：绿色加粗。长文件名必须完整换行显示 */
+.old-name,
+.new-name {
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 .old-name {
   color: var(--danger);
   text-decoration: line-through;
   text-decoration-color: color-mix(in srgb, var(--danger) 65%, transparent);
   font-size: 12.5px;
   line-height: 1.5;
-  white-space: normal;
-  overflow-wrap: anywhere;
 }
 
 .compare-arrow {
@@ -491,13 +498,10 @@ watch(pending, (list) => {
 }
 
 .new-name {
-  min-width: 0;
   color: var(--success);
   font-weight: 700;
   font-size: 13px;
   line-height: 1.5;
-  white-space: normal;
-  overflow-wrap: anywhere;
 }
 
 .new-name.unmatched-name {

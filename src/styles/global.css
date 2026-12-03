@@ -141,6 +141,20 @@ kbd {
   color: var(--text);
 }
 
+/* 主题色的次要按钮：加粗强调但不抢主按钮的视觉 */
+.btn-accent {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.btn-accent:hover:not(:disabled) {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--accent-contrast);
+}
+
 .btn-sm {
   padding: 6px 11px;
   font-size: 13px;

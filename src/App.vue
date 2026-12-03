@@ -324,9 +324,11 @@ const isMacNative = chrome === 'native'
 }
 
 .icon-btn {
-  width: 30px;
-  padding: 0;
-  font-size: 14px;
+  /* 与其它 .btn-sm 同高：padding 保持上下 6px，只把宽度收窄成方形 */
+  width: 34px;
+  padding: 6px 0;
+  font-size: 15px;
+  line-height: inherit;
 }
 
 .app-indicator {

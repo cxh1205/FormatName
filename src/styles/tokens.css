@@ -57,6 +57,11 @@
   --step-easing: cubic-bezier(0.2, 0.8, 0.2, 1);
   --step-offset: 16px;
 
+  /* 步骤指示器连接线高度：可整体调粗调细，靠 translateY(-50%) 保持与圆点居中 */
+  --indicator-line-idle: 1px;
+  --indicator-line-done: 3px;
+  --indicator-line-active: 10px;
+
   /* 拖拽避让动画时长，与 vue-draggable-plus 的 animation: 180 保持一致 */
   --drag-duration: 180ms;
 
