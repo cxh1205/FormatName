@@ -1,11 +1,13 @@
 //! 状态文件的读写与持久化路径解析。
 //!
 //! 规则（AGENTS.md 5.2）：
-//! 1. `FORMATNAME_DATA_DIR` 优先；
-//! 2. 便携模式（exe 同目录存在 `portable.flag` 或 `data/`）次之；
-//! 3. 其余落到系统标准路径（appDataDir）。
+//! 1. `FORMATNAME_DATA_DIR` 环境变量优先（测试/企业部署用）；
+//! 2. 桌面端（安装版与免安装版一致）默认写到**可执行文件同目录的 `data/`**，
+//!    这样用户删除程序目录即可一次清干净；
+//! 3. 程序目录不可写（例如 Program Files、只读介质）时回退到系统标准路径，
+//!    保证应用仍可启动。
 //!
-//! 安装版与免安装版**不统一**：安装版通常位于受保护目录，写同目录会失败或需要提权。
+//! AppImage 的可执行文件位于只读挂载点，因此优先使用 `.AppImage` 文件所在目录。
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -15,12 +17,10 @@ use tauri::{AppHandle, Manager};
 
 /// 状态文件名。
 const STATE_FILE: &str = "workflow.json";
-/// 便携标记文件名。
-const PORTABLE_FLAG: &str = "portable.flag";
-/// 便携模式的数据子目录。
+/// 数据子目录名，固定放在程序旁边。
 const DATA_SUBDIR: &str = "data";
 
-/// 环境变量覆盖，测试与便携部署时用。
+/// 环境变量覆盖，测试与特殊部署时用。
 fn env_data_dir() -> Option<PathBuf> {
     std::env::var_os("FORMATNAME_DATA_DIR")
         .filter(|value| !value.is_empty())
@@ -34,16 +34,23 @@ fn exe_dir() -> Option<PathBuf> {
         .and_then(|path| path.parent().map(Path::to_path_buf))
 }
 
-/// 便携模式的数据目录：exe 同目录的 `data/`。没有便携信号时返回 None。
-fn portable_data_dir() -> Option<PathBuf> {
-    let base = exe_dir()?;
-    let flag_exists = base.join(PORTABLE_FLAG).exists();
-    let data_dir = base.join(DATA_SUBDIR);
-    if flag_exists || data_dir.is_dir() {
-        Some(data_dir)
-    } else {
-        None
+/// AppImage 的挂载点不可写，改用 `.AppImage` 文件所在目录。
+fn appimage_dir() -> Option<PathBuf> {
+    std::env::var_os("APPIMAGE")
+        .map(PathBuf::from)
+        .and_then(|path| path.parent().map(Path::to_path_buf))
+}
+
+/// 程序同目录的 `data/`。
+fn program_data_dirs() -> Vec<PathBuf> {
+    let mut dirs = Vec::new();
+    if let Some(base) = appimage_dir() {
+        dirs.push(base.join(DATA_SUBDIR));
     }
+    if let Some(base) = exe_dir() {
+        dirs.push(base.join(DATA_SUBDIR));
+    }
+    dirs
 }
 
 /// 可写性探测：建目录并尝试写入再删除一个临时文件。
@@ -81,12 +88,12 @@ pub fn resolve_data_dir(app: &AppHandle) -> PathBuf {
         log::warn!("FORMATNAME_DATA_DIR 指向的目录不可写：{}", dir.display());
     }
 
-    if let Some(dir) = portable_data_dir() {
+    for dir in program_data_dirs() {
         if probe_writable(&dir) {
-            log::info!("便携模式：状态文件写入 {}", dir.display());
+            log::info!("数据目录：{}（随程序目录一同删除）", dir.display());
             return dir;
         }
-        log::warn!("便携模式目录不可写，回退系统标准路径：{}", dir.display());
+        log::warn!("程序目录不可写，尝试下一个位置：{}", dir.display());
     }
 
     let dir = system_data_dir(app);

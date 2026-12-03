@@ -92,8 +92,7 @@ FormatName 3.0 采用 **Vite + Vue 3 + Vitest 的单页面应用（SPA）** 作�
 
 **持久化位置**：
 
-- **桌面安装版**：遵循系统规范，存储在 `appDataDir`（macOS 为 `~/Library/Application Support/`，Windows 为 `AppData/Roaming/`，Linux 为 `~/.local/share/`）。
-- **桌面免安装版**：采用**便携模式**，状态文件放在程序所在目录下的 `data/` 子目录中，方便用户清理和随程序整体迁移。如果程序所在目录不可写（如只读 U 盘、光盘），自动回退到系统标准路径。
+- **桌面端（安装版与免安装版一致）**：状态文件放在**可执行文件同目录的 `data/`**，删除或卸载程序目录即可一次清干净。程序目录不可写时（例如装在 `Program Files`、`/Applications` 或只读介质上）自动回退到系统标准路径：macOS 为 `~/Library/Application Support/`，Windows 为 `AppData/Roaming/`，Linux 为 `~/.local/share/`。AppImage 会优先使用 `.AppImage` 文件所在目录。
 - **网页端**：使用 `localStorage`，保存步骤状态、关键字选择、格式编排，以及**花名册内容本身**（几百行数据的 JSON 体积很小），避免用户刷新或关闭页面后重复上传。
 
 ## 界面与交互
@@ -105,7 +104,7 @@ FormatName 3.0 采用 **Vite + Vue 3 + Vitest 的单页面应用（SPA）** 作�
 
 ## 下载与使用
 
-- **桌面安装版**：Windows `.exe`（NSIS），macOS `.dmg`，Linux `.deb`。
+- **桌面安装版**：Windows `.exe`（NSIS），macOS `.dmg`，Linux `.deb`。安装时会询问是否保留桌面 / 开始菜单快捷方式。
 - **桌面免安装版**：Windows 单文件 `.exe`，macOS `.app.zip`，Linux `.AppImage`。
 - **网页版**：直接访问 GitHub Pages 部署的 SPA。浏览器无法直接操作本地文件，所以网页端输出的是重命名命令，支持 **PowerShell / CMD / Git Bash / macOS Bash / Linux Bash**，由你复制到终端执行；第 4 步还提供列出文件名的对应命令。命令面板里的 ⓘ 会按你的系统说明如何在该文件夹打开终端。
 

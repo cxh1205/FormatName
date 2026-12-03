@@ -178,7 +178,7 @@ jobs:
         shell: bash
         run: pnpm tauri build --no-bundle
 
-      - name: 写入 Windows 便携标记
+      - name: 整理 Windows 免安装产物
         if: matrix.platform == 'windows-latest'
         shell: bash
         run: |
@@ -190,11 +190,10 @@ jobs:
             exit 1
           fi
           cp "$exe" portable/FormatName.exe
-          # 免安装版默认进入便携模式：状态文件写到 exe 同目录的 data/
-          : > portable/portable.flag
-          printf '免安装版：将 portable.flag 与 FormatName.exe 放在同一目录即可，状态文件会写入同目录的 data/。\n' > portable/使用说明.txt
+          # 桌面端默认把状态写入程序同目录的 data/，删除目录即清理干净
+          printf '免安装版：直接运行 FormatName.exe，状态文件会写入同目录的 data/。\n' > portable/使用说明.txt
 
-      - name: 打包 macOS 免安装产物并写入便携标记
+      - name: 打包 macOS 免安装产物
         if: matrix.platform == 'macos-latest'
         shell: bash
         run: |
@@ -204,8 +203,6 @@ jobs:
             echo "::error::没有找到 .app 产物"
             exit 1
           fi
-          # 便携标记必须与可执行文件同目录（.app/Contents/MacOS/），否则探测不到
-          : > "$app/Contents/MacOS/portable.flag"
           mkdir -p portable
           ditto -c -k --sequesterRsrc --keepParent "$app" portable/FormatName-macos-portable.zip
 
@@ -216,9 +213,9 @@ jobs:
           set -euo pipefail
           mkdir -p portable
           cp src-tauri/target/release/bundle/appimage/*.AppImage portable/ || true
-          # AppImage 是单文件，无法在旁边放 portable.flag；
-          # 需要便携存储时用 FORMATNAME_DATA_DIR 指定数据目录。
-          printf 'AppImage：如需要便携存储，请设置环境变量 FORMATNAME_DATA_DIR 指向可写目录。\n' > portable/使用说明.txt
+          # AppImage 优先把状态写到 .AppImage 同目录的 data/；
+          # 如需强制指定，仍可用 FORMATNAME_DATA_DIR 覆盖。
+          printf 'AppImage：状态文件默认写入 .AppImage 同目录的 data/。\n' > portable/使用说明.txt
 
       - name: 上传免安装产物
         uses: actions/upload-artifact@v4
