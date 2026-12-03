@@ -1,8 +1,8 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "FormatName",
-  "version": "0.1.0",
-  "identifier": "com.formatname.app",
+  "version": "3.0.0",
+  "identifier": "com.formatname.cxh",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:5173",

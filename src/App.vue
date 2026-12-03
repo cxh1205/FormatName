@@ -66,7 +66,7 @@ const showCustomControls = chrome === 'custom'
           <span class="brand-mark" aria-hidden="true">F</span>
           <span class="brand-text">
             <strong>FormatName</strong>
-            <span class="brand-version">3.0</span>
+            <span class="brand-version">3.0.0</span>
           </span>
         </div>
 
