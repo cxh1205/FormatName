@@ -56,6 +56,7 @@ onClickOutside(headerActions, () => {
 /** 桌面端沉浸式标题栏：窗口按钮固定在窗口右上角。 */
 const chrome = windowChrome()
 const showCustomControls = chrome === 'custom'
+const appIcon = `${import.meta.env.BASE_URL}app-icon.png`
 </script>
 
 <template>
@@ -64,7 +65,7 @@ const showCustomControls = chrome === 'custom'
     <div class="app-top">
       <header class="app-header" data-tauri-drag-region>
         <div class="brand" data-tauri-drag-region>
-          <span class="brand-mark" aria-hidden="true">F</span>
+          <span class="brand-mark" aria-hidden="true"><img :src="appIcon" alt="" /></span>
           <span class="brand-text">
             <strong>FormatName</strong>
             <span class="brand-version">3.1.0</span>
@@ -222,6 +223,14 @@ const showCustomControls = chrome === 'custom'
   font-weight: 750;
   font-size: 15px;
   box-shadow: 0 6px 16px -8px var(--accent);
+  overflow: hidden;
+}
+
+.brand-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .brand-text {
