@@ -3,7 +3,7 @@ import { nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
 import ShellTabs from '../ShellTabs.vue'
 
-/** jsdom 下 detectOS 兜底为 Windows，默认 shell 是 PowerShell。 */
+/** 测试环境的 UA 在 src/test/setup.ts 中固定为 Windows，默认 shell 是 PowerShell。 */
 describe('ShellTabs', () => {
   it('切回默认 shell 后仍保留最近一次选择，且只保留一个', async () => {
     const wrapper = mount(ShellTabs)

@@ -54,7 +54,7 @@ describe('Step6Execute', () => {
     prepareWorkflow()
 
     const wrapper = mount(Step6Execute)
-    // jsdom 的 UA 无法识别，detectOS 兜底为 Windows → 默认 PowerShell
+    // 测试环境的 UA 在 src/test/setup.ts 中固定为 Windows → 默认 PowerShell
     const commands = () => wrapper.find('[data-testid="commands"]').text()
     expect(commands()).toContain("Rename-Item -LiteralPath '张三的作业.docx'")
 
