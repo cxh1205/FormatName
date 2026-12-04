@@ -23,6 +23,7 @@ fmn map --set 文件.docx=3                # 手动映射：文件 = 花名册�
 fmn map --custom 文件.docx=新名字.docx   # 自定义名称
 fmn run [--dry-run] [--json]            # 生成命名方案（默认）
 fmn run --yes                           # 真正执行重命名
+fmn e2e --roster <文件> --folder <目录>   # 一键跑完六步（默认 dry-run，--yes 执行）
 fmn help [命令]
 fmn skill show                          # 输出本 skill
 fmn skill install [--dest <目录>]

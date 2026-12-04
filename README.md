@@ -133,6 +133,7 @@ fmn files --folder ./作业
 fmn map --auto
 fmn run --dry-run                   # 生成方案（默认安全）
 fmn run --yes                       # 真正执行
+fmn e2e --roster 名单.xlsx --folder ./作业   # 一键跑完六步（默认 dry-run）
 fmn config                          # 输出配置文件路径
 fmn skill show                      # 输出供 AI 使用的 skill
 fmn uninstall

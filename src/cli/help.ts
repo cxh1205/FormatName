@@ -15,6 +15,7 @@ const TOP = `fmn —— FormatName 命令行工具（六步批量重命名）
   files [--folder|--paste-file]       文件清单
   map [--auto|--set|--custom]         新旧名映射
   run [--dry-run|--yes]               生成方案 / 执行
+  e2e --roster <文件> --folder <目录>  一键跑完六步（默认 dry-run）
   help [命令]                  帮助
   skill show|install          输出 / 安装内置 skill
   uninstall                    自我卸载
@@ -55,6 +56,8 @@ show：输出完整配置 JSON（包含六步状态）。`,
   run: `fmn run [--dry-run|--yes] [--shell <shell>] [--json]
 默认 dry-run：输出 from → to 差异与命令文本。
 --yes：在 --folder 指定的目录里真正执行重命名，并写 rename-manifest.json。`,
+  e2e: `fmn e2e --roster <文件> --folder <目录> [--format <模板>] [--dry-run|--yes] [--json]
+从花名册与目录一键跑完六步：自动推荐关键词、排格式、自动匹配，最后生成方案（默认）或执行（--yes）。`,
   uninstall: `fmn uninstall [--dry-run|--yes]
 删除配置文件（--yes 时），并提示如何删除可执行文件 / 包。`,
 }

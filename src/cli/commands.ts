@@ -12,6 +12,7 @@ import { recommendKeywords } from '../lib/keywordStrategy'
 import { matchFiles } from '../lib/matching'
 import { buildRenamePlan } from '../lib/renamePlan'
 import { parseFileList } from '../lib/fileList'
+import { defaultFormatSegments } from '../lib/naming'
 import { defaultShellFor, generateRenameCommands, isShellKind, type ShellKind } from '../lib/shell'
 import {
   advanceBlockReason,
@@ -455,6 +456,52 @@ function cmdRun(ctx: FmnContext, args: ParsedArgs): void {
   })
 }
 
+/** fmn e2e：从花名册 + 目录一键跑完六步，默认 dry-run，--yes 执行。 */
+async function cmdE2e(ctx: FmnContext, args: ParsedArgs): Promise<void> {
+  const rosterFile = args.positionals[0] ?? strFlag(args, 'roster')
+  const folder = strFlag(args, 'folder') ?? ctx.opts.folder
+  const formatTemplate = strFlag(args, 'format') ?? strFlag(args, 'custom')
+
+  if (!rosterFile) fail(ctx.opts, 'e2e 需要 --roster <文件.xlsx|csv> 指定花名册')
+  if (!folder) fail(ctx.opts, 'e2e 需要 --folder <作业目录> 指定文件所在目录')
+
+  let state = ctx.config.state
+  try {
+    // 1 花名册
+    const roster = await importRosterFile(rosterFile, !boolFlag(args, 'no-header'))
+    state = resetAfterRosterChange(state, roster) ?? { ...state, roster, rosterFingerprint: rosterFingerprint(roster) }
+    // 2 关键词：用内置推荐
+    const recommendation = recommendKeywords(computeColumnStats(roster))
+    state = resetAfterKeywordChange(state, recommendation.headers)
+    // 3 格式：自定义模板或默认（关键词下划线连接）
+    const segments = formatTemplate
+      ? parseFormatTemplate(formatTemplate, roster.headers)
+      : defaultFormatSegments(recommendation.headers)
+    state = resetAfterFormatChange(state, segments)
+    // 4 文件
+    const listed = listDirectory(folder)
+    state = resetAfterFileSourceChange(state, {
+      mode: 'folder',
+      folderPath: listed.folder,
+      entries: listed.files.map((file) => file.name),
+    })
+    // 5 映射：采纳可信自动匹配
+    const suggestions = matchFiles(state.fileSource.entries, roster, state.selectedKeywords, state.formatSegments)
+    state = {
+      ...state,
+      mappings: suggestions
+        .filter((suggestion) => suggestion.status === 'matched' && suggestion.rowIndex >= 0)
+        .map((suggestion) => ({ fileName: suggestion.fileName, rowIndex: suggestion.rowIndex })),
+    }
+    setState(ctx, state)
+  } catch (error) {
+    fail(ctx.opts, error instanceof Error ? error.message : String(error))
+  }
+
+  // 6 执行：复用 cmdRun（默认 dry-run，--yes 才真正改文件）
+  cmdRun(ctx, args)
+}
+
 /** fmn config：路径 / 完整内容。 */
 function cmdConfig(ctx: FmnContext, args: ParsedArgs): void {
   const show = args.positionals[0] === 'show'
@@ -504,6 +551,7 @@ export const COMMANDS: Record<string, CommandHandler> = {
   map: cmdMap,
   run: cmdRun,
   plan: cmdRun,
+  e2e: cmdE2e,
   config: cmdConfig,
   skill: cmdSkill,
   uninstall: cmdUninstall,

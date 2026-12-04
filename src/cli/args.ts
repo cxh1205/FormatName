@@ -19,6 +19,8 @@ const VALUE_OPTIONS = new Set([
   'shell',
   'dest',
   'scope',
+  'roster',
+  'format',
 ])
 
 /** 可以重复出现的选项，值收集成数组。 */
