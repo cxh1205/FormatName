@@ -5,8 +5,8 @@
  * 两者都归一成 lib/platform.ts 的 OSKind，命令生成逻辑完全复用。
  */
 
-import { normalizeOS } from '../lib/platform'
-import type { OSKind } from '../lib/platform'
+import { normalizeOS } from '../../src/lib/platform'
+import type { OSKind } from '../../src/lib/platform'
 
 /** 当前操作系统（windows / macos / linux）。 */
 export function cliOS(): OSKind {

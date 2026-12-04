@@ -53,12 +53,13 @@ formatname/
 │   ├── Cargo.toml
 │   ├── tauri.conf.json
 │   └── capabilities/default.json
-├── src/cli/                          # fmn 命令行（复用 src/lib，不引入 Tauri / Vue）
-│   └── __tests__/
-├── scripts/build-cli-binary.mjs      # Vite 打包 + Node SEA → 单文件可执行
-├── vite.cli.config.ts                # 仅用于 CLI 单文件打包
-├── skills/fmn/SKILL.md               # 供 AI 阅读的 fmn skill
-├── tsconfig.cli.json                 # CLI 类型检查配置（不产出目录包）
+├── cli/                              # fmn 命令行（复用 src/lib，不引入 Tauri / Vue）
+│   ├── src/
+│   ├── build.mjs                     # Vite 打包 + Node SEA → 单文件可执行
+│   ├── vite.config.ts                # 仅用于 CLI 单文件打包
+│   └── tsconfig.json                 # CLI 类型检查配置
+├── docs/                             # ROADMAP、CHANGELOG
+├── skills/fmn/SKILL.md               # 供 AI 阅读的 fmn skill（唯一来源，CLI 构建时内联）
 ├── vitest.config.ts
 └── .github/workflows/release.yml
 ```

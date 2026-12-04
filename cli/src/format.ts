@@ -10,10 +10,10 @@ import {
   describeFormat,
   hasFieldSegment,
   newSegmentId,
-} from '../lib/naming'
-import { rankKeywordColumns } from '../lib/keywordStrategy'
-import { computeColumnStats } from '../lib/keywords'
-import type { FormatSegment, RosterData } from '../lib/types'
+} from '../../src/lib/naming'
+import { rankKeywordColumns } from '../../src/lib/keywordStrategy'
+import { computeColumnStats } from '../../src/lib/keywords'
+import type { FormatSegment, RosterData } from '../../src/lib/types'
 
 export interface FormatPreset {
   id: string

@@ -5,9 +5,9 @@
  * 解析逻辑（delimiter 猜测、表头去重、xlsx 首个工作表）全部复用 lib/roster 与 lib/xlsx。
  */
 
-import { parseDelimitedText, rosterFileKind, rosterSourceOf, tableToRoster } from '../lib/roster'
-import { parseXlsxArrayBuffer } from '../lib/xlsx'
-import type { RosterData } from '../lib/types'
+import { parseDelimitedText, rosterFileKind, rosterSourceOf, tableToRoster } from '../../src/lib/roster'
+import { parseXlsxArrayBuffer } from '../../src/lib/xlsx'
+import type { RosterData } from '../../src/lib/types'
 import { readFileAsArrayBuffer, readTextFile } from './io'
 
 /** 从本地文件导入花名册。hasHeader 决定首行是否当作表头。 */

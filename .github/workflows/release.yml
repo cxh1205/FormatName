@@ -159,16 +159,16 @@ jobs:
           set -euo pipefail
           asset="fmn-${{ github.ref_name }}-${{ matrix.suffix }}"
           if [ "${{ matrix.name }}" = "Windows" ]; then
-            mv dist-cli/fmn.exe "dist-cli/$asset"
+            mv cli/dist/fmn.exe "cli/dist/$asset"
           else
-            mv dist-cli/fmn "dist-cli/$asset"
+            mv cli/dist/fmn "cli/dist/$asset"
           fi
 
       - name: 上传 fmn 单文件
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
-          path: dist-cli/*
+          path: cli/dist/*
           if-no-files-found: error
 
   tauri:

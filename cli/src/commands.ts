@@ -7,13 +7,13 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
-import { computeColumnStats } from '../lib/keywords'
-import { recommendKeywords } from '../lib/keywordStrategy'
-import { matchFiles } from '../lib/matching'
-import { buildRenamePlan } from '../lib/renamePlan'
-import { parseFileList } from '../lib/fileList'
-import { defaultFormatSegments } from '../lib/naming'
-import { defaultShellFor, generateRenameCommands, isShellKind, type ShellKind } from '../lib/shell'
+import { computeColumnStats } from '../../src/lib/keywords'
+import { recommendKeywords } from '../../src/lib/keywordStrategy'
+import { matchFiles } from '../../src/lib/matching'
+import { buildRenamePlan } from '../../src/lib/renamePlan'
+import { parseFileList } from '../../src/lib/fileList'
+import { defaultFormatSegments } from '../../src/lib/naming'
+import { defaultShellFor, generateRenameCommands, isShellKind, type ShellKind } from '../../src/lib/shell'
 import {
   advanceBlockReason,
   resetAfterFileSourceChange,
@@ -21,8 +21,8 @@ import {
   resetAfterKeywordChange,
   resetAfterRosterChange,
   rosterFingerprint,
-} from '../lib/workflowRules'
-import { STEPS, type FileSourceState, type MappingPair, type WorkflowState } from '../lib/types'
+} from '../../src/lib/workflowRules'
+import { STEPS, type FileSourceState, type MappingPair, type WorkflowState } from '../../src/lib/types'
 import { boolFlag, firstFlag, listFlag, strFlag } from './args'
 import type { ParsedArgs } from './types'
 import type { FmnContext } from './context'

@@ -5,8 +5,8 @@
  * 配置容器、命令返回结构、运行时选项。
  */
 
-import type { ShellKind } from '../lib/shell'
-import type { WorkflowState } from '../lib/types'
+import type { ShellKind } from '../../src/lib/shell'
+import type { WorkflowState } from '../../src/lib/types'
 
 /** fmn 配置文件顶层结构。state 直接复用 GUI 的 WorkflowState，字段变更两边同步。 */
 export interface FmnConfig {

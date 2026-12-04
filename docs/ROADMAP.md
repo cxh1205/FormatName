@@ -23,7 +23,7 @@
 
 ## 三、v3.1：`fmn` CLI ✅ 已实现
 
-> 已按本节草案落地：`src/cli/` + `vite.cli.config.ts` + `scripts/build-cli-binary.mjs`，产物为 Node SEA 单文件可执行程序。
+> 已按本节草案落地：`cli/` + `cli/vite.config.ts` + `cli/build.mjs`，产物为 Node SEA 单文件可执行程序。
 > 与草案的差异见 3.5：未新建 Rust crate，而是直接复用 TS 纯函数。
 
 ### 3.1 目标
@@ -82,7 +82,7 @@ fmn skill install [--dest <dir>]
 ### 3.5 与现有代码的复用
 
 - 领域逻辑目前是 TypeScript（`matching`、`naming`、`renamePlan`、`keywordStrategy`、`naturalSort`、`workflowRules`、`roster`、`keywords`）。
-- `fmn` 直接 import 这批纯函数（`src/cli/**` → `src/lib/**`），只新增了命令行 / 文件系统 / 配置三块适配器；不再为 CLI 新建 Rust crate。
+- `fmn` 直接 import 这批纯函数（`cli/src/**` → `src/lib/**`），只新增了命令行 / 文件系统 / 配置三块适配器；不再为 CLI 新建 Rust crate。
 - 状态契约继续以 `src/lib/types.ts` 为唯一事实来源，CLI 的 `FmnConfig.state` 直接复用 `WorkflowState`，经 `sanitizeWorkflowState` 净化。
 
 ### 3.6 里程碑

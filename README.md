@@ -144,6 +144,14 @@ fmn uninstall
 - 配置文件默认在用户目录（`%APPDATA%\fmn\fmn.config.json` / `~/.config/fmn/fmn.config.json`），可用 `--config` 或 `FNM_CONFIG` 覆盖；结构复用 GUI 的 `WorkflowState`。
 - 更多用法见 `fmn help` 与 [skills/fmn/SKILL.md](skills/fmn/SKILL.md)。
 
+## 仓库结构
+
+- `src/`：GUI（Vue 3 前端），`src/lib/` 是与 CLI 共用的纯逻辑核心。
+- `cli/`：`fmn` 命令行工具，独立编译 / 打包（Node SEA 单文件）。
+- `src-tauri/`：Tauri 2 桌面外壳与 Rust 命令。
+- `skills/fmn/SKILL.md`：供 AI 使用的 skill，是 CLI 内置 skill 的唯一来源。
+- `docs/`：`ROADMAP.md`、`CHANGELOG.md`。
+
 ## 许可
 
 MIT。

@@ -6,8 +6,8 @@
     "scripts": {
         "dev": "vite",
         "build": "vue-tsc -b && vite build",
-        "build:cli": "node scripts/build-cli-binary.mjs",
-        "typecheck:cli": "tsc -p tsconfig.cli.json --noEmit",
+        "build:cli": "node cli/build.mjs",
+        "typecheck:cli": "tsc -p cli/tsconfig.json",
         "preview": "vite preview",
         "test": "vitest",
         "test:run": "vitest run"

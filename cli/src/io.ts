@@ -7,8 +7,8 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
-import { naturalSortBy } from '../lib/naturalSort'
-import type { RenamePair, RenameReport } from '../lib/types'
+import { naturalSortBy } from '../../src/lib/naturalSort'
+import type { RenamePair, RenameReport } from '../../src/lib/types'
 import type { CliResult, RunOptions } from './types'
 
 export interface ListDirResult {

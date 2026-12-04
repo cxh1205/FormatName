@@ -13,7 +13,7 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { sanitizeWorkflowState } from '../lib/persistence'
+import { sanitizeWorkflowState } from '../../src/lib/persistence'
 import { createEmptyState } from './state'
 import type { FmnConfig, RunOptions } from './types'
 

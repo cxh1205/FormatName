@@ -2,23 +2,25 @@
  * 把 fmn 构建成「目标系统上的单个可执行文件」。
  *
  * 做法（Node 官方 SEA，Single Executable Application）：
- * 1. Vite 把 src/cli/index.ts 连同 papaparse / xlsx 打包成一个 CommonJS 文件；
+ * 1. Vite 把 cli/src/index.ts 连同 papaparse / xlsx 打包成一个 CommonJS；
  * 2. `node --experimental-sea-config` 生成 SEA blob；
  * 3. 复制当前平台的 node 可执行文件，用 postject 把 blob 注入进去；
  * 4. Windows 得到 fmn.exe，macOS / Linux 得到 fmn（macOS 需要重签名）。
  *
- * 产物只有 dist-cli/fmn(.exe) 一个文件；CI 在三平台矩阵上各跑一次，
+ * 产物只有 cli/dist/fmn(.exe) 一个文件；CI 在三平台矩阵上各跑一次，
  * 就得到三份原生单文件，不依赖目标机器安装 Node。
  */
 
 import { execFileSync } from 'node:child_process'
 import { chmodSync, copyFileSync, mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { build as viteBuild } from 'vite'
 
-const root = process.cwd()
-const buildDir = path.join(root, 'build')
-const outDir = path.join(root, 'dist-cli')
+const cliDir = path.dirname(fileURLToPath(import.meta.url))
+const root = path.resolve(cliDir, '..')
+const buildDir = path.join(cliDir, '.build')
+const outDir = path.join(cliDir, 'dist')
 const isWindows = process.platform === 'win32'
 const isMac = process.platform === 'darwin'
 
@@ -32,8 +34,8 @@ function cleanDir(dir, label) {
   }
 }
 
-cleanDir(buildDir, 'build/')
-cleanDir(outDir, 'dist-cli/')
+cleanDir(buildDir, 'cli/.build/')
+cleanDir(outDir, 'cli/dist/')
 mkdirSync(buildDir, { recursive: true })
 mkdirSync(outDir, { recursive: true })
 
@@ -42,9 +44,9 @@ const blobPath = path.join(buildDir, 'fmn.blob')
 const seaConfigPath = path.join(buildDir, 'sea-config.json')
 const outputPath = path.join(outDir, isWindows ? 'fmn.exe' : 'fmn')
 
-// 1. 打包成单文件 CommonJS（inlineDynamicImports 保证 xlsx 不会拆成独立 chunk）
+// 1. 打包成单文件 CommonJS（codeSplitting: false 保证 xlsx 不会拆成独立 chunk）
 await viteBuild({
-  configFile: path.join(root, 'vite.cli.config.ts'),
+  configFile: path.join(cliDir, 'vite.config.ts'),
   logLevel: 'warn',
 })
 

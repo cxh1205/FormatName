@@ -1,8 +1,19 @@
+---
+name: fmn
+description: Use when batch-renaming assignment or homework files from a roster with the fmn CLI (FormatName). Covers importing rosters, keyword suggestions, filename format presets/templates, listing files, mapping files to students, dry-run/execute, config path, and skill installation.
+license: MIT
+---
+
 # fmn —— FormatName 命令行工具
 
 fmn 是 FormatName 的六步批量重命名 CLI，与 GUI 共用同一套匹配 / 命名 / 状态契约。
-安装：把 release 里对应平台的单个可执行文件（`fmn.exe` 或 `fmn`）放进 PATH 即可，不需要 Node。
-安全第一：默认只生成方案（dry-run），改文件必须显式 `--yes`。
+安装：把 Release 里对应平台的单个可执行文件（`fmn.exe` 或 `fmn`）放进 PATH 即可，不需要 Node。
+
+## 何时使用
+
+- 用户有一份花名册（xlsx / csv / tsv）和一堆命名混乱的作业文件，想按姓名 / 学号等字段批量改名。
+- 用户或 AI 需要以命令行方式查看进度、选择关键词、编排命名格式、生成方案或真正执行。
+- 用户需要只读检查（dry-run）后再确认执行。
 
 ## 命令速查
 
@@ -47,5 +58,5 @@ fmn uninstall [--dry-run] [--yes]
 ## 安全约束
 
 - `run` 默认 dry-run；只有 `--yes` 才改文件。
-- 重命名走两阶段（先临时名再目标名），并写 rename-manifest.json 便于回查。
+- 重命名走两阶段（先临时名再目标名），并写 `rename-manifest.json` 便于回查。
 - 不读取文件内容，不做网络请求；匹配只基于文件名。

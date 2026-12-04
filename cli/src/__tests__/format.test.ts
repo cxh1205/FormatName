@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseFormatTemplate, presetById, FORMAT_PRESETS } from '../format'
-import type { RosterData } from '../../lib/types'
+import type { RosterData } from '../../../src/lib/types'
 
 const roster: RosterData = {
   headers: ['姓名', '学号', '班级'],
