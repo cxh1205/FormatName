@@ -7,7 +7,7 @@
  *    - Windows: %APPDATA%\fmn\fmn.config.json
  *    - macOS / Linux: $XDG_CONFIG_HOME/fmn/fmn.config.json 或 ~/.config/fmn/fmn.config.json
  *
- * 随安装程序附带的版本：安装器把 FNM_CONFIG 指向安装目录，即可让配置跟着程序走。
+ * 也可以用 `--config` / `FNM_CONFIG` 指向安装目录或任意固定位置，让配置跟着程序走。
  */
 
 import fs from 'node:fs'

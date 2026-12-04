@@ -272,7 +272,7 @@ FormatName 的插件是**可独立分发的外部二进制 + 一份 manifest**�
 - `release.yml`：`tauri-action` 构建三平台安装包 + 免安装产物；Windows 额外 `--no-bundle` 单文件 exe；macOS 把 `.app` 压成 zip；Linux 保留 `.deb` 和 `.AppImage`。
 - **免安装版构建时不再需要写 `portable.flag`**：桌面端默认就把数据放在程序同目录的 `data/`。安装器通过 `installer-hooks.nsh` 询问是否保留桌面 / 开始菜单快捷方式。
 - **Web 部署单独 job**：`pnpm build` 后 `actions/deploy-pages` 推送到 GitHub Pages。Web 构建不需要 Rust，可以和 Tauri 构建并行。
-- **CLI 单独 job**：`pnpm build:cli` 用 Vite 打包 + Node SEA 生成**单文件可执行程序**（Windows `fmn.exe` / macOS、Linux `fmn`），CI 在三平台矩阵各构建一份并上传 artifact。目标机器不需要 Node；随安装程序附带的 NSIS 可选组件待实机联调。
+- **CLI 单独 job**：`pnpm build:cli` 用 Vite 打包 + Node SEA 生成**单文件可执行程序**（Windows `fmn.exe` / macOS、Linux `fmn`），CI 在三平台矩阵各构建一份并上传 artifact，再由 `release-assets` job 附加到 Release。目标机器不需要 Node；**不随桌面安装包分发**（CLI 约 82 MB，安装包只装 GUI）。
 - 插件二进制的分发不在主应用的 Release 中，3.0 也不实际分发插件二进制。
 
 ## 10. 提交粒度与提交信息规范

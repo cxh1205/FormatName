@@ -108,7 +108,7 @@ FormatName 3.0 采用 **Vite + Vue 3 + Vitest 的单页面应用（SPA）** 作�
 - **桌面安装版**：Windows `.exe`（NSIS），macOS `.dmg`，Linux `.deb`。安装时会询问是否保留桌面 / 开始菜单快捷方式。
 - **桌面免安装版**：Windows 单文件 `.exe`，macOS `.app.zip`，Linux `.AppImage`。
 - **网页版**：直接访问 GitHub Pages 部署的 SPA。浏览器无法直接操作本地文件，所以网页端输出的是重命名命令，支持 **PowerShell / CMD / Git Bash / macOS Bash / Linux Bash**，由你复制到终端执行；第 4 步还提供列出文件名的对应命令。命令面板里的 ⓘ 会按你的系统说明如何在该文件夹打开终端。
-- **命令行 `fmn`**：与 GUI 同源的六步 CLI，可单独安装或随安装程序附带，见下一节。
+- **命令行 `fmn`**：与 GUI 同源的六步 CLI，**不随桌面安装包分发**，需要时从 Release 单独下载，见下一节。
 
 不签名是首版的明确选择。macOS 和 Windows 可能会提示“未知开发者”，在系统设置中允许即可。FormatName 不收集任何数据，不发起任何后台网络请求。
 
@@ -118,8 +118,8 @@ FormatName 3.0 采用 **Vite + Vue 3 + Vitest 的单页面应用（SPA）** 作�
 
 ### 安装
 
-- **独立文件**：release 按平台提供单个可执行文件 `fmn.exe`（Windows）/ `fmn`（macOS、Linux），**不需要安装 Node**；放到 PATH 里的任意目录即可（例如 Windows 的 `%LOCALAPPDATA%\Programs\fmn`）。文件约 80 MB，因为内置了 Node 运行时。
-- **随安装程序附带**：安装器可选「安装命令行工具并加入 PATH」（该组件仍待安装器实机联调）；本质上就是把同一个单文件复制到安装目录并写入 PATH。
+- **独立文件**：Release 里按平台提供单个可执行文件 `fmn-<版本>-windows-x64.exe` / `fmn-<版本>-macos` / `fmn-<版本>-linux-x64`，**不需要安装 Node**；放到 PATH 里的任意目录即可（例如 Windows 的 `%LOCALAPPDATA%\Programs\fmn`）。文件约 82 MB，因为内置了 Node 运行时。
+- **不随安装包分发**：桌面安装包只装 GUI；需要 CLI 时从 Release 下载上面的单文件。这样安装包保持约 10 MB，不会被 82 MB 的 CLI 撑大。
 
 ### 常用命令
 

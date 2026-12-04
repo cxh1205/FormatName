@@ -29,7 +29,7 @@
 ### 3.1 目标
 
 - 一个可独立运行的命令行工具 `fmn`，覆盖**同样的六步全流程**。
-- 支持 Windows / macOS / Linux 三端，可单独下载；安装版安装包里自带，安装时可选择是否安装 CLI。
+- 支持 Windows / macOS / Linux 三端，Release 单独下载单文件可执行；**不随桌面安装包分发**。
 - 进度提示像「激活 Python 环境」那样简短明确，例如：
 
   ```
@@ -66,11 +66,11 @@ fmn skill install [--dest <dir>]
 
 ### 3.3 三端与安装
 
-| 平台 | 独立下载 | 安装包集成 |
+| 平台 | 独立下载 | 说明 |
 |---|---|---|
-| Windows | `fmn-windows-x64.exe`（单个 `fmn.exe`） | NSIS 安装器增加「安装命令行工具并加入 PATH」可选组件 |
-| macOS | `fmn-macos`（单个可执行文件） | `.app` 内附带二进制，安装时可选创建 `/usr/local/bin/fmn` 链接 |
-| Linux | `fmn-linux-x64`（单个可执行文件） | `.deb` 安装到 `/usr/bin/fmn`；AppImage 旁附 `fmn` |
+| Windows | `fmn-<版本>-windows-x64.exe` | Release 单独下载；不随 NSIS 安装包分发 |
+| macOS | `fmn-<版本>-macos` | Release 单独下载；不随 `.dmg` 分发 |
+| Linux | `fmn-<版本>-linux-x64` | Release 单独下载；不随 `.deb` / AppImage 分发 |
 
 ### 3.4 skill 与 AI 协作
 
@@ -91,7 +91,7 @@ fmn skill install [--dest <dir>]
 - **M2**：六步向导与括号进度，`--dry-run` 输出命名方案。
 - **M3**：skill 打包、`fmn skill show/install`，完成一次 AI 驱动的全流程演示。
 - **M4**：接入插件内容匹配（依赖 v3.1 的插件运行时），支持「按内容找学生」。
-- **M5**：三端独立包与安装器可选组件，CI 产出与文档。
+- **M5**：三端单文件可执行与 Release 附件，CI 产出与文档。
 
 ### 3.7 风险
 

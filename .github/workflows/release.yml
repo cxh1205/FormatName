@@ -125,12 +125,15 @@ jobs:
           - name: Windows
             platform: windows-latest
             artifact: fmn-windows-x64
+            suffix: windows-x64.exe
           - name: macOS
             platform: macos-latest
             artifact: fmn-macos
+            suffix: macos
           - name: Linux
             platform: ubuntu-22.04
             artifact: fmn-linux-x64
+            suffix: linux-x64
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
@@ -149,6 +152,17 @@ jobs:
 
       - name: 构建单文件 fmn
         run: pnpm build:cli
+
+      - name: 重命名为 Release 资源名
+        shell: bash
+        run: |
+          set -euo pipefail
+          asset="fmn-${{ github.ref_name }}-${{ matrix.suffix }}"
+          if [ "${{ matrix.name }}" = "Windows" ]; then
+            mv dist-cli/fmn.exe "dist-cli/$asset"
+          else
+            mv dist-cli/fmn "dist-cli/$asset"
+          fi
 
       - name: 上传 fmn 单文件
         uses: actions/upload-artifact@v4
@@ -269,3 +283,25 @@ jobs:
           name: formatname-${{ matrix.name }}-portable
           path: portable
           if-no-files-found: warn
+
+  release-assets:
+    name: 把 fmn 单文件附加到 Release
+    needs: [tauri, cli]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - name: 下载三平台 fmn
+        uses: actions/download-artifact@v4
+        with:
+          pattern: fmn-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: 附加到 Release（保持草稿）
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          files: release-assets/*
+          draft: true
+          prerelease: false
+

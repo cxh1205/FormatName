@@ -22,8 +22,18 @@ const outDir = path.join(root, 'dist-cli')
 const isWindows = process.platform === 'win32'
 const isMac = process.platform === 'darwin'
 
-rmSync(buildDir, { recursive: true, force: true })
-rmSync(outDir, { recursive: true, force: true })
+function cleanDir(dir, label) {
+  try {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+  } catch (error) {
+    // Windows 下目录可能被资源管理器 / 杀毒软件短暂占用：内容通常已清空，
+    // 这里不阻断构建，直接覆盖写入即可。
+    console.warn(`未能完整清空 ${label}（${error instanceof Error ? error.message : String(error)}），继续写入`)
+  }
+}
+
+cleanDir(buildDir, 'build/')
+cleanDir(outDir, 'dist-cli/')
 mkdirSync(buildDir, { recursive: true })
 mkdirSync(outDir, { recursive: true })
 
