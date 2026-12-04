@@ -25,6 +25,7 @@ export function computeColumnStats(roster: RosterData): RosterColumnStats[] {
     for (const count of counts.values()) {
       if (count > 1) duplicateGroups += 1
     }
+    const allNumeric = values.length > 0 && values.every((value) => /^\d+$/.test(value))
     return {
       index,
       header,
@@ -32,6 +33,9 @@ export function computeColumnStats(roster: RosterData): RosterColumnStats[] {
       unique: counts.size,
       duplicateGroups,
       nonEmptyRate: total === 0 ? 0 : values.length / total,
+      allNumeric,
+      maxDigits: allNumeric ? Math.max(...values.map((value) => value.length)) : 0,
+      maxLength: values.reduce((longest, value) => Math.max(longest, value.length), 0),
     }
   })
 }

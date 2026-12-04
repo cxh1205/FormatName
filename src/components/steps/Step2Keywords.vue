@@ -11,6 +11,7 @@ const {
   stats,
   selected,
   suggested,
+  skipped,
   strategyName,
   strategyReason,
   duplicates,
@@ -41,7 +42,10 @@ onMounted(ensureDefaults)
       <section class="left">
         <div class="strategy">
           <span class="chip chip-accent">{{ t('推荐策略：{name}', { name: t(strategyName) }) }}</span>
-          <p class="faint tiny">{{ t(strategyReason) }}</p>
+          <p class="faint tiny">{{ t(strategyReason, { count: suggested.length }) }}</p>
+          <p v-if="skipped.length > 0" class="faint tiny">
+            {{ t('已跳过不适合参与匹配的列：{headers}', { headers: skipped.join('、') }) }}
+          </p>
           <p v-if="suggested.length > 0" class="faint tiny">
             {{ t('推荐勾选：{headers}（可安装插件替换推荐策略）', { headers: suggested.join(' → ') }) }}
           </p>

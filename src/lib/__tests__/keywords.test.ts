@@ -31,7 +31,15 @@ describe('computeColumnStats', () => {
     const stats = computeColumnStats(roster)
     expect(stats.map((item) => item.header)).toEqual(['姓名', '学号', '班级'])
     expect(stats[0]).toMatchObject({ nonEmpty: 3, unique: 2, duplicateGroups: 1, nonEmptyRate: 0.75 })
-    expect(stats[1]).toMatchObject({ nonEmpty: 3, unique: 3, duplicateGroups: 0, nonEmptyRate: 0.75 })
+    expect(stats[1]).toMatchObject({
+      nonEmpty: 3,
+      unique: 3,
+      duplicateGroups: 0,
+      nonEmptyRate: 0.75,
+      allNumeric: true,
+      maxDigits: 2,
+      maxLength: 2,
+    })
     expect(stats[2]).toMatchObject({ nonEmpty: 4, unique: 1, duplicateGroups: 1, nonEmptyRate: 1 })
   })
 

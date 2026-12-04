@@ -34,6 +34,9 @@ export function useKeywords() {
   /** 推荐勾选的列，顺序即优先级。 */
   const suggested = computed<string[]>(() => recommendation.value.headers)
 
+  /** 策略主动跳过的列（短序号、日期、长文本等）。 */
+  const skipped = computed<string[]>(() => recommendation.value.skipped ?? [])
+
   /** 当前生效的推荐策略名，展示在第 2 步。 */
   const strategyName = computed(() => getActiveKeywordStrategy().name)
 
@@ -86,6 +89,7 @@ export function useKeywords() {
     stats,
     selected,
     suggested,
+    skipped,
     strategyName,
     strategyReason,
     duplicates,

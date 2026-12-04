@@ -101,6 +101,12 @@ export interface RosterColumnStats {
   duplicateGroups: number
   /** 非空率，0–1。 */
   nonEmptyRate: number
+  /** 非空值是否全部为纯数字。 */
+  allNumeric: boolean
+  /** 纯数字列的最大位数；非纯数字列为 0。 */
+  maxDigits: number
+  /** 非空值中最长的字符数。 */
+  maxLength: number
 }
 
 /** 第 5 步中单个文件的匹配状态。 */

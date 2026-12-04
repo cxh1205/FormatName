@@ -293,6 +293,18 @@ const en: Record<string, string> = {
   '第 6 步不显示“下一步”': 'Step 6 has no "Next" button',
   '执行后仍可回到第 4 步刷新文件清单。': 'You can still go back to step 4 to refresh the file list.',
   '复制命令后可在任意平台的终端执行。': 'Run the copied commands in a terminal on any platform.',
+
+  // Keyword recommendation (3.0.1)
+  '内置策略（号码优先）': 'Built-in (numbers first)',
+  '号码类优先，姓名类次之，其余无重复列一并勾选；短数字序号、日期与长文本不推荐':
+    'Numbers first, names second, then all other unique columns; short serial numbers, dates and long text are skipped',
+  '已推荐 {count} 列：号码类优先，姓名类次之，其余唯一列一并勾选':
+    '{count} column(s) suggested: numbers first, names second, then all other unique columns',
+  '没有无重复列，先选唯一值最多的一列':
+    'No unique column found; picking the column with the most unique values',
+  '没有适合作为关键词的列（短序号或长文本不建议参与匹配）':
+    'No suitable keyword column (short serial numbers and long text should not be matched)',
+  '已跳过不适合参与匹配的列：{headers}': 'Skipped unsuitable columns: {headers}',
 }
 
 export default en
