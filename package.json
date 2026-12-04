@@ -3,14 +3,11 @@
     "private": true,
     "version": "3.1.0",
     "type": "module",
-    "bin": {
-        "fmn": "./bin/fmn.js"
-    },
     "scripts": {
         "dev": "vite",
         "build": "vue-tsc -b && vite build",
-        "build:cli": "tsc -p tsconfig.cli.json && node scripts/finalize-cli.mjs",
-        "package:cli": "node scripts/package-cli.mjs",
+        "build:cli": "node scripts/build-cli-binary.mjs",
+        "typecheck:cli": "tsc -p tsconfig.cli.json --noEmit",
         "preview": "vite preview",
         "test": "vitest",
         "test:run": "vitest run"
@@ -33,6 +30,7 @@
         "@vue/test-utils": "^2.6.0",
         "@vue/tsconfig": "^0.9.1",
         "jsdom": "^31.0.1",
+        "postject": "1.0.0-alpha.6",
         "typescript": "~6.0.3",
         "vite": "^8.4.0",
         "vitest": "^5.1.2",

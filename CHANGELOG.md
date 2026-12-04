@@ -13,7 +13,7 @@
 - `run --dry-run` 生成方案与命令文本（默认），`run --yes` 真正执行并写 `rename-manifest.json`；改名走两阶段避免互换撞名。
 - `config` 输出配置文件路径；配置默认在用户目录，`--config` / `FNM_CONFIG` 可指向安装目录，结构复用 GUI 的 `WorkflowState`。
 - `help`、`skill show/install`、`uninstall`（自我卸载）。
-- 打包：`pnpm build:cli` 编译到 `cli-dist/`，`pnpm package:cli` 产出 `dist-cli/`（含 npm 安装包与 `fmn` / `fmn.cmd` 快捷脚本）。
+- 打包：`pnpm build:cli` 用 Vite 打包 **Node SEA 单文件可执行程序**（Windows `fmn.exe` / macOS、Linux `fmn`，约 80 MB），目标机器不需要 Node；CI 在三平台矩阵各产出一份。
 
 ### 调整
 

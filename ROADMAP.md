@@ -23,7 +23,7 @@
 
 ## 三、v3.1：`fmn` CLI ✅ 已实现
 
-> 已按本节草案落地：`src/cli/` + `tsconfig.cli.json` + `bin/fmn.js`，编译产物 `cli-dist/`。
+> 已按本节草案落地：`src/cli/` + `vite.cli.config.ts` + `scripts/build-cli-binary.mjs`，产物为 Node SEA 单文件可执行程序。
 > 与草案的差异见 3.5：未新建 Rust crate，而是直接复用 TS 纯函数。
 
 ### 3.1 目标
@@ -62,15 +62,15 @@ fmn skill install [--dest <dir>]
 
 - 所有命令支持 `--json`，供脚本与 AI 消费结构化结果。
 - `run` 默认 dry-run，必须显式 `--yes` 才真正改文件；删除/覆盖类操作永不默认执行。
-- 状态文件沿用 `WorkflowState`（与 GUI 相同结构），默认读取程序同目录 `data/`（不可写时回退系统路径），也可 `--state <path>` 指定，便于与桌面版互通。
+- 状态文件沿用 `WorkflowState`（与 GUI 相同结构），默认读取用户目录（也可 `--config <path>` 或 `FNM_CONFIG` 指定），便于与桌面版互通。
 
 ### 3.3 三端与安装
 
 | 平台 | 独立下载 | 安装包集成 |
 |---|---|---|
-| Windows | `fmn-windows-x64.zip`（单个 `fmn.exe`） | NSIS 安装器增加「安装命令行工具并加入 PATH」可选组件 |
-| macOS | `fmn-macos-{arm64,x64}.tar.gz` | `.app` 内附带二进制，安装时可选创建 `/usr/local/bin/fmn` 链接 |
-| Linux | `fmn-linux-x64.tar.gz` | `.deb` 安装到 `/usr/bin/fmn`；AppImage 旁附 `fmn` |
+| Windows | `fmn-windows-x64.exe`（单个 `fmn.exe`） | NSIS 安装器增加「安装命令行工具并加入 PATH」可选组件 |
+| macOS | `fmn-macos`（单个可执行文件） | `.app` 内附带二进制，安装时可选创建 `/usr/local/bin/fmn` 链接 |
+| Linux | `fmn-linux-x64`（单个可执行文件） | `.deb` 安装到 `/usr/bin/fmn`；AppImage 旁附 `fmn` |
 
 ### 3.4 skill 与 AI 协作
 

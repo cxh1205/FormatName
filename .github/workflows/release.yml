@@ -75,8 +75,8 @@ jobs:
       - name: 类型检查与 Web 构建
         run: pnpm build
 
-      - name: 构建 CLI
-        run: pnpm build:cli
+      - name: 类型检查 CLI
+        run: pnpm typecheck:cli
 
   web:
     name: Web 构建与 Pages 部署
@@ -115,10 +115,23 @@ jobs:
         uses: actions/deploy-pages@v4
 
   cli:
-    name: CLI 打包（fmn）
+    name: CLI 单文件（${{ matrix.name }}）
     needs: verify
     if: startsWith(github.ref, 'refs/tags/')
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            platform: windows-latest
+            artifact: fmn-windows-x64
+          - name: macOS
+            platform: macos-latest
+            artifact: fmn-macos
+          - name: Linux
+            platform: ubuntu-22.04
+            artifact: fmn-linux-x64
+    runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
 
@@ -134,16 +147,14 @@ jobs:
       - name: 安装依赖
         run: pnpm install --frozen-lockfile
 
-      - name: 构建并打包 CLI
-        run: |
-          pnpm build:cli
-          pnpm package:cli
+      - name: 构建单文件 fmn
+        run: pnpm build:cli
 
-      - name: 上传 fmn 独立包
+      - name: 上传 fmn 单文件
         uses: actions/upload-artifact@v4
         with:
-          name: fmn-cli
-          path: dist-cli
+          name: ${{ matrix.artifact }}
+          path: dist-cli/*
           if-no-files-found: error
 
   tauri:

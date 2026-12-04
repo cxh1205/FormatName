@@ -55,9 +55,10 @@ formatname/
 │   └── capabilities/default.json
 ├── src/cli/                          # fmn 命令行（复用 src/lib，不引入 Tauri / Vue）
 │   └── __tests__/
-├── bin/fmn.js                        # fmn 启动器（ESM 入口 → cli-dist）
+├── scripts/build-cli-binary.mjs      # Vite 打包 + Node SEA → 单文件可执行
+├── vite.cli.config.ts                # 仅用于 CLI 单文件打包
 ├── skills/fmn/SKILL.md               # 供 AI 阅读的 fmn skill
-├── tsconfig.cli.json                 # CLI 独立编译配置（CommonJS → cli-dist）
+├── tsconfig.cli.json                 # CLI 类型检查配置（不产出目录包）
 ├── vitest.config.ts
 └── .github/workflows/release.yml
 ```
@@ -271,7 +272,7 @@ FormatName 的插件是**可独立分发的外部二进制 + 一份 manifest**�
 - `release.yml`：`tauri-action` 构建三平台安装包 + 免安装产物；Windows 额外 `--no-bundle` 单文件 exe；macOS 把 `.app` 压成 zip；Linux 保留 `.deb` 和 `.AppImage`。
 - **免安装版构建时不再需要写 `portable.flag`**：桌面端默认就把数据放在程序同目录的 `data/`。安装器通过 `installer-hooks.nsh` 询问是否保留桌面 / 开始菜单快捷方式。
 - **Web 部署单独 job**：`pnpm build` 后 `actions/deploy-pages` 推送到 GitHub Pages。Web 构建不需要 Rust，可以和 Tauri 构建并行。
-- **CLI 单独 job**：`pnpm build:cli` 编译 `src/cli` 到 `cli-dist/`，`pnpm package:cli` 产出 `dist-cli/`（npm 安装包 + `fmn` / `fmn.cmd`）。CLI 复用 `src/lib` 纯函数，不引入 Tauri / Vue；随安装程序附带的 NSIS 可选组件待实机联调。
+- **CLI 单独 job**：`pnpm build:cli` 用 Vite 打包 + Node SEA 生成**单文件可执行程序**（Windows `fmn.exe` / macOS、Linux `fmn`），CI 在三平台矩阵各构建一份并上传 artifact。目标机器不需要 Node；随安装程序附带的 NSIS 可选组件待实机联调。
 - 插件二进制的分发不在主应用的 Release 中，3.0 也不实际分发插件二进制。
 
 ## 10. 提交粒度与提交信息规范

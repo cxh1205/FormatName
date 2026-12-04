@@ -11,7 +11,8 @@ import path from 'node:path'
 export const SKILL_MD = `# fmn —— FormatName 命令行工具
 
 fmn 是 FormatName 的六步批量重命名 CLI，与 GUI 共用同一套匹配 / 命名 / 状态契约。
-安全第一：默认只生成方案（dry-run），改文件必须显式 \`--yes\`。
+安装：把 release 里对应平台的单个可执行文件（fmn.exe 或 fmn）放进 PATH 即可，不需要 Node。
+安全第一：默认只生成方案（dry-run），改文件必须显式 --yes。
 
 ## 命令速查
 

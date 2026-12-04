@@ -12,6 +12,7 @@ dist
 dist-ssr
 dist-cli
 cli-dist
+build
 *.local
 
 # Editor directories and files

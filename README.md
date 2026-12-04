@@ -118,8 +118,8 @@ FormatName 3.0 采用 **Vite + Vue 3 + Vitest 的单页面应用（SPA）** 作�
 
 ### 安装
 
-- **独立包**：`npm i -g ./fmn-<版本>.tgz`（release 附带），或直接运行解压目录里的 `./fmn` / `fmn.cmd`。
-- **随安装程序附带**：安装器可选「安装命令行工具并加入 PATH」（该组件仍待安装器实机联调）；此时把 `fmn` 放在安装目录，`FNM_CONFIG` 默认指向安装目录。
+- **独立文件**：release 按平台提供单个可执行文件 `fmn.exe`（Windows）/ `fmn`（macOS、Linux），**不需要安装 Node**；放到 PATH 里的任意目录即可（例如 Windows 的 `%LOCALAPPDATA%\Programs\fmn`）。文件约 80 MB，因为内置了 Node 运行时。
+- **随安装程序附带**：安装器可选「安装命令行工具并加入 PATH」（该组件仍待安装器实机联调）；本质上就是把同一个单文件复制到安装目录并写入 PATH。
 
 ### 常用命令
 
