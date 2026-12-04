@@ -75,6 +75,9 @@ jobs:
       - name: 类型检查与 Web 构建
         run: pnpm build
 
+      - name: 构建 CLI
+        run: pnpm build:cli
+
   web:
     name: Web 构建与 Pages 部署
     needs: verify
@@ -110,6 +113,38 @@ jobs:
       - name: 部署到 GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  cli:
+    name: CLI 打包（fmn）
+    needs: verify
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 构建并打包 CLI
+        run: |
+          pnpm build:cli
+          pnpm package:cli
+
+      - name: 上传 fmn 独立包
+        uses: actions/upload-artifact@v4
+        with:
+          name: fmn-cli
+          path: dist-cli
+          if-no-files-found: error
 
   tauri:
     name: 桌面构建（${{ matrix.name }}）

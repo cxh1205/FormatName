@@ -1,11 +1,16 @@
 {
     "name": "formatname",
     "private": true,
-    "version": "3.0.1",
+    "version": "3.1.0",
     "type": "module",
+    "bin": {
+        "fmn": "./bin/fmn.js"
+    },
     "scripts": {
         "dev": "vite",
         "build": "vue-tsc -b && vite build",
+        "build:cli": "tsc -p tsconfig.cli.json && node scripts/finalize-cli.mjs",
+        "package:cli": "node scripts/package-cli.mjs",
         "preview": "vite preview",
         "test": "vitest",
         "test:run": "vitest run"
