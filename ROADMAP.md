@@ -21,7 +21,10 @@
 3. 文档与样例完善：README 的样例文件、常见问题、macOS 未签名提示。
 4. 补充真实文件系统的端到端测试（Rust 侧 rename 的两阶段改名已有单元测试向量）。
 
-## 三、v3.1：`fmn` CLI
+## 三、v3.1：`fmn` CLI ✅ 已实现
+
+> 已按本节草案落地：`src/cli/` + `tsconfig.cli.json` + `bin/fmn.js`，编译产物 `cli-dist/`。
+> 与草案的差异见 3.5：未新建 Rust crate，而是直接复用 TS 纯函数。
 
 ### 3.1 目标
 
@@ -78,9 +81,9 @@ fmn skill install [--dest <dir>]
 
 ### 3.5 与现有代码的复用
 
-- 领域逻辑目前是 TypeScript（`matching`、`naming`、`renamePlan`、`keywordStrategy`、`naturalSort`、`workflowRules`）。
-- 建议新建 Rust crate `formatname-core`，把这批纯函数移植过去，GUI 通过 Tauri 命令复用、CLI 直接链接；移植期间以现有 Vitest 用例作为**黄金测试向量**，保证两端行为一致。
-- 状态契约继续以 `src/lib/types.ts` 为唯一事实来源，Rust 侧用 serde 结构镜像，字段变更同步更新。
+- 领域逻辑目前是 TypeScript（`matching`、`naming`、`renamePlan`、`keywordStrategy`、`naturalSort`、`workflowRules`、`roster`、`keywords`）。
+- `fmn` 直接 import 这批纯函数（`src/cli/**` → `src/lib/**`），只新增了命令行 / 文件系统 / 配置三块适配器；不再为 CLI 新建 Rust crate。
+- 状态契约继续以 `src/lib/types.ts` 为唯一事实来源，CLI 的 `FmnConfig.state` 直接复用 `WorkflowState`，经 `sanitizeWorkflowState` 净化。
 
 ### 3.6 里程碑
 

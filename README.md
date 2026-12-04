@@ -108,12 +108,40 @@ FormatName 3.0 采用 **Vite + Vue 3 + Vitest 的单页面应用（SPA）** 作�
 - **桌面安装版**：Windows `.exe`（NSIS），macOS `.dmg`，Linux `.deb`。安装时会询问是否保留桌面 / 开始菜单快捷方式。
 - **桌面免安装版**：Windows 单文件 `.exe`，macOS `.app.zip`，Linux `.AppImage`。
 - **网页版**：直接访问 GitHub Pages 部署的 SPA。浏览器无法直接操作本地文件，所以网页端输出的是重命名命令，支持 **PowerShell / CMD / Git Bash / macOS Bash / Linux Bash**，由你复制到终端执行；第 4 步还提供列出文件名的对应命令。命令面板里的 ⓘ 会按你的系统说明如何在该文件夹打开终端。
+- **命令行 `fmn`**：与 GUI 同源的六步 CLI，可单独安装或随安装程序附带，见下一节。
 
 不签名是首版的明确选择。macOS 和 Windows 可能会提示“未知开发者”，在系统设置中允许即可。FormatName 不收集任何数据，不发起任何后台网络请求。
 
-## 下一步：`fmn` 命令行
+## 命令行工具 `fmn`
 
-GUI 基础版之后，计划推出覆盖完整六步的命令行工具 `fmn`：三端可用、可单独下载、安装版可选安装，自带 `help` 与 skill 供 AI 引导用户完成流程，并能在用户确认前只做 dry-run。详细设计、里程碑与风险见 [ROADMAP.md](ROADMAP.md)。
+`fmn` 覆盖与 GUI 相同的六步流程，匹配 / 命名 / 推荐 / 计划全部复用同一份 TypeScript 纯函数。
+
+### 安装
+
+- **独立包**：`npm i -g ./fmn-<版本>.tgz`（release 附带），或直接运行解压目录里的 `./fmn` / `fmn.cmd`。
+- **随安装程序附带**：安装器可选「安装命令行工具并加入 PATH」；此时把 `fmn` 放在安装目录，`FNM_CONFIG` 默认指向安装目录。
+
+### 常用命令
+
+```bash
+fmn status [--json]                 # 进度 + 下一步建议 + 配置路径
+fmn roster 名单.xlsx                # 导入花名册
+fmn keywords --list --json          # 列统计 + 内置推荐（供 AI 选择）
+fmn keywords --set 姓名,学号
+fmn format --preset name_id         # 或 --custom "{姓名}-{学号}"
+fmn files --folder ./作业
+fmn map --auto
+fmn run --dry-run                   # 生成方案（默认安全）
+fmn run --yes                       # 真正执行
+fmn config                          # 输出配置文件路径
+fmn skill show                      # 输出供 AI 使用的 skill
+fmn uninstall
+```
+
+- 所有命令支持 `--json`，便于脚本与 AI 消费结构化结果。
+- `run` 默认 dry-run；只有 `--yes` 才改文件，执行时写 `rename-manifest.json` 便于回查。
+- 配置文件默认在用户目录（`%APPDATA%\fmn\fmn.config.json` / `~/.config/fmn/fmn.config.json`），可用 `--config` 或 `FNM_CONFIG` 覆盖；结构复用 GUI 的 `WorkflowState`。
+- 更多用法见 `fmn help` 与 [skills/fmn/SKILL.md](skills/fmn/SKILL.md)。
 
 ## 许可
 

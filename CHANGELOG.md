@@ -2,11 +2,22 @@
 
 本文件记录面向用户的版本变更。提交信息规范见 [AGENTS.md](AGENTS.md) 第 10 节。
 
-## 未发布
+## 3.1.0 — 命令行工具 `fmn`
+
+### 新增
+
+- **`fmn` CLI**：覆盖与 GUI 相同的六步流程，复用同一批 TS 纯函数（匹配 / 命名 / 推荐 / 计划 / 推进规则）。
+- 按步交互 + 端到端：`status` 依据当前进度提示下一步命令；各步可分别 `roster / keywords / format / files / map`，也可一条命令完成。
+- 关键词：`keywords --list --json` 输出列统计与内置推荐，供 AI 选择后 `--set`。
+- 格式：`format --preset`（all / name_id / id_name / name / id）与 `format --custom "{姓名}-{学号}"`。
+- `run --dry-run` 生成方案与命令文本（默认），`run --yes` 真正执行并写 `rename-manifest.json`；改名走两阶段避免互换撞名。
+- `config` 输出配置文件路径；配置默认在用户目录，`--config` / `FNM_CONFIG` 可指向安装目录，结构复用 GUI 的 `WorkflowState`。
+- `help`、`skill show/install`、`uninstall`（自我卸载）。
+- 打包：`pnpm build:cli` 编译到 `cli-dist/`，`pnpm package:cli` 产出 `dist-cli/`（含 npm 安装包与 `fmn` / `fmn.cmd` 快捷脚本）。
 
 ### 调整
 
-- 第 2 步关键词推荐：**所有无重复值的列默认自动勾选**，不再限制 3 列；号码类（身份证、学号、工号、手机号、邮箱等）优先，姓名类（姓名、学生姓名、花名、曾用名等）次之，其余唯一列一并勾选。
+- 第 2 步关键词推荐：**所有无重复值的列默认自动勾选**，不再限制 3 列；号码类优先，姓名类次之，其余唯一列一并勾选。
 - 3 位以内的纯数字、序号 / 流水号类列、日期 / 时间列、超过 24 字的长文本不推荐，并在第 2 步列出被跳过的列。
 
 ## 3.0.1 — 国际化
