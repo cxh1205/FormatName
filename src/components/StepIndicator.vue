@@ -73,8 +73,8 @@ function select(index: StepIndex): void {
 .indicator-line {
   position: absolute;
   top: 20px;
-  left: calc(-50% + 14px);
-  right: calc(50% + 14px);
+  left: calc(-50% + 13px);
+  right: calc(50% + 16px);
   height: var(--indicator-line-idle);
   border-radius: 999px;
   background: color-mix(in srgb, var(--border-strong) 85%, transparent);

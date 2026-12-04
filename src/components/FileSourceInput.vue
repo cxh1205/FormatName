@@ -131,7 +131,7 @@ async function onTxtChange(event: Event): Promise<void> {
         placeholder="张三的作业.docx&#10;李四 作业.pdf&#10;王五.docx"
       />
       <div class="row">
-        <button type="button" class="btn btn-primary" @click="parsePasted">{{ t('解析列表') }}</button>
+        <button type="button" class="btn btn-primary" @click="parsePasted" :disabled="!pastedText.trim()">{{ t('解析列表') }}</button>
         <input ref="txtInput" type="file" accept=".txt,text/plain" class="hidden-input" @change="onTxtChange" />
         <button type="button" class="btn" @click="txtInput?.click()">{{ t('上传 .txt 文件') }}</button>
         <button type="button" class="btn btn-ghost" :disabled="!hasEntries" @click="clear">{{ t('清空') }}</button>
