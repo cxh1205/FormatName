@@ -1,306 +1,229 @@
-# AGENTS.md — FormatName 3.x 实现手册
+# AGENTS.md — FormatName 实现手册
 
-本文件面向 AI 编码助手。**在写任何代码之前，先读完本文。** 项目的核心约束不是“功能多”，而是“**核心薄、插件接口先留、平台差异收敛在一个适配层**”。六步状态机、持久化递进、跨平台多态、数据随程序目录，这四件事是 3.0 区别于 2.x 的全部。
+本文件面向 AI 编码助手与维护者。**写任何代码之前先读完本文。**
+项目的核心约束不是「功能多」，而是：**一套契约、两套引擎、核心薄、外壳只做适配、六步状态机不可绕过**。
+本文是入库的长期规则；一次性的迁移计划在本地 `upgrade/UPGRADE-MANUAL.md`（不入库，存在时优先按它执行）。
 
-## 1. 绝对约束
+## 1. 绝对约束（违反即拒绝合并）
 
-- **组件层禁止直接导入 `@tauri-apps/*` 或任何插件相关 API**。所有与平台、持久化、插件生命周期相关的调用，必须经过 `src/lib/backend.ts` 和 `src/lib/pluginHost.ts`。组件和 composables 只调用这两个模块暴露的接口。
-- **Rust 侧保持“薄”**：`src-tauri/` 只负责五件事——列目录、执行重命名、读写状态文件、探测程序目录可写性、在插件启用时调用外部二进制。**匹配算法、统计、格式编排、插件启用判断、步骤递进逻辑全部在 TypeScript 中实现。**
-- **六步状态机不可绕过**。`step: 1 | 2 | 3 | 4 | 5 | 6`。第 5 步必须完成映射确认才能进入第 6 步。**回到前面的步骤并替换了数据时，后续步骤必须自动重置**（见第 5 节的递进规则）。
-- **3.0 只实现文件名匹配**。核心代码中**不得出现任何内容提取的调用**。插件市场展示接口和“即将推出”条目，`pluginHost.ts` 提供完整的注册、安装、调用骨架，但 `useAnalysis.ts` **不调用** `pluginHost.run()`。内容识别接入是 3.1 及以后的事。
-- **禁止网络请求**（插件市场中的用户主动安装操作除外，但 3.0 中插件市场以展示和接口验证为主，不强制实现真实下载）。
+1. **前端只通过 `engine` 访问领域能力。** `src/components/**` 与 `src/composables/**` 只能 import `src/engine/**`、`src/i18n/**`、`src/lib/ui/**`。禁止直接 import `@tauri-apps/*`、`@formatname/core-ts`、任何 Rust 命令名。
+2. **`src/engine/desktop/**` 是唯一允许 import `@tauri-apps/*` 的目录。** 平台判断（`isTauri()`）只允许出现在 `src/engine/**`。
+3. **Rust 外壳必须薄。** `src-tauri` 只做参数转换 + 调用 `crates/core`、`crates/platform`。`crates/core` 零文件 IO、零平台 API、零 `cfg(target_os)`、零 UI 文案。`crates/platform` 承担全部 IO 与平台差异。
+4. **六步状态机不可绕过**：`step: 1 | 2 | 3 | 4 | 5 | 6`；第 5 步未完成映射不能进第 6 步；回到前面步骤替换数据时后续步骤必须按 §5.3 重置。
+5. **只做文件名匹配。** 核心代码不读文件内容，不按扩展名写业务分支。插件只保留类型与 Rust 骨架：**不注册命令、不接入任何流程**；Web 端不实现插件。
+6. **禁止网络请求。** 唯一例外是用户显式动作（打开 Release 链接、下载 fmn）。
+7. **默认安全。** CLI 写盘必须显式 `--yes`；重命名走两阶段（临时名 → 目标名）；每次执行写 manifest；拒绝路径穿越；不删除用户文件（迁移只复制）。
+8. **核心不产出文案。** `core` 只返回码（`reasonCode` / `problem` / `failure` / `block`），文案由外壳按 `spec/messages/{zh-CN,zh-TW,en}.json` 映射。
+9. **规则变更必须 spec-first。** 先改 `spec/*.md` 与 `spec/conformance/*.json`，再改两端实现，再补两端测试；`pnpm parity` 必须覆盖到新 case。
+10. **技术栈边界。** Vue 3 + Vite + Vitest + Tauri 2 + Rust。不引入 Pinia / Vuex / Tailwind / GSAP / 组件库 / 数据库（状态就是 JSON）。
+11. **不要在桌面端保留第二份 TS 规则实现**；也不要让 Web 引擎「顺手」实现桌面专属能力（列目录、执行重命名、撤销、fmn 引导一律 `UNSUPPORTED`）。
 
-## 2. 项目结构
+## 2. 目录结构（目标态）
 
 ```
 formatname/
-├── src/                              # 共享 Vue 3 前端（桌面 + Web）
-│   ├── main.ts
-│   ├── App.vue                       # 六步外壳 + 步骤切换动画
-│   ├── lib/
-│   │   ├── backend.ts                # 唯一的平台适配层（IPC / 命令生成 / 持久化）
-│   │   ├── pluginHost.ts             # 插件注册、安装、调用骨架（3.0 不接入分析）
-│   │   ├── types.ts                  # 全部数据契约
-│   │   └── platform.ts               # OS 检测、命令语法、路径分隔符
-│   ├── composables/
-│   │   ├── useWorkflow.ts            # 六步状态机 + 递进重置 + 持久化协调
-│   │   ├── useRoster.ts              # 多源解析
-│   │   ├── useKeywords.ts            # 关键字统计与优先级
-│   │   ├── useFormatBuilder.ts       # 拖拽格式编排
-│   │   ├── useFileSource.ts          # 第 4 步：获取 FileEntry[]（Web 粘贴 / 桌面选文件夹）
-│   │   ├── useAnalysis.ts            # 文件名匹配 → 映射结果
-│   │   └── useTheme.ts               # 主题色（紫色默认，可换）+ 亮暗模式
-│   ├── components/
-│   │   ├── steps/Step1Roster.vue … Step6Execute.vue
-│   │   ├── KeywordStats.vue
-│   │   ├── FormatDraggable.vue       # 使用 vue-draggable-plus
-│   │   ├── FileSourceInput.vue       # 第 4 步的双形态输入
-│   │   ├── MappingQueue.vue
-│   │   ├── PluginMarket.vue
-│   │   └── StepTransition.vue        # 六步之间的过渡动画容器
-│   └── styles/
-│       ├── tokens.css                # --accent 默认紫色，可被用户设置覆盖
-│       └── global.css
-├── src-tauri/
-│   ├── src/
-│   │   ├── main.rs
-│   │   ├── lib.rs                    # 只声明模块和 re-export
-│   │   ├── commands/
-│   │   │   ├── rename.rs             # 执行重命名 + 写 manifest
-│   │   │   ├── list.rs               # 列目录
-│   │   │   └── plugin_bridge.rs      # 调用外部二进制（3.0 中仅骨架）
-│   │   └── state.rs                  # 读写状态文件 + 程序目录路径解析
-│   ├── Cargo.toml
-│   ├── tauri.conf.json
-│   └── capabilities/default.json
-├── cli/                              # fmn 命令行（复用 src/lib，不引入 Tauri / Vue）
-│   ├── src/
-│   ├── build.mjs                     # Vite 打包 + Node SEA → 单文件可执行
-│   ├── vite.config.ts                # 仅用于 CLI 单文件打包
-│   └── tsconfig.json                 # CLI 类型检查配置
-├── docs/                             # ROADMAP、CHANGELOG
-├── skills/fmn/SKILL.md               # 供 AI 阅读的 fmn skill（唯一来源，CLI 构建时内联）
-├── vitest.config.ts
-└── .github/workflows/release.yml
+├── src/                    # 前端（Vite + Vue 3，桌面与网页共用同一份）
+│   ├── components/         # 展示与交互
+│   ├── composables/        # 状态与交互编排（只依赖 engine）
+│   ├── engine/             # 契约 + 平台实现（唯一分叉点）
+│   │   ├── contract.ts     # Engine 接口、DTO、能力位、错误码
+│   │   ├── web/            # 调 @formatname/core-ts
+│   │   ├── desktop/        # invoke 封装
+│   │   └── shared/         # 浏览器相关：HTML 表格展平、剪贴板、读文件、UA 推断
+│   ├── i18n/               # 界面文案（中文原文为 key）+ 码表映射
+│   ├── lib/ui/             # 纯 UI 工具（颜色、格式化等）
+│   ├── styles/             # tokens.css（--accent 默认紫色）+ global.css
+│   └── test/setup.ts       # 固定 UA 等测试环境
+├── packages/core-ts/       # Web 引擎的纯逻辑（零 DOM、零平台 API、零文案）
+├── crates/
+│   ├── core/               # formatname-core：纯逻辑（与 core-ts 同构）
+│   ├── platform/           # formatname-platform：IO 与平台
+│   └── cli/                # fmn（clap）
+├── src-tauri/              # Tauri 外壳（formatname-desktop，二进制名 FormatName）
+├── spec/                   # 契约文档 + 一致性夹具 + 共享码表 + 产物命名
+├── skills/fmn/             # SKILL.md + references/（CLI 构建时内联）
+├── docs/                   # ARCHITECTURE.md、ROADMAP.md、CHANGELOG.md
+├── scripts/                # check-* / release-* / e2e 脚本（.mjs）
+├── artifacts/              # 统一产物目录（gitignore）
+└── .github/workflows/      # ci.yml、release.yml
 ```
 
-## 3. 数据契约（先写 `types.ts`）
+依赖方向（只允许顺着箭头）：
 
-```ts
-// 工作流状态：持久化的核心
-export interface WorkflowState {
-  step: 1 | 2 | 3 | 4 | 5 | 6;
-  rosterFingerprint: string;          // 花名册内容的哈希
-  roster: RosterData | null;          // Web 端持久化；桌面端可存路径或完整数据
-  selectedKeywords: string[];
-  formatSegments: FormatSegment[];
-  fileSource: FileSourceState;        // 第 4 步的输入状态
-  mappings: MappingPair[];
-  version: number;
-}
-
-export interface RosterData {
-  headers: string[];
-  rows: string[][];
-  source: 'xlsx' | 'csv' | 'clipboard-html' | 'clipboard-text';
-}
-
-export interface FormatSegment {
-  id: string;
-  kind: 'field' | 'separator';
-  value: string;
-}
-
-// 第 4 步的输入状态：Web 和桌面共用同一个结构
-export interface FileSourceState {
-  mode: 'pasted-list' | 'folder';
-  pastedText?: string;                // Web 端粘贴的文件名列表原文
-  folderPath?: string;                // 桌面端选择的文件夹路径
-  entries: string[];                  // 解析后的文件名列表（不含路径）
-}
-
-export interface MappingPair {
-  fileName: string;
-  rowIndex: number;       // -1 表示自定义名称
-  customName?: string;
-}
-
-// 插件契约：3.0 只定义不实现
-export interface PluginManifest {
-  id: string;
-  name: string;
-  version: string;
-  description: string;
-  supportedExtensions: string[];
-  runtimeDependency?: 'pandoc' | 'none';
-  installSource: { github?: string; gitcode?: string };
-  capabilities: Array<'extract-text' | 'extract-semantic' | 'ocr'>;
-  requiresProgress: boolean;
-  requiresCancel: boolean;
-  availableInV3: boolean;             // 3.0 中为 false 的条目显示“即将推出”
-}
-
-export interface PluginInstance {
-  manifest: PluginManifest;
-  status: 'installed' | 'not-installed' | 'installing' | 'error';
-  binaryPath?: string;
-}
+```
+components → composables → engine → (web → @formatname/core-ts) | (desktop → Tauri IPC → src-tauri → crates/core + crates/platform)
+crates/cli → crates/core + crates/platform
+spec/ ← 被两端测试与 scripts 读取（不产生运行时依赖）
 ```
 
-## 4. 前端界面布局设计
+## 3. 双引擎契约
 
-**整体外壳**：顶部是 `StepIndicator`（六个圆点 + 当前步骤高亮），下方是 `<StepTransition>` 包裹的 `<component :is="currentStepComponent" />`，底部是“上一步 / 下一步”操作栏。**第 6 步不显示“下一步”**，取而代之的是“执行 / 复制命令”。
+- 契约定义在 `src/engine/contract.ts`，是**唯一**的前端 ↔ 领域能力边界。所有方法返回 `Promise`（Web 引擎内部同步也必须 `async`）。
+- `engine.capabilities` 暴露能力位：`listFolder` / `executeRename` / `undoRename` / `pickFolder` / `cliGuide` / `sharedState` / `plugins`。UI 依据能力位渲染入口，**不要自己判断平台**。
+- 错误一律 `EngineError` + `code`：`UNSUPPORTED | INVALID_INPUT | PARSE_FAILED | NOT_FOUND | CONFLICT | LOCKED | IO | INTERNAL`。
+- DTO 字段名统一 camelCase（Rust 侧 `#[serde(rename_all = "camelCase")]`）；时间用 ISO 8601 字符串；不要出现 `NaN` / `undefined`（用 `null`）。
+- 花名册文件走 `bytes`（桌面端 IPC 用 base64，上限 32 MB，超限 `INVALID_INPUT`）。
+- **规则也是引擎能力**：`evaluate(state)` 一次返回 `{ blockReason, canAdvance, furthestReachable, clampedStep }`；`resetAfter*` / `sanitizeState` 同理。UI 必须用「pending 守卫」：规则计算在途时禁用「下一步」与步骤直达按钮，并丢弃过期结果（序列号比对）。
+- 改契约的流程：`contract.ts` → `spec/engine-contract.md` → 两端实现 → `src-tauri` 命令 → 两端测试 → `docs/CHANGELOG.md`。
 
-**步骤切换动画**：使用 Vue 的 `<Transition name="step-slide" mode="out-in">`，`transform: translateX(±16px)` 和 `opacity` 过渡，时长 **180–220ms**，缓动 `cubic-bezier(0.2, 0.8, 0.2, 1)`。**不要使用华丽的位移或缩放**。
+## 4. 核心规则摘要（细节以 `spec/*.md` 为准）
 
-**各步骤的界面要点**：
+| 领域 | 必须保持的不变量 |
+| :--- | :--- |
+| 花名册规范化 | 单元格 → 字符串规则统一（文本保前导零、整数无千分位、日期 ISO、公式取缓存值）；清洗删除零宽字符、NBSP→空格、CRLF→LF、trim；`normalizeTable` 删全空行 / 补齐行宽 / 删尾部全空列；重名表头追加 ` (2)`；`.txt` 不作为花名册来源 |
+| 列统计 | `nonEmpty` / `unique` / `duplicateGroups` / `nonEmptyRate` / `allNumeric` / `maxDigits` / `maxLength`（按码点） |
+| 关键词推荐 | 号码类 → 姓名类 → 其余唯一列（不再限 3 列）；跳过序号类、≤ `shortNumericDigits` 位纯数字、日期时间、`> longTextLimit` 码点的长文本；兜底取 `usable[0]`；阈值与开关统一走 `KeywordPolicy`（**不再有策略注册表 / 插件**） |
+| 匹配 | 归一化（Unicode 小写 + 删空白集 + 删分隔符集）；纯数字关键词要求两侧非数字；命中数优先、其次关键词优先级；并列 → `duplicate`；多文件命中同一行 → 全部降级 `duplicate` |
+| 命名 | 字段段 `trim`、分隔符段原样；`sanitizeFileName` 删非法字符、折叠空白、去首尾点与空白、截断到 **120 码点**；保留原扩展名（含大小写） |
+| 计划 | 未映射 / 生成不出名字进 `problems`；重名与撞名按 `onConflict` 处理（默认 `suffix`，从 `(1)` 开始）；占用判定统一小写；三平台都按大小写不敏感判重；`pairs` 与 `problems` 按 `entries` 顺序 |
+| shell 命令 | 五种 shell 的引用规则逐字节一致（PowerShell 单引号翻倍、CMD 剔除双引号、POSIX 转义 `"\$\``）；空计划返回空串；行间 `\n`，末尾不追加换行 |
+| 工作流规则 | 见 §5.3 |
+| 状态净化 | 版本不符或非对象 → `null`；花名册行宽补齐 / 截断；`mappings` 要求 `fileName` 非空、`rowIndex` 有限数 |
+| 指纹 | FNV-1a 32 位，按 **UTF-8 字节**；输出 `<hex>:<行数>`；同一内容不同来源必须同指纹 |
 
-- **第 1 步（传花名册）** ：三个并排的输入卡片——“上传文件”“粘贴 CSV”“粘贴 Excel 内容”。解析后显示表头确认区，允许切换首行是否为表头。**粘贴 Excel 时优先读取 `text/html`**，用 `DOMParser` 还原列位。
-- **第 2 步（选关键词）** ：左列是统计卡片（非空率、唯一值数量、重复组数），右列是“匹配顺序预览”。默认勾选**所有无重复值的列**，号码类（身份证、学号、工号、手机号、邮箱等）优先，姓名类次之；3 位以内的纯数字序号、日期 / 时间列与超长文本不推荐，并展示被跳过的列。
-- **第 3 步（排新格式）** ：`<VueDraggable v-model="segments" :animation="180">`。**`animation: 180` 是避让动画的关键**。分隔符是列表中的独立元素，可从下方面板拖入，也可重复出现。下方实时预览。
-- **第 4 步（列文件名）** ：`FileSourceInput.vue` 根据 `backend.ts` 暴露的 `fileSourceCapability()`（值为 `'folder'` / `'paste'`）显示两种形态，**不要自己调用 `isTauri()`**：
-  - **桌面端**：一个大按钮“选择作业文件夹”，调用 `invoke('list_files', { folder })`，返回 `FileEntry[]` 展示为可滚动的文件名列表。
-  - **网页端**：一个 textarea，提示“把作业文件夹里的文件名粘贴到这里，每行一个”，加一个“上传 .txt 文件”的按钮作为替代。解析后同样展示为文件名列表。**网页端不列目录，这是浏览器的硬限制，UI 上要明确说明。**
-- **第 5 步（对新旧名）** ：左侧是未匹配 / 重复文件队列，右侧是可搜索的花名册学生列表。点击左侧文件再点击右侧学生建立映射。提供“自由输入”入口。**3.0 中这一页不出现“内容识别”开关**，因为内容识别尚未实现。
-- **第 6 步（改文件名）** ：桌面端显示重命名摘要和“执行”按钮；网页端显示命令格式切换和命令文本，提供“复制命令”。**第 6 步不显示“下一步”。**
+## 5. 数据、状态与持久化
 
-**主题**：`tokens.css` 中 `--accent` 默认为紫色，设置页允许用户更换主色，写入持久化后即时生效。亮暗模式通过 `useColorMode` 管理，`.dark` 覆盖变量。**不要引入 Tailwind 或组件库的主题体系。**
+### 5.1 数据目录（桌面与 CLI 共用 `platform::data_dir`）
 
-**国际化**：界面文案通过 `src/i18n` 的 `t('中文原文', params?)` 获取，简体直接返回原文，繁体与英文对照表在 `src/i18n/zh-TW.ts`、`src/i18n/en.ts`。新增文案必须同时补两份字典；语言选择持久化在 `formatname.locale`，默认简体中文。**不要在组件里按语言写 `if` 分支，也不要硬编码非中文文案。**
+1. `FORMATNAME_DATA_DIR`（兼容 `FNM_DATA_DIR`）→ 可写则用。
+2. CLI：探测到安装版 → 复用安装版数据目录（`--isolated` 改用独立状态，`--data-dir` 显式覆盖）。
+3. AppImage：`.AppImage` 所在目录的 `data/`。
+4. 可执行文件同目录的 `data/`（Windows / Linux 便携版）。
+5. macOS：可执行文件在 `*.app/Contents/MacOS/` 时，取**该 `.app` 所在目录**的 `data/`（不写进包内；发现旧的包内 `data/` 时复制迁移一次并保留旧目录）。
+6. 系统标准路径 `com.formatname.app`（`~/Library/Application Support`、`%APPDATA%`、`$XDG_DATA_HOME` / `~/.local/share`）。
+7. 兜底：临时目录（保证能启动）。
 
-## 5. 前后端解耦、持久化与跨平台多态
+### 5.2 状态文件
 
-### 5.1 `backend.ts`：唯一的平台分叉点
-
-```ts
-export const isTauri = (): boolean => typeof window !== 'undefined' && '__TAURI__' in window;
-
-export async function listFiles(folder: string): Promise<string[]> {
-  if (isTauri()) return invoke('list_files', { folder });
-  throw new Error('Web 端不列目录，文件名列表由用户粘贴');
-}
-
-export async function renameFiles(folder: string, plan: RenamePlan): Promise<RenameReport> {
-  if (isTauri()) return invoke('rename_files', { folder, plan });
-  throw new Error('Web 端不执行重命名');
-}
-
-export function generateCommands(plan: RenamePlan, os: 'windows' | 'macos' | 'linux'): string {
-  // Windows → ren，macOS/Linux → mv；双引号转义，空格用双引号包裹
-}
-
-export async function loadWorkflowState(): Promise<WorkflowState | null> {
-  if (isTauri()) return invoke('load_state');
-  const raw = localStorage.getItem('formatname.workflow');
-  return raw ? JSON.parse(raw) : null;
-}
-
-export async function saveWorkflowState(state: WorkflowState): Promise<void> {
-  if (isTauri()) return invoke('save_state', { state });
-  localStorage.setItem('formatname.workflow', JSON.stringify(state));
-}
+```
+<data dir>/workflow.json                 # WorkflowState（GUI 与 CLI 共用）
+<data dir>/settings.json                 # 桌面端界面偏好（locale / theme / accent / shell）
+<data dir>/rename-manifest-<epoch>.json  # 每次执行一份
+<data dir>/.lock                         # 咨询锁
 ```
 
-**组件和 composables 只调用 `backend.ts`，不关心 `isTauri()` 的分支。** 需要按平台区分行为时，用 `backend.ts` 暴露的能力函数（`fileSourceCapability()`、`canExecuteRename()`），不要自己调用 `isTauri()` 或直接 import `@tauri-apps/*`。
+- `workflow.json` 带 `revision`（单调递增）与 `updatedAt`。写入 = 临时文件 + `rename` 原子替换 + 取 `.lock`（超时 5 s → `LOCKED`）。
+- `saveState(state, expectedRevision)`：文件 `revision` 更大时返回 `CONFLICT`，前端提示并重载。
+- 桌面端在窗口重新聚焦时、以及收到 `state_changed` 事件时重载状态。
+- 结构版本 `STATE_SCHEMA_VERSION` 升级时必须提供 `migrateState`（两端各一份 + 夹具），旧状态只迁移不丢弃。
+- Web 端：`localStorage` 保存 `WorkflowState`（含花名册内容本身）；键名保持稳定：`formatname.workflow`、`formatname.shell`、`formatname.shell.custom`、`formatname.locale` 及主题相关键。**不要改键名**（会丢用户数据）。
+- 不要引入 SQLite 或任何数据库。
 
-### 5.2 持久化：数据跟着程序走，一套接口
+### 5.3 状态递进规则（`workflowRules`）
 
-这是 3.0 需要在 Rust 侧做一次**路径决策**的地方。
+1. 启动时读取持久化状态；有效则恢复到上次 `step`，并用 `clampStepToData()` 钳制到数据支持的范围。
+2. 第 1 步替换花名册：指纹不同 → 清空第 2–6 步派生状态（关键词 / 格式 / 映射），`step = 2`；**保留文件列表**。
+3. 第 2 步改关键词：清空格式，`step = min(step, 3)`；**保留映射与文件列表**。
+4. 第 3 步改格式：`step = min(step, 4)`；**保留文件列表与映射**（只影响生成的新名字）。
+5. 第 4 步更换文件来源：清空映射，`step = min(step, 5)`。
+6. 第 5 步的映射是用户手动决策的产物，只随花名册替换或文件来源更换清空 —— **本条优先于第 3、4 条**。
+7. 保存时机：步骤切换与关键状态变更后防抖保存（约 300 ms）；`pagehide` / `visibilitychange` 立即 flush。
+8. **重置只回退、不自动前进**（`step = min(当前步骤, 目标步骤)`）；需要前进时由调用方显式 `goTo()` / `next()`。唯一例外是第 1 步确认新花名册后落到第 2 步。
 
-**桌面端（安装版与免安装版一致）→ 可执行文件同目录的 `data/`**。状态文件放在程序旁的 `data/` 子目录里，卸载或删除程序目录即可一次清干净；安装版与免安装版**不再区分**持久化位置。
+## 6. 平台、版本与产物
 
-**程序目录不可写时的兜底**：安装到 `Program Files`、`/Applications` 等受保护目录，或从只读介质运行时，写入会失败。此时按顺序尝试程序目录，仍失败则回退到系统标准路径，保证应用能启动：
+- **版本唯一来源 = `package.json.version`**。`scripts/sync-version.mjs` 同步 `src-tauri/tauri.conf.json` 与根 `Cargo.toml` 的 `[workspace.package].version`；前端用 Vite `define` 注入 `__APP_VERSION__`；Rust 用 `env!("CARGO_PKG_VERSION")`；`fmn --version` 打印 `fmn <版本>`。`pnpm check:version` 断言一致。**不要在任何文件里硬编码版本号。**
+- **identifier 统一 `com.formatname.app`**（tauri.conf、状态回退目录、CLI 探测、文档、skill）。
+- **产物命名唯一来源 = `spec/release-assets.json`**（`{version}` 占位符）。`scripts/release-assets.mjs`、`scripts/release-notes.mjs` 与 `platform::release_assets`（设置页下载链接）都读这一份。
+- 产物目录 `artifacts/`：`web/`、`desktop/<target>/`、`cli/`，加 `manifest.json` 与 `SHA256SUMS.txt`。命名：`FormatName_<版本>_<arch>-setup.exe`、`<arch>.dmg`、`<arch>-portable.zip`、`_amd64.deb`、`_amd64.AppImage`、`_amd64-portable.tar.gz`、`fmn-<版本>-<target>[.exe]`。
+- Windows 只需 `pnpm tauri build`（`bundle.targets: ["nsis"]` + `target/release/FormatName.exe` 即便携版），**不要**再跑 `--no-bundle`。
+- **fmn 不随桌面安装包分发**（安装包保持几 MB）；CLI 从 Release 单独下载，设置页只做引导。
 
-| 平台 | 回退路径 |
-|---|---|
-| macOS | `~/Library/Application Support/com.formatname.app/` |
-| Windows | `C:\Users\<User>\AppData\Roaming\com.formatname.app\` |
-| Linux | `~/.local/share/com.formatname.app/` |
+## 7. fmn CLI 规范
 
-**AppImage 特例**：AppImage 运行时 `current_exe()` 位于只读挂载点，因此优先使用 `.AppImage` 文件所在目录的 `data/`。
+- 命令面：`status` / `doctor` / `app` / `config` / `roster` / `keywords` / `format` / `files` / `map` / `plan` / `run` / `undo` / `verify` / `skill` / `completion` / `uninstall`。完整选项见 `spec/` 与 `fmn help`。
+- 全局选项：`--json`、`--quiet`、`--no-color`、`--lang zh-CN|zh-TW|en`、`--data-dir`、`--isolated`、`--app-state`、`--config`（兼容旧名）。
+- `--json` 信封：`{ ok, data | error: { code, message, hint, details }, meta: { version, stateSource, dataDir } }`。
+- 退出码：`0` 成功、`1` 一般错误、`2` 用法错误、`3` 状态未就绪、`4` 计划含问题、`5` 执行部分失败、`6` 锁或权限、`7` 目标不存在、`8` 状态冲突。
+- 人类输出沿用 `(n/6-步骤名)` 进度前缀；非 TTY 默认关闭颜色。
+- 安全：默认 dry-run；`--yes` 才执行；两阶段改名 + manifest；`undo` 依据 manifest 且目标已存在时拒绝；不联网、不读文件内容。
+- 与桌面共享状态：默认复用安装版数据目录；写共享状态必须取锁并带 `expectedRevision`。
+- **skill 规范**：`skills/fmn/SKILL.md` + `references/`；frontmatter 只允许 `name` / `description` / `license` / `metadata` / `allowed-tools`；`name` 必须等于目录名；`description` 单行 ≤ 1024 字符、英文、含「做什么 + 何时用」；正文中文、≤ 约 5000 词，长内容放 `references/` 并用相对链接；正文出现的命令必须真实存在。
+- `fmn skill install [--agent claude|codex|generic] [--dest <dir>] [--project] [--force]` 复制**整个目录**；`fmn skill path` 只打印路径；`fmn skill doctor` 校验 frontmatter、引用文件、内嵌版本与已安装副本哈希；`fmn skill show|print` 输出原文。内嵌用显式 `include_str!` + 测试断言覆盖 `skills/fmn/**` 全部文件。
 
-**实现方式（`src-tauri/src/state.rs`）** ：
+## 8. 插件（预留，不实现）
 
-1. **路径解析优先级**：`FORMATNAME_DATA_DIR` 环境变量 → `.AppImage` 所在目录的 `data/` → 可执行文件同目录的 `data/` → 系统标准路径。
-2. **可写性探测**：在目标目录尝试创建并删除一个临时文件。失败则尝试下一个位置，并在日志中记录原因。
-3. **状态文件**：`workflow.json`，扁平的 JSON，直接 `serde_json` 读写。**不要引入 SQLite**，数据量远未达到需要数据库的程度。
-4. **安装器**：NSIS 安装时询问是否保留桌面 / 开始菜单快捷方式（`installer-hooks.nsh`），不保留则删除默认创建的快捷方式。
+- 只保留类型（`src/engine/plugins.ts` 或 `contract.ts` 内的 `SearchPlugin*`）与 Rust 骨架（`src-tauri/src/plugin_bridge.rs`，**不注册到 `invoke_handler`**）。
+- 预留方向：未来用于「不同的文件名 / 文档内容检索逻辑」，接口形状为 `run(files, roster, keywords, options) -> SearchCandidate[]`（带 `signal` 与进度回调）。
+- Web 端不实现插件，`capabilities.plugins` 恒 `false`；UI 不出现插件入口。
+- 关键词推荐**不得**再通过插件修改；未来用 `KeywordPolicy` 开关控制（`shortNumericDigits` / `longTextLimit` / `maxColumns` / `includeDuplicateColumns` / `numbering`）。
+- 状态字段用 `status: 'available' | 'planned'`，**不要**再用 `availableInV3` 这类带版本号的字段。
 
-**网页端的持久化**：`localStorage` 保存 `WorkflowState`，**包括花名册内容本身**。几百行 × 几列的表格式 JSON 通常只有几十 KB，`localStorage` 的 5 MB 上限完全够用。这样用户刷新页面或第二天再打开时，**不需要重新上传花名册**，直接恢复到上次的步骤和已选关键词。文件列表（第 4 步的 `entries`）也可以持久化，体积同样很小。
+## 9. 界面、交互与国际化
 
-### 5.3 状态递进的规则（`useWorkflow.ts`）
+- 外壳：顶部吸顶栏（品牌、设置、步骤导航）+ `StepTransition` 包裹当前步骤 + 底部操作栏；第 6 步不显示「下一步」。
+- 步骤切换：`<Transition name="step-slide" mode="out-in">`，`translateX(±16px)` + `opacity`，180–220 ms，`cubic-bezier(0.2, 0.8, 0.2, 1)`。**不要**华丽位移或缩放。
+- 桌面端统一沉浸式标题栏（`decorations: false`，窗口按钮固定右上角）；Windows WebView2 的 `backdrop-filter` 不稳定，顶栏用与 body 相同的不透明渐变。
+- 第 3 步拖拽使用 `vue-draggable-plus` 的 `animation: 180`（避让动画的关键）；分隔符是列表中的独立元素，可重复、可从面板拖入。
+- 第 4 步按 `capabilities.listFolder` 呈现两种形态：桌面「选择作业文件夹」（或手输路径），网页 textarea + 上传 `.txt` + 各 shell 的列文件名命令；**网页端必须明确说明浏览器不能列目录**。
+- 第 5 步默认展示全部文件、待处理置顶、自然排序；提供自由命名；3.x 不出现「内容识别」开关。
+- 第 6 步：桌面端显示摘要 + 执行 + 撤销本次；网页端显示 shell 切换 + 命令文本 + 回退命令。
+- 主题：`tokens.css` 的 `--accent` 默认紫色，设置页可换主色、亮 / 暗 / 跟随系统；不引入 Tailwind 或组件库主题。
+- 国际化：界面文案一律 `t('中文原文', params)`；新增文案必须同时补 `src/i18n/zh-TW.ts` 与 `src/i18n/en.ts`；语言持久化在 `formatname.locale`，默认简体中文；切换语言不改工作流状态与 URL 锚点。**不要在组件里按语言写 `if`，不要硬编码非中文文案。**
+- 核心码 → 文案映射来自 `spec/messages/*.json`（三份键集合必须一致）。
+- 繁中术语：文件→檔案、粘贴→貼上、剪贴板→剪貼簿、设置→設定、搜索→搜尋、默认→預設、支持→支援、程序→程式。
 
-1. 每次进入应用时读取持久化的 `WorkflowState`。如果存在且花名册数据有效（Web 端从 `localStorage` 恢复，桌面端从状态文件恢复或重新关联路径），**`step` 直接恢复到上次的位置**。
-2. 用户在**第 1 步**替换了花名册，计算新指纹。指纹不同则**清空第 2–6 步的全部派生状态**，`step` 重置为 2。
-3. 用户在**第 2 步**修改了关键字勾选，清空第 3–6 步的派生状态，`step` 重置为 3。
-4. 用户在**第 3 步**修改了格式编排，清空第 5–6 步的派生状态（第 4 步的文件列表保留），`step` 重置为 4。
-5. 用户在**第 4 步**更换了文件来源，清空第 5–6 步的派生状态，`step` 重置为 5。
-6. **第 5 步的映射是用户手动决策的产物**，只在花名册被替换或文件来源被更换时清空，关键字和格式的变化不自动清空映射。
-7. 保存时机：每次步骤切换、每次关键状态变更后防抖保存（约 300ms），避免频繁写盘。页面隐藏或卸载时（`pagehide` / `visibilitychange`）要立刻 flush 一次，避免防抖窗口内丢进度。
-8. **重置只回退、不自动前进**：落地语义是 `step = min(当前步骤, 目标步骤)`。用户正停在被修改的那一步时保持不动，避免编辑中途被弹走；需要前进时由调用方显式 `goTo()` / `next()`。唯一例外是第 1 步确认新花名册后落到第 2 步。
-9. **第 6 条优先于第 3、4 条**：改关键字只清空格式，改格式只影响生成的新名字，二者都**不自动清空映射**——`mappings` 是用户手动决策的产物，只随花名册替换或文件来源更换清空。启动恢复时要用 `clampStepToData()` 把 `step` 钳制到数据支持的范围内（例如 `step` 为 5 但花名册为空时必须退回第 1 步）。
+## 10. 测试
 
-### 5.4 操作系统识别
+| 层 | 位置 | 命令 |
+| :--- | :--- | :--- |
+| 一致性（TS / Rust 读同一份 `spec/conformance`） | `packages/core-ts/src/__tests__/conformance.*.test.ts`、`crates/core/tests/conformance_*.rs` | `pnpm test:run` / `cargo test -p formatname-core` |
+| 白盒单元 | `packages/core-ts/**`、`crates/core/src/**` | 同上 |
+| platform（真实 FS、临时目录） | `crates/platform/tests/**` | `cargo test -p formatname-platform` |
+| CLI 集成（`std::process::Command` 手写 harness） | `crates/cli/tests/**` | `cargo test -p fmn` |
+| 引擎契约 / composables（fake engine） | `src/engine/__tests__/**`、`src/composables/__tests__/**` | `pnpm test:run` |
+| 组件（只测渲染与交互） | `src/components/__tests__/**` | `pnpm test:run` |
+| i18n / 码表 | `src/i18n/__tests__/**` | `pnpm test:run` |
+| 发布脚本 | `scripts/__tests__/**` | `pnpm test:run` |
+| 端到端 | `scripts/e2e.mjs` | `node scripts/e2e.mjs` |
+| 静态检查 | `scripts/check-*.mjs` | `pnpm check:*` |
 
-`platform.ts` 的 `detectOS()`：桌面端通过 `@tauri-apps/plugin-os` 的 `platform()` 获取，网页端通过 `navigator.userAgent` 推断。命令生成和路径分隔符基于这个结果。**不要假设用户一定在 Windows 上。**
+硬性要求：
 
-## 6. 插件接口（3.0 只留骨架）
+- 改任何核心规则 → 必须新增 / 修改 `spec/conformance` 夹具，并在两端测试里标注 case id（TS `// @case <id>`，Rust `#[case("<id>")]` 或注释）；`pnpm parity` 负责检查两端覆盖。
+- 组件测试不得直接 import 纯函数库；用 fake engine 或真实 web engine。
+- 测试不得依赖宿主平台（`src/test/setup.ts` 固定 UA；需要其它平台时在用例内显式指定）。
+- 手动验收清单：六步走通（Web / 桌面）；刷新或重开恢复进度；桌面状态文件在程序同目录 `data/`、只读目录回退系统路径；安装时询问快捷方式；拖拽有约 180 ms 避让；网页端不出现插件入口；CLI 六步 + `undo` + 与 GUI 计划一致。
 
-### 6.1 插件不是 Tauri 的 Rust 插件
+## 11. CI 与发布
 
-FormatName 的插件是**可独立分发的外部二进制 + 一份 manifest**，由 `pluginHost.ts` 管理生命周期。Tauri 的 plugin 是编译时依赖，无法运行时安装，**不要混用**。
+- `ci.yml`（push / PR）：安装依赖 → `check:boundaries` → `check:version` → `check:parity`（含两端一致性测试）→ `check:skill` → `check:docs` → `cargo fmt --check` → `cargo clippy --workspace -- -D warnings` → `cargo test --workspace` → `pnpm test:run` → `pnpm build`。
+- `release.yml`（`v*` 标签 + `workflow_dispatch`）：`verify` → `web`（Pages + 静态包）/ `desktop`（三端矩阵）/ `cli`（三端矩阵）→ `release`（组装 `artifacts/`、sha256、`manifest.json`、**产物齐全性校验**、中英双表 Release 正文、草稿）。
+- 产物齐全性校验失败 → **不创建 Release**。
+- Release 保持草稿，由维护者手动 Publish；`workflow_dispatch` 只演练不建 Release。
+- 权限：`contents: write`、`pages: write`、`id-token: write`；并发组 `release-${{ github.ref }}`，`cancel-in-progress: false`。
+- `fmn` 体积预算 ≤ 8 MB（`check:size`）；桌面安装包不得包含 `fmn`。
 
-### 6.2 3.0 的插件范围
+## 12. 提交与推送规范
 
-`pluginHost.ts` 提供完整的接口：`registerManifest`、`install`、`uninstall`、`run`、`getInstances`。`PluginMarket.vue` 展示插件列表，其中：
+- **提交信息一律中文**：`<type>: <中文描述>`，`type` 用 Conventional Commits 关键字（`chore` / `feat` / `fix` / `refactor` / `test` / `docs` / `ci` / `style` / `perf`），冒号后必须是中文。
+- 标题约 50 个汉字以内、动词开头、说清「做了什么」；补充说明空一行后用 `-` 分条。
+- 禁止 `update`、`fix bug`、`wip`、`修改`、`提交` 这类无信息量描述；不要中英混杂半句英文。
+- 中文与英文技术名词之间留空格，代码标识符用反引号：`feat: 可拖拽格式编排（vue-draggable-plus，animation: 180）`。
+- 一个提交只做一件事；涉及规则变更的提交必须同时改 `spec/` 与两端测试，并在正文列出受影响的 case id。
+- 不 amend 已推送的提交，不 force-push，`master` 只快进；除维护者明确要求外不推送其它分支；标签只在发布流程里创建，且只推本次标签。
 
-- `availableInV3: true` 的条目可以正常展示安装按钮（3.0 中可保留一个纯文本插件的占位实现，用于验证调用链）。
-- `availableInV3: false` 的条目（Office、PDF、OCR、图片 / 视频 / 录音语义）显示“即将推出”标签，**安装按钮禁用**，点击时弹出说明：“内容识别将在后续版本提供，3.0 仅基于文件名匹配。”
+## 13. 常见任务速查
 
-**`useAnalysis.ts` 在 3.0 中不调用 `pluginHost.run()`。** 第 5 步的映射完全基于文件名。这是硬性边界，不要在实现过程中“顺手”接入。
+**加一条核心规则**（例：新的匹配边界）
+1. 改 `spec/<area>.md` 写清规则；2. 在 `spec/conformance/<area>.json` 加 case（含反例）；3. 改 `packages/core-ts`；4. 改 `crates/core`；5. 两端测试标注 case id；6. `pnpm parity` + `pnpm test:run` + `cargo test`；7. 记 `docs/CHANGELOG.md`。
 
-### 6.3 为后续版本预留的调用链
+**加一个 CLI 命令**
+1. `spec/engine-contract.md` 之外先确认是否需要新引擎能力（需要则先加契约）；2. `crates/cli/src/commands/<name>.rs`；3. 注册到命令表与 `help`；4. 退出码与 `--json` 信封；5. `crates/cli/tests/` 加集成测试；6. 若 skill 需要提及，更新 `skills/fmn/SKILL.md` 并跑 `check:skill`。
 
-`pluginHost.run(pluginId, filePath, options)` 的签名在 3.0 就定好：返回 `AsyncIterable<ExtractResult>` 或 `Promise<ExtractResult>`，带 `signal: AbortSignal`。Rust 侧 `plugin_bridge.rs` 提供 `run_plugin` 命令的骨架，3.0 中不注册到 `invoke_handler`。这样 3.1 接入时不需要改动接口。
+**加一种 shell**
+1. `spec/shell-commands.md` 写引用规则；2. 加 `spec/conformance/shell-commands.json` case；3. 两端实现；4. 前端 shell 菜单与 `defaultShellFor`；5. 三语标签。
 
-## 7. 明确禁止的事项
+**改产物名或新增产物**
+1. 只改 `spec/release-assets.json`；2. `scripts/release-assets.mjs` / `release-notes.mjs` 跟随；3. `scripts/__tests__` 更新；4. README×3 的下载表；5. `pnpm check:docs`。
 
-- ❌ 不要在 `components/` 中直接 `import { invoke }` 或 `import { Store }`。
-- ❌ 不要在 3.0 中实现任何内容提取调用。插件接口存在不等于功能存在。
-- ❌ 不要在核心代码中写 `if (extension === '.pdf')` 这类硬编码。
-- ❌ 不要忽略程序目录的可写性。状态文件默认放程序同目录的 `data/`，但目录不可写时必须回退系统路径，不能直接启动失败。
-- ❌ 不要在网页端拒绝持久化花名册。`localStorage` 的体积完全够用，拒绝持久化只会让用户体验倒退。
-- ❌ 不要在花名册被替换时保留旧的映射。
-- ❌ 不要为“避让动画”引入重型动画库。`vue-draggable-plus` 的 `animation` 选项已足够，必要时用 CSS transition 补充，不引入 GSAP / Anime.js。
-- ❌ 不要引入 Pinia / Vuex。状态用 composables 的模块级 `ref` / `reactive`，通过 `useWorkflow()` 共享。
+**加一种界面语言**
+1. `src/i18n/<locale>.ts` 全量补键；2. `spec/messages/<locale>.json`；3. `LOCALES` 注册；4. `src/i18n/__tests__` 的键集合断言；5. README 对应语言文件。
 
-## 8. 测试与验收
+## 14. 迁移期例外
 
-- Vitest 覆盖核心纯函数：`buildNewName`、匹配优先级排序、**六步递进重置逻辑**（重点是第 4 步更换文件来源时的重置）、命令生成（三平台各一组）、`parseFileList`（粘贴文本按行拆分、去空行）。
-- 手动验收清单：
-  - `pnpm dev`（Web）下六步可走通，第 4 步粘贴文件名列表后进入映射，命令生成可执行。
-  - **Web 端刷新页面后，花名册、已选关键词、格式编排、文件列表全部恢复**，不需要重新上传。
-  - `pnpm tauri dev`（桌面）下六步可走通，第 4 步选择文件夹后列出文件，重命名后文件实际改名。
-  - **桌面端（安装版与免安装版）运行后，状态文件都出现在可执行文件同目录的 `data/` 下**；把程序移到只读目录后，状态文件回退到系统标准路径，应用仍可启动。
-  - 安装版安装过程中会询问是否保留桌面 / 开始菜单快捷方式；选择“否”后对应快捷方式不存在。
-  - 关闭应用再打开，`step` 恢复到上次位置。
-  - 第 1 步替换花名册 → 第 2–6 步清空（关键词、格式、映射全清，文件列表保留）；第 2 步改关键词 → 格式清空、映射保留；第 3 步修改格式 → 第 4 步文件列表与第 5 步映射都保留；第 4 步更换文件来源 → 映射清空，关键词与格式保留。
-  - 拖拽格式元素时，其他元素有约 180ms 的平滑避让。
-  - 插件市场中 `availableInV3: false` 的条目显示“即将推出”，按钮禁用。
+在重构完成（手册 Phase 7）之前，仓库里可能同时存在旧路径（`src/lib/*` 的纯函数、Node 版 `cli/`、`src-tauri/src/commands/*`、`pluginHost.ts`、`PluginMarket.vue`）。此时：
 
-## 9. CI 与分发
-
-- `release.yml`：`tauri-action` 构建三平台安装包 + 免安装产物；Windows 额外 `--no-bundle` 单文件 exe；macOS 把 `.app` 压成 zip；Linux 保留 `.deb` 和 `.AppImage`。
-- **免安装版构建时不再需要写 `portable.flag`**：桌面端默认就把数据放在程序同目录的 `data/`。安装器通过 `installer-hooks.nsh` 询问是否保留桌面 / 开始菜单快捷方式。
-- **Web 部署单独 job**：`pnpm build` 后 `actions/deploy-pages` 推送到 GitHub Pages。Web 构建不需要 Rust，可以和 Tauri 构建并行。
-- **CLI 单独 job**：`pnpm build:cli` 用 Vite 打包 + Node SEA 生成**单文件可执行程序**（Windows `fmn.exe` / macOS、Linux `fmn`），CI 在三平台矩阵各构建一份并上传 artifact，再由 `release-assets` job 附加到 Release。目标机器不需要 Node；**不随桌面安装包分发**（CLI 约 82 MB，安装包只装 GUI）。
-- 插件二进制的分发不在主应用的 Release 中，3.0 也不实际分发插件二进制。
-
-## 10. 提交粒度与提交信息规范
-
-### 10.1 硬性规则：提交信息一律使用中文
-
-**所有提交信息必须使用中文撰写。** 具体约定：
-
-- 格式为 `<type>: <中文描述>`。`type` 沿用 Conventional Commits 的英文关键字（`chore` / `feat` / `fix` / `refactor` / `test` / `docs` / `ci` / `style` / `perf`），**冒号之后的部分必须用中文**，不使用英文描述。
-- 标题行控制在约 50 个汉字以内，以动词开头，说清「做了什么」而不是「改了哪些文件」。
-- 需要补充说明时，空一行后写中文正文，用 `-` 分条列要点。
-- 禁止 `update`、`fix bug`、`wip`、`修改`、`提交` 这类无信息量的描述；也不要中英混杂写半句英文。
-- 中文与英文技术名词之间保留空格，代码标识符用反引号包裹，例如 `feat: 可拖拽格式编排（vue-draggable-plus，animation: 180）`。
-- 回退提交同样用中文，如 `revert: 回滚第 5 步映射队列的错误配对逻辑`。
-
-### 10.2 建议的 11 个提交
-
-按下列粒度拆分提交，每条提交只做一件事（中文描述里出现「与」时，说明两部分必须同时成立，不能只做一半）：
-
-1. `chore: 搭建 Vite + Vue3 + Vitest 脚手架、Tauri 2 与 backend 适配层`
-2. `feat: 六步外壳、步骤切换动画与主题变量`
-3. `feat: 工作流状态持久化（桌面 appDataDir + 便携模式 + Web localStorage）`
-4. `feat: 花名册解析（文件 / CSV 粘贴 / Excel 粘贴）`
-5. `feat: 关键字统计与优先级排序`
-6. `feat: 可拖拽格式编排（vue-draggable-plus，animation: 180）`
-7. `feat: 文件来源输入（Web 粘贴列表 / 桌面选目录）与工作流重置规则`
-8. `feat: 文件名匹配与映射队列`
-9. `feat: 插件宿主骨架与插件市场界面（availableInV3 标记）`
-10. `feat: 重命名执行（桌面）与命令生成（Web）`
-11. `ci: 发布工作流、Pages 部署与便携标记`
+- 以 `upgrade/UPGRADE-MANUAL.md` 的阶段为准，**不要在新旧两套之间混用**（例如不要让 `src/engine/web` 直接 import 旧的 `src/lib` 纯函数）。
+- 本文件描述的是**目标态**；与现状不一致处，以手册的阶段任务为准，并在完成对应 Phase 后回写本文件。
+- 手册不存在时（其他贡献者克隆仓库），按本文件的目标态实现，并在 PR 里说明与现状的差异。

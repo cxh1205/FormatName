@@ -1,157 +1,263 @@
-# FormatName 3.0
+<div align="center">
+  <img src="public/app-icon.png" width="96" alt="FormatName" />
 
-> 从花名册到统一命名，六步完成。本地优先，接口预留，一份代码覆盖桌面与网页。
+  <h1>FormatName</h1>
 
-FormatName 是一个**跨平台作业文件批量重命名工具**。它从 Excel / CSV（或从 Excel 粘贴的表格）中读取花名册，根据你选择的关键字匹配散乱命名的作业文件，生成统一格式的新名称，并告诉你谁没交、谁交重了。3.0 版本基于 **Tauri 2 + Vue 3** 重写，桌面端支持 Windows / macOS / Linux（安装版 + 免安装版），网页端以“生成终端命令”的方式提供同等核心能力。**花名册必须是表格**（`.xlsx` / `.xls` / `.csv`），纯 `.txt` 不作为花名册来源。
+  <p><strong>从花名册到统一命名，六步完成。</strong><br />本地优先 · 可撤销 · 桌面 / 网页 / 命令行三栖</p>
+
+  <p>
+    简体中文 ·
+    <a href="README.en-US.md">English</a> ·
+    <a href="README.zh-TW.md">繁體中文</a>
+  </p>
+
+  <p>
+    <a href="https://github.com/cxh1205/FormatName/releases/latest"><img alt="release" src="https://img.shields.io/github/v/release/cxh1205/FormatName?label=release" /></a>
+    <a href="LICENSE"><img alt="license" src="https://img.shields.io/github/license/cxh1205/FormatName" /></a>
+    <a href="https://github.com/cxh1205/FormatName/actions/workflows/release.yml"><img alt="release build" src="https://img.shields.io/github/actions/workflow/status/cxh1205/FormatName/release.yml?label=release%20build" /></a>
+    <img alt="platforms" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Web-informational" />
+  </p>
+
+  <p>
+    <a href="https://cxh1205.github.io/FormatName/">🌐 打开网页版</a> ·
+    <a href="https://github.com/cxh1205/FormatName/releases/latest">⬇️ 下载桌面版与 fmn</a>
+  </p>
+</div>
+
+---
+
+## 这是什么
+
+FormatName 是一个**批量重命名工具**，专为「有一份花名册、有一堆命名混乱的作业文件」这种场景设计：
+读入 Excel / CSV 花名册 → 选出用于匹配的列 → 编排新文件名格式 → 列出文件 → 把文件对应到学生 → 执行改名。
+
+- **不猜、不联网、不上传**：只读文件名与花名册，匹配过程完全在你本机完成。
+- **可撤销**：桌面端与命令行每次执行都写清单（manifest），可以一键还原。
+- **三栖同一套逻辑**：桌面端与 `fmn` 命令行用 Rust 实现，网页端用 TypeScript 实现，两套实现由同一份规范与一致性测试约束。
+- **状态持久**：关掉再打开会回到你上次所在的步骤；回到前面替换数据时，后续步骤自动重置。
 
 ## 六步工作流
 
-FormatName 3.0 把整个操作拆成**六个递进的阶段**，你随时可以回到上一步修改，但只有当前步骤的数据就绪后，下一步才会解锁：
-
-```
-1. 传花名册  ── 上传表格 / 粘贴 CSV / 粘贴 Excel 内容，确认表头
-2. 选关键词  ── 查看每列的统计信息，按推荐策略勾选参与匹配的列
-3. 排新格式  ── 拖拽编排命名格式，分隔符是独立可拖拽的元素
-4. 列文件名  ── 网页端粘贴 / 上传文件名列表；桌面端选择作业文件夹
-5. 对新旧名  ── 默认展示全部文件，待处理置顶，核对每个文件的新旧名称
-6. 改文件名  ── 桌面端直接重命名；网页端复制命令到终端执行
+```mermaid
+flowchart LR
+  S1[1 传花名册] --> S2[2 选关键词] --> S3[3 排新格式] --> S4[4 列文件名] --> S5[5 对新旧名] --> S6[6 改文件名]
+  S6 -. 可回到任意步骤修改 .-> S1
 ```
 
-**第 4 步是 3.0 新增的关键分界**：前三步决定“拿什么去匹配”，第 4 步决定“对哪些文件做匹配”。网页端和桌面端在第 4 步的形态不同（粘贴列表 vs 选择文件夹），但产出统一为 `FileEntry[]`，第 5 步的映射逻辑完全共享。
+| 步骤 | 你要做的事 | 关键细节 |
+| :--- | :--- | :--- |
+| 1 传花名册 | 上传 `.xlsx` / `.xls` / `.xlsm` / `.csv` / `.tsv`，或粘贴 CSV / Excel 内容 | 粘贴 Excel 时优先读 `text/html` 还原行列；可切换首行是否为表头；重名表头自动编号 |
+| 2 选关键词 | 查看每列统计，勾选参与匹配的列 | 默认勾选所有无重复值的列：号码类优先、姓名类次之；短序号、日期、长文本会被跳过并说明原因 |
+| 3 排新格式 | 拖拽字段与分隔符，实时预览 | 分隔符是独立元素，可重复；非法文件名字符会标红并拦截 |
+| 4 列文件名 | 桌面端选择作业文件夹；网页端粘贴文件名列表或上传 `.txt` | 网页端提供各 shell 的「列出文件名」命令（含写入剪贴板） |
+| 5 对新旧名 | 核对每个文件的新旧名称，手动映射或自由命名 | 默认展示全部文件、待处理置顶；重名自动加 `(1)` `(2)` |
+| 6 改文件名 | 桌面端直接执行；网页端复制命令到终端 | 桌面端可撤销本次重命名；网页端提供回退命令 |
 
-**状态是持久的**：桌面端和网页端都会记住你走到哪一步。如果你上一次已经选好了花名册、关键字和格式，再次打开时会**直接回到你上次所在的阶段**。网页端的花名册内容会被保存在浏览器本地，不需要每次重新上传。如果你回到前面的步骤并替换了数据，后续步骤会自动重置，重新走递进流程。
+## 功能一览
 
-## 快速试用（样例文件）
+| 能力 | 网页版 | 桌面版 | `fmn` 命令行 |
+| :--- | :---: | :---: | :---: |
+| 花名册解析（xlsx / xls / csv / tsv / 粘贴） | ✅ | ✅ | ✅ |
+| 列统计与关键词推荐 | ✅ | ✅ | ✅ |
+| 命名格式编排 / 模板 | ✅ | ✅ | ✅ |
+| 列出目录文件 | 粘贴列表 | ✅ | ✅（支持递归、过滤、排序） |
+| 文件名匹配与手动映射 | ✅ | ✅ | ✅ |
+| 生成终端命令（五种 shell） | ✅ | ✅ | ✅ |
+| 直接执行重命名 | — | ✅ | ✅（默认 dry-run） |
+| 撤销（manifest / undo） | 回退命令 | ✅ | ✅ |
+| 状态持久化 | 浏览器本地 | 程序目录 `data/` | 与桌面版共享 |
+| 三语界面（简体 / 繁體 / English） | ✅ | ✅ | ✅ |
+| 主题色与亮 / 暗模式 | ✅ | ✅ | — |
+| 内容识别插件 | — | 接口预留 | — |
 
-想先跑一遍完整流程，用下面两份样例即可（大约 2 分钟）。
+## 快速开始
 
-### 1. 生成样例作业文件
+### 网页版（30 秒）
 
-把脚本保存为 `make_samples.py`，放到一个**空文件夹**里运行 `python make_samples.py`。
-文件名故意包含中文、空格、序号和“新建”前缀，用来验证匹配、重复处理与自然排序：
+打开 <https://cxh1205.github.io/FormatName/>，依次走完六步即可。第 4 步把文件名粘贴进来（每行一个），
+第 6 步选择你用的终端格式并复制命令，到作业文件夹里执行。
 
-```python
-from pathlib import Path
+想立刻试一遍，可以先用下面这份花名册（在第 1 步选「粘贴 Excel 内容」后粘贴）：
 
-samples = [
-    "张三的作业.doc",
-    "李四 作业.pdf",
-    "王五.docx",
-    "新建PowerPoint文档.pptx",
-    "2024004.txt",
-]
-
-for name in samples:
-    Path(name).write_text("FormatName 样例文件，仅用于测试批量重命名。\n", encoding="utf-8")
-
-print(f"已生成 {len(samples)} 个样例文件：")
-for name in samples:
-    print(" -", name)
-```
-
-### 2. 准备花名册
-
-把下面的 HTML 保存为 `roster.html`，用浏览器打开，**选中渲染出来的整个表格并复制**；
-回到 FormatName 第 1 步，在「粘贴 Excel 内容」区域按 Ctrl / Cmd + V（浏览器复制会同时带上 `text/html`，能还原行列）。
-
-| 姓名 | 学号    | 班级 |
-| :--- | :------ | :--- |
+| 姓名 | 学号 | 班级 |
+| :--- | :--- | :--- |
 | 张三 | 2024001 | 三班 |
 | 李四 | 2024002 | 三班 |
 | 王五 | 2024003 | 四班 |
-| 赵六 | 2024004 | 四班 |
-| 孙七 | 2024005 | 四班 |
 
-也可以把表格内容粘进 Excel，另存为 `.csv` / `.xlsx` 后在第 1 步用「上传文件」导入。
+再准备几个文件名（每行一个）粘贴到第 4 步：
 
-### 3. 走一遍六步
+```text
+张三的作业.docx
+李四 作业.pdf
+2024003.txt
+新建PowerPoint文档.pptx
+```
 
-- 第 2 步：自动勾选所有无重复值的列，号码类（学号、工号、身份证、手机号、邮箱等）优先，姓名类次之；3 位以内的纯数字序号、日期与超长文本不推荐。
-- 第 3 步：建议排成 `{姓名}_{学号}`，分隔符 `_` 从下方拖入。
-- 第 4 步：网页端点「获取文件名列表」旁的 ⓘ，按系统提示在该文件夹打开终端，执行 `dir /b /a-d`（PowerShell 用 `Get-ChildItem -File -Name`，macOS / Linux 用 `ls -1p | grep -v '/$'`），把输出粘贴回来。
-- 第 5 步：`0003.txt` 与 `新建PowerPoint文档.pptx` 会留在待处理队列，可以手动映射或自由命名。
-- 第 6 步：网页端选择你用的终端格式后复制命令；桌面端直接点「执行重命名」。
+### 桌面版
 
-## 核心能力与插件边界
+1. 到 [最新 Release](https://github.com/cxh1205/FormatName/releases/latest) 下载对应系统的产物（见下表）。
+2. **安装版**：Windows 双击 `*-setup.exe`（安装时会询问是否保留桌面 / 开始菜单快捷方式）；macOS 打开 `.dmg` 拖入「应用程序」；Linux 用 `sudo apt install ./FormatName_*_amd64.deb`。
+3. **便携版**：解压 / 直接运行即可，数据写在程序同目录的 `data/`，删除目录就等于彻底清理。
 
-FormatName 3.0 的设计原则是：**文件名校验是核心，永远免费、永远可用；内容级识别是插件，3.0 只预留接口，后续版本逐步实现。**
+### 命令行 `fmn`
 
-| 层级 | 能力 | 3.0 状态 |
-|---|---|---|
-| 核心 | 基于文件名的关键字匹配、格式编排、手动映射、命令生成 / 执行 | **已实现** |
-| 插件接口 | 插件清单、安装源、调用链、进度与取消协议 | **已预留** |
-| 内容识别插件 | 纯文本 / Office / PDF / OCR / 多媒体语义 | **接口就绪，功能待后续版本实现** |
+```bash
+# 下载对应平台的单文件后放进 PATH（不需要安装 Node）
+fmn doctor                                   # 环境自检
+fmn e2e --roster 名单.xlsx --folder ./作业    # 一键跑完六步，默认只生成方案
+fmn run --yes                                # 确认后真正执行
+fmn undo                                     # 需要时一键还原
+```
 
-插件市场在 3.0 中会展示接口骨架和规划中的插件条目，但**内容识别功能本身不在 3.0 的范围内**。这样做的目的是：先把“文件名匹配”这条主线做扎实，同时让后续版本能在不重构核心代码的前提下接入内容识别。
+## 下载
 
-## 技术架构
+所有产物（含 SHA-256 校验和）都在 [最新 Release](https://github.com/cxh1205/FormatName/releases/latest) 页面。
+文件名里的 `<版本>` 以页面为准。
 
-FormatName 3.0 采用 **Vite + Vue 3 + Vitest 的单页面应用（SPA）** 作为前端，桌面端由 **Tauri 2** 承载，网页端是同一份前端代码的纯浏览器构建。这个选择带来的直接好处是：**页面切换不刷新，六步之间的过渡动画可以完全在前端控制**，桌面端和网页端的 UI 体验保持一致。
+| 系统 | 安装版 | 便携版 | 命令行 |
+| :--- | :--- | :--- | :--- |
+| Windows 10 / 11（64 位） | `FormatName_<版本>_x64-setup.exe` | `FormatName_<版本>_x64-portable.exe` | `fmn-<版本>-windows-x86_64.exe` |
+| macOS（Apple Silicon） | `FormatName_<版本>_aarch64.dmg` | `FormatName_<版本>_aarch64-portable.zip` | `fmn-<版本>-macos-aarch64` |
+| macOS（Intel） | `FormatName_<版本>_x86_64.dmg` | `FormatName_<版本>_x86_64-portable.zip` | `fmn-<版本>-macos-x86_64` |
+| Linux（x86_64） | `FormatName_<版本>_amd64.deb` | `FormatName_<版本>_amd64.AppImage`、`FormatName_<版本>_amd64-portable.tar.gz` | `fmn-<版本>-linux-x86_64` |
+| 任意 | 网页版：<https://cxh1205.github.io/FormatName/> | — | — |
 
-前后端的分工遵循一条简单的规则：**Rust 只做 OS 和磁盘的事，TypeScript 拥有领域逻辑和界面。** Rust 侧负责读取文件列表、执行 `rename`、读写状态文件、在插件启用时调用外部二进制；匹配算法、格式编排、映射决策、统计计算、插件状态管理全部在 Vue / TypeScript 中完成。桌面端和网页端共享同一套业务逻辑，唯一的差异收敛在一个**运行时适配层**里：它检测当前是 Tauri 还是浏览器，决定“重命名”是 `invoke()` 还是“生成命令文本”。
+> 便携版与 `fmn` 自 v3.1.1 起随 Release 发布；更早的版本只提供安装版。
+> Linux 的 `.AppImage` 体积较大（内置 WebKitGTK），下载后需要 `chmod +x`；`tar.gz` 便携包需要系统已装 WebKitGTK。
+> 安装包**不包含** `fmn`，命令行需要单独下载。
 
-**持久化位置**：
+## `fmn` 命令行
 
-- **桌面端（安装版与免安装版一致）**：状态文件放在**可执行文件同目录的 `data/`**，删除或卸载程序目录即可一次清干净。程序目录不可写时（例如装在 `Program Files`、`/Applications` 或只读介质上）自动回退到系统标准路径：macOS 为 `~/Library/Application Support/`，Windows 为 `AppData/Roaming/`，Linux 为 `~/.local/share/`。AppImage 会优先使用 `.AppImage` 文件所在目录。
-- **网页端**：使用 `localStorage`，保存步骤状态、关键字选择、格式编排，以及**花名册内容本身**（几百行数据的 JSON 体积很小），避免用户刷新或关闭页面后重复上传。
-
-## 界面与交互
-
-- **主题**：默认紫色，可在设置中更换主色；亮色 / 暗色跟随系统，也可手动切换。
-- **语言**：设置中可在简体中文 / 繁體中文 / English 之间切换，选择会被记住；切换语言不会改动当前工作流状态。
-- **风格**：现代简约，有交互反馈，但动画克制，不追求华丽的过渡效果。
-- **拖拽**：编排命名格式时，被拖拽元素之外的其他元素会**平滑避让**，而不是瞬间跳位。
-- **无重型 UI 库**：界面用原生 CSS + CSS 变量构建，避免因组件库的样式体系而牺牲“简约”和“可控”。
-
-## 下载与使用
-
-- **桌面安装版**：Windows `.exe`（NSIS），macOS `.dmg`，Linux `.deb`。安装时会询问是否保留桌面 / 开始菜单快捷方式。
-- **桌面免安装版**：Windows 单文件 `.exe`，macOS `.app.zip`，Linux `.AppImage`。
-- **网页版**：直接访问 GitHub Pages 部署的 SPA。浏览器无法直接操作本地文件，所以网页端输出的是重命名命令，支持 **PowerShell / CMD / Git Bash / macOS Bash / Linux Bash**，由你复制到终端执行；第 4 步还提供列出文件名的对应命令。命令面板里的 ⓘ 会按你的系统说明如何在该文件夹打开终端。
-- **命令行 `fmn`**：与 GUI 同源的六步 CLI，**不随桌面安装包分发**，需要时从 Release 单独下载，见下一节。
-
-不签名是首版的明确选择。macOS 和 Windows 可能会提示“未知开发者”，在系统设置中允许即可。FormatName 不收集任何数据，不发起任何后台网络请求。
-
-## 命令行工具 `fmn`
-
-`fmn` 覆盖与 GUI 相同的六步流程，匹配 / 命名 / 推荐 / 计划全部复用同一份 TypeScript 纯函数。
+`fmn` 与桌面版共享同一套匹配、命名与状态契约，既能逐步行进，也能一条命令跑完。
 
 ### 安装
 
-- **独立文件**：Release 里按平台提供单个可执行文件 `fmn-<版本>-windows-x64.exe` / `fmn-<版本>-macos` / `fmn-<版本>-linux-x64`，**不需要安装 Node**；放到 PATH 里的任意目录即可（例如 Windows 的 `%LOCALAPPDATA%\Programs\fmn`）。文件约 82 MB，因为内置了 Node 运行时。
-- **不随安装包分发**：桌面安装包只装 GUI；需要 CLI 时从 Release 下载上面的单文件。这样安装包保持约 10 MB，不会被 82 MB 的 CLI 撑大。
+把下载到的单文件放进 PATH 里的任意目录即可：
+
+```bash
+# macOS / Linux
+install -m 755 fmn-<版本>-macos-aarch64 /usr/local/bin/fmn
+
+# Windows（PowerShell）
+New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Programs\fmn"
+Move-Item fmn-<版本>-windows-x86_64.exe "$env:LOCALAPPDATA\Programs\fmn\fmn.exe"
+setx PATH "$env:PATH;$env:LOCALAPPDATA\Programs\fmn"
+```
+
+桌面版的「设置 → 命令行 fmn」会显示是否已安装、版本是否一致，并提供下载入口。
 
 ### 常用命令
 
-```bash
-fmn status [--json]                 # 进度 + 下一步建议 + 配置路径
-fmn roster 名单.xlsx                # 导入花名册
-fmn keywords --list --json          # 列统计 + 内置推荐（供 AI 选择）
-fmn keywords --set 姓名,学号
-fmn format --preset name_id         # 或 --custom "{姓名}-{学号}"
-fmn files --folder ./作业
-fmn map --auto
-fmn run --dry-run                   # 生成方案（默认安全）
-fmn run --yes                       # 真正执行
-fmn e2e --roster 名单.xlsx --folder ./作业   # 一键跑完六步（默认 dry-run）
-fmn config                          # 输出配置文件路径
-fmn skill show                      # 输出供 AI 使用的 skill
-fmn uninstall
+```text
+fmn status [--json]                     进度、阻塞原因、下一步建议、状态来源
+fmn doctor [--json]                     环境自检（数据目录、安装版、PATH、skill）
+fmn app [--json]                        已安装桌面版的位置、版本与数据目录
+
+fmn roster 名单.xlsx [--sheet 1]        导入花名册（也支持 - 从标准输入读）
+fmn keywords --list [--json]            列统计 + 推荐（供人或 AI 选择）
+fmn keywords --set 姓名,学号            指定关键词与优先级
+fmn format --preset name_id             预设：all / name_id / id_name / name / id
+fmn format --custom "{姓名}-{学号}"      自定义模板
+fmn files --folder ./作业 --recursive   列出文件（可 --include / --exclude / --sort）
+fmn map --auto                          自动匹配并采纳可信结果
+fmn map --set 报告.docx=3               手动映射：文件 = 花名册行号（0 起）
+fmn map --custom 报告.docx=新名字.docx   自由命名
+
+fmn plan [--report out.json]            只算方案（不改盘）
+fmn run --dry-run                       同上（默认行为）
+fmn run --yes                           真正执行，并写 manifest
+fmn undo [--dry-run] [--yes]            按 manifest 还原
+fmn verify                              校验目录与最近一次清单是否一致
+
+fmn skill install [--agent claude|codex|generic]   安装供 AI 使用的 skill
+fmn completion bash|zsh|fish|powershell            生成补全脚本
+fmn uninstall [--dry-run] [--yes]
 ```
 
-- 所有命令支持 `--json`，便于脚本与 AI 消费结构化结果。
-- `run` 默认 dry-run；只有 `--yes` 才改文件，执行时写 `rename-manifest.json` 便于回查。
-- 配置文件默认在用户目录（`%APPDATA%\fmn\fmn.config.json` / `~/.config/fmn/fmn.config.json`），可用 `--config` 或 `FNM_CONFIG` 覆盖；结构复用 GUI 的 `WorkflowState`。
-- 更多用法见 `fmn help` 与 [skills/fmn/SKILL.md](skills/fmn/SKILL.md)。
+### 给脚本与 AI
 
-## 仓库结构
+- 所有命令支持 `--json`，输出统一信封：`{ "ok": true, "data": …, "meta": { "version", "stateSource", "dataDir" } }`；出错时为 `{ "ok": false, "error": { "code", "message", "hint" } }`。
+- 退出码：`0` 成功、`1` 一般错误、`2` 用法错误、`3` 状态未就绪、`4` 计划含问题、`5` 执行部分失败、`6` 锁或权限、`7` 目标不存在、`8` 状态冲突。
+- `fmn skill install` 会把 `SKILL.md` 与参考文档一起装到常见 agent 的 skills 目录；`fmn skill doctor` 校验安装结果与版本漂移。
 
-- `src/`：GUI（Vue 3 前端），`src/lib/` 是与 CLI 共用的纯逻辑核心。
-- `cli/`：`fmn` 命令行工具，独立编译 / 打包（Node SEA 单文件）。
-- `src-tauri/`：Tauri 2 桌面外壳与 Rust 命令。
-- `skills/fmn/SKILL.md`：供 AI 使用的 skill，是 CLI 内置 skill 的唯一来源。
-- `docs/`：`ROADMAP.md`、`CHANGELOG.md`。
+### 安全约定
+
+- **默认不改盘**：`plan` / `run` 默认只输出方案，只有 `--yes` 才真正改名。
+- **可回退**：每次执行写 `rename-manifest-<时间戳>.json`，`fmn undo` 据此还原；目标已存在时拒绝覆盖。
+- **两阶段改名**：先改临时名再改目标名，`a → b`、`b → a` 互换也不会互相覆盖。
+- **不越界**：文件名必须是单段，拒绝路径穿越；不联网、不读文件内容、不删除你的文件。
+
+### 与桌面版共享状态
+
+如果系统里装了桌面版，`fmn` 会自动找到它的安装路径并复用同一份状态文件：在命令行里导入的花名册、选好的关键词与格式，打开桌面版就能接着用（反之亦然）。
+
+```bash
+fmn app            # 看探测到的安装版与数据目录
+fmn --isolated …   # 这次不想动桌面版的状态
+fmn --data-dir …   # 显式指定数据目录
+```
+
+## 数据与隐私
+
+- **不收集、不上传**：FormatName 不发起任何后台网络请求（唯一的联网动作是你主动点击「下载 fmn」或打开 Release 链接）。
+- **桌面端**：状态写在程序所在目录的 `data/`（便携版与安装版一致），删掉程序目录即可一次清干净；目录不可写时自动回退到系统标准路径。
+- **网页端**：状态（含花名册内容）保存在浏览器 `localStorage`，刷新或重开页面都能接着做。
+- **只读文件名**：匹配完全基于文件名与花名册，不读取文件内容。
+
+## 架构概览
+
+```
+前端（Vue 3） ── engine 契约 ──┬─ Web 引擎  → packages/core-ts（TypeScript 纯逻辑）
+                              └─ 桌面引擎  → Tauri IPC → crates/core + crates/platform（Rust）
+命令行 fmn ────────────────────────────────→ crates/core + crates/platform（Rust）
+```
+
+- **一套契约**：`src/engine/contract.ts` 定义前端能用的全部领域能力，组件与 composables 只依赖它。
+- **两套引擎**：桌面端与命令行用 Rust（原生、小体积、直接操作文件系统）；网页端用 TypeScript（浏览器限制）。
+- **行为一致**：规则写在 `spec/`，两端测试读同一份一致性夹具（`spec/conformance`），任何一侧漏实现都会让 CI 失败。
+- **外壳很薄**：Tauri 命令只做参数转换，CLI 只做参数解析与输出，领域逻辑全部在 `core`。
+
+## 已知限制与常见问题
+
+| 问题 | 说明 |
+| :--- | :--- |
+| 网页版能直接改名吗？ | 不能。浏览器不允许网页改本地文件，网页端输出可粘贴执行的终端命令（支持 PowerShell / CMD / Git Bash / macOS Bash / Linux Bash）。 |
+| 网页版能列目录吗？ | 不能。请用第 4 步给出的命令列出文件名后粘贴回来。 |
+| 支持按文件内容识别吗？ | 目前只做文件名匹配。内容识别接口已预留，尚未实现。 |
+| 提示「未知开发者」？ | 安装包尚未签名。macOS：右键 → 打开，或 `xattr -dr com.apple.quarantine /Applications/FormatName.app`；Windows：SmartScreen → 更多信息 → 仍要运行。 |
+| 便携版和安装版有什么区别？ | 逻辑完全一致，区别只在分发方式与卸载方式；两者都把数据写在程序目录的 `data/`。 |
+| `fmn` 需要 Node 吗？ | 不需要，它是原生单文件可执行程序。 |
+
+## 贡献
+
+欢迎任何形式的贡献：报问题、提建议、补文档、写代码。
+
+1. **报问题**：附上系统、版本、复现步骤；桌面端请附 `data/` 下的日志，命令行请附 `fmn doctor --json` 输出。
+2. **提建议**：先开 issue 讨论，避免直接写一大段实现。
+3. **提交 PR**：
+   - Fork 后从 `master` 切分支，一次 PR 只做一件事；
+   - 提交信息使用中文，格式 `<type>: <中文描述>`（详见 [AGENTS.md](AGENTS.md) 第 12 节）；
+   - 改动领域规则时，先改 `spec/` 与一致性夹具，再改两端实现；
+   - 新增界面文案请同时补简体中文 / 繁體中文 / English 三份；
+   - 同步更新 README（三种语言）。
+4. **本地必跑检查**：
+
+   ```bash
+   pnpm install
+   pnpm test:run && pnpm build
+   pnpm parity                       # 两端一致性
+   cargo test --workspace && cargo clippy --workspace -- -D warnings
+   ```
+
+5. **不会合并的改动**：引入后台网络请求、接入内容识别（接口已预留）、引入 Pinia / Tailwind / 组件库等重型依赖、重写界面视觉。
+
+讨论时请对事不对人，聚焦问题本身与可复现的事实。
 
 ## 许可
 
-MIT。
+[MIT](LICENSE) © FormatName contributors
+
+## 致谢
+
+[Tauri](https://tauri.app/) · [Vue](https://vuejs.org/) · [Vite](https://vite.dev/) · [Rust](https://www.rust-lang.org/) · [SheetJS](https://sheetjs.com/) · [calamine](https://github.com/tafia/calamine) · [clap](https://github.com/clap-rs/clap) · [vue-draggable-plus](https://github.com/Alfred-Skyblue/vue-draggable-plus) · [PapaParse](https://www.papaparse.com/) · [VueUse](https://vueuse.org/)
