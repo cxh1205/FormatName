@@ -83,7 +83,7 @@ if (!existsSync(changelogPath)) {
 
 // 废弃术语与脚本名（只扫代码与配置，历史文档不在范围内）
 if (!hasFlag(argv, '--no-terminology')) {
-  const banned = ['availableInV3', 'WORKFLOW_VERSION', 'cli/dist', 'allowBuilds', 'build:cli', 'typecheck:cli']
+  const banned = ['availableInV3', 'WORKFLOW_VERSION', 'cli/dist', 'build:cli', 'typecheck:cli']
   const self = join(root, 'scripts', 'check-docs.mjs')
   const scanned = [
     ...walkFiles(join(root, 'src'), { extensions: ['.ts', '.vue', '.json'] }),

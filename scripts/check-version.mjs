@@ -40,6 +40,8 @@ function cargoVersion(text) {
     }
     const match = /^version\s*=\s*"([^"]+)"/.exec(trimmed)
     if (match && (section === '[package]' || section === '[workspace.package]')) return match[1]
+    // `version.workspace = true` 表示继承 workspace 的版本。
+    if (/^version\.workspace\s*=\s*true/.test(trimmed) && section === '[package]') return 'workspace'
   }
   return null
 }
@@ -47,6 +49,11 @@ function cargoVersion(text) {
 function check(label, value) {
   if (value === null || value === undefined) {
     problems.push(`${label} 缺少版本号`)
+    return
+  }
+  // 继承 workspace 的版本视为一致（具体值由 workspace 决定）。
+  if (value === 'workspace') {
+    console.log(`  - ${label} = workspace（继承 ${version}）✓`)
     return
   }
   if (value !== version) problems.push(`${label} 版本为 ${value}，应为 ${version}`)

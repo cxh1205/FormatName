@@ -1,7 +1,7 @@
 {
     "name": "formatname",
     "private": true,
-    "version": "3.1.0",
+    "version": "3.1.1",
     "type": "module",
     "scripts": {
         "dev": "vite",
@@ -10,6 +10,7 @@
         "test": "vitest",
         "test:run": "vitest run",
         "parity": "node scripts/run-parity.mjs",
+        "sync:version": "node scripts/sync-version.mjs",
         "check:boundaries": "node scripts/check-boundaries.mjs",
         "check:version": "node scripts/check-version.mjs",
         "check:parity": "node scripts/check-parity.mjs",

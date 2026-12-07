@@ -1,8 +1,8 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "FormatName",
-  "version": "3.1.0",
-  "identifier": "com.formatname.cxh",
+  "version": "3.1.1",
+  "identifier": "com.formatname.app",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:5173",
@@ -37,9 +37,6 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "android": {
-      "debugApplicationIdSuffix": ".debug"
-    },
     "windows": {
       "nsis": {
         "installMode": "currentUser",
