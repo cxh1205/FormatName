@@ -12,8 +12,7 @@ const {
   selected,
   suggested,
   skipped,
-  strategyName,
-  strategyReason,
+  reasonText,
   duplicates,
   hasDuplicates,
   ensureDefaults,
@@ -41,13 +40,12 @@ onMounted(ensureDefaults)
     <div v-else class="columns">
       <section class="left">
         <div class="strategy">
-          <span class="chip chip-accent">{{ t('推荐策略：{name}', { name: t(strategyName) }) }}</span>
-          <p class="faint tiny">{{ t(strategyReason, { count: suggested.length }) }}</p>
+          <span class="chip chip-accent">{{ t('推荐依据：{reason}', { reason: reasonText }) }}</span>
           <p v-if="skipped.length > 0" class="faint tiny">
-            {{ t('已跳过不适合参与匹配的列：{headers}', { headers: skipped.join('、') }) }}
+            {{ t('已跳过不适合参与匹配的列：{headers}', { headers: skipped.map((item) => item.header).join('、') }) }}
           </p>
           <p v-if="suggested.length > 0" class="faint tiny">
-            {{ t('推荐勾选：{headers}（可安装插件替换推荐策略）', { headers: suggested.join(' → ') }) }}
+            {{ t('推荐勾选：{headers}', { headers: suggested.join(' → ') }) }}
           </p>
         </div>
 

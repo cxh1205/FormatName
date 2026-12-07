@@ -1,16 +1,17 @@
 /**
- * 关键字统计与优先级。
+ * 列统计与优先级（规范见 spec/keyword-policy.md §1）。
  *
  * 第 2 步的职责是让用户看清每列的数据质量，再决定用哪些列参与文件名匹配。
  * 统计全部是纯函数，输入 RosterData，输出 RosterColumnStats。
  */
 
+import { compareByCodePoint, trimWhitespace } from './text'
 import type { RosterColumnStats, RosterData } from './types'
 
 /** 取某列的全部非空单元格，去首尾空白。 */
 export function columnValues(roster: RosterData, index: number): string[] {
   return roster.rows
-    .map((row) => (row[index] ?? '').trim())
+    .map((row) => trimWhitespace(row[index] ?? ''))
     .filter((value) => value !== '')
 }
 
@@ -25,7 +26,7 @@ export function computeColumnStats(roster: RosterData): RosterColumnStats[] {
     for (const count of counts.values()) {
       if (count > 1) duplicateGroups += 1
     }
-    const allNumeric = values.length > 0 && values.every((value) => /^\d+$/.test(value))
+    const allNumeric = values.length > 0 && values.every((value) => /^[0-9]+$/.test(value))
     return {
       index,
       header,
@@ -34,11 +35,15 @@ export function computeColumnStats(roster: RosterData): RosterColumnStats[] {
       duplicateGroups,
       nonEmptyRate: total === 0 ? 0 : values.length / total,
       allNumeric,
-      maxDigits: allNumeric ? Math.max(...values.map((value) => value.length)) : 0,
-      maxLength: values.reduce((longest, value) => Math.max(longest, value.length), 0),
+      // 位数与长度都按 Unicode 码点计（不是 UTF-16 码元）。
+      maxDigits: allNumeric ? Math.max(...values.map((value) => [...value].length)) : 0,
+      maxLength: values.reduce((longest, value) => Math.max(longest, [...value].length), 0),
     }
   })
 }
+
+/** 规范入口：列统计。 */
+export const columnStats = computeColumnStats
 
 /** 单列里重复出现的取值及次数，按次数降序。第 2 步用它提示“哪些名字撞了”。 */
 export function duplicateValueGroups(roster: RosterData, index: number): { value: string; count: number }[] {
@@ -47,7 +52,7 @@ export function duplicateValueGroups(roster: RosterData, index: number): { value
   return [...counts.entries()]
     .filter(([, count]) => count > 1)
     .map(([value, count]) => ({ value, count }))
-    .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, 'zh-CN'))
+    .sort((a, b) => b.count - a.count || compareByCodePoint(a.value, b.value))
 }
 
 /** 移动数组元素，用于调整关键字的匹配优先级。越界时原样返回。 */

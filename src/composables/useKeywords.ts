@@ -4,8 +4,9 @@ import {
   duplicateValueGroups,
   moveItem,
 } from '../lib/keywords'
-import { getActiveKeywordStrategy, recommendKeywords } from '../lib/keywordStrategy'
-import type { RosterColumnStats } from '../lib/types'
+import { recommendKeywords } from '../lib/keywordStrategy'
+import { messageOf } from '../i18n/messages'
+import type { KeywordSkipReasonCode, RosterColumnStats } from '../lib/types'
 import { useWorkflow } from './useWorkflow'
 
 /** 某一列里重复出现的姓名，用于提示“这些名字会被错误匹配”。 */
@@ -28,19 +29,21 @@ export function useKeywords() {
   /** 已选关键词，顺序即优先级。 */
   const selected = computed<string[]>(() => state.selectedKeywords)
 
-  /** 策略给出的推荐（列名 + 原因）。默认策略：姓名 > 学号 > 重复率为 0 的列。 */
+  /** 策略给出的推荐（列名 + 结论码）。 */
   const recommendation = computed(() => recommendKeywords(stats.value))
 
   /** 推荐勾选的列，顺序即优先级。 */
   const suggested = computed<string[]>(() => recommendation.value.headers)
 
-  /** 策略主动跳过的列（短序号、日期、长文本等）。 */
-  const skipped = computed<string[]>(() => recommendation.value.skipped ?? [])
+  /** 策略主动跳过的列（短序号、日期、长文本等），带原因码。 */
+  const skipped = computed<Array<{ header: string; reasonCode: KeywordSkipReasonCode }>>(
+    () => recommendation.value.skipped,
+  )
 
-  /** 当前生效的推荐策略名，展示在第 2 步。 */
-  const strategyName = computed(() => getActiveKeywordStrategy().name)
-
-  const strategyReason = computed(() => recommendation.value.reason)
+  /** 结论文案：核心只给码，文案在这里按语言映射。 */
+  const reasonText = computed(() =>
+    messageOf('reason', recommendation.value.reasonCode, { count: suggested.value.length }),
+  )
 
   /** 按优先级列出已选列里的重复值，最多保留前 6 条。 */
   const duplicates = computed<DuplicatePreview[]>(() => {
@@ -90,8 +93,7 @@ export function useKeywords() {
     selected,
     suggested,
     skipped,
-    strategyName,
-    strategyReason,
+    reasonText,
     duplicates,
     hasDuplicates,
     ensureDefaults,

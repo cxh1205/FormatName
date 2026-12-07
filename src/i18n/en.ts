@@ -104,9 +104,8 @@ const en: Record<string, string> = {
   '已选 {count} 列': '{count} column(s) selected',
   '还没有花名册数据': 'No roster data yet',
   '请回到第 1 步上传或粘贴花名册。': 'Go back to step 1 to upload or paste a roster.',
-  '推荐策略：{name}': 'Strategy: {name}',
-  '推荐勾选：{headers}（可安装插件替换推荐策略）':
-    'Suggested: {headers} (install a plugin to replace the strategy)',
+  '推荐依据：{reason}': 'Why: {reason}',
+  '推荐勾选：{headers}': 'Suggested: {headers}',
   '列统计': 'Column stats',
   '唯一值越多的列越适合做关键词；非空率低或重复组多，说明这一列容易匹配失败或撞车。':
     'Columns with more unique values work better as keywords; low fill rate or many duplicate groups make matching fail or collide.',

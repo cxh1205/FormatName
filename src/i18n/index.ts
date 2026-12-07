@@ -30,7 +30,7 @@ const dictionaries: Record<Exclude<Locale, 'zh-CN'>, Record<string, string>> = {
   en,
 }
 
-const locale = useStorage<Locale>('formatname.locale', 'zh-CN')
+export const locale = useStorage<Locale>('formatname.locale', 'zh-CN')
 
 function applyHtmlLang(): void {
   if (typeof document !== 'undefined') {
