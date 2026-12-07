@@ -5,7 +5,7 @@
  * 这里按同样的契约造一份空状态，推进 / 重置规则直接复用 workflowRules。
  */
 
-import { WORKFLOW_VERSION, type WorkflowState } from '../../src/lib/types'
+import { STATE_SCHEMA_VERSION, type WorkflowState } from '../../src/lib/types'
 import { clampStepToData } from '../../src/lib/workflowRules'
 
 export function createEmptyState(): WorkflowState {
@@ -17,7 +17,9 @@ export function createEmptyState(): WorkflowState {
     formatSegments: [],
     fileSource: { mode: 'pasted-list', entries: [] },
     mappings: [],
-    version: WORKFLOW_VERSION,
+    version: STATE_SCHEMA_VERSION,
+    revision: 0,
+    updatedAt: '',
   }
 }
 

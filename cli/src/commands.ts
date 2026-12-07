@@ -83,14 +83,49 @@ function rosterSummary(state: WorkflowState) {
   }
 }
 
+/** 核心只返回码，CLI 侧按码表映射成中文文案。 */
+const REASON_TEXT: Record<string, string> = {
+  RECOMMENDED: '已推荐 {count} 列：号码类优先，姓名类次之，其余唯一列一并勾选',
+  FALLBACK_UNIQUE: '没有无重复列，先选唯一值最多的一列',
+  NONE: '没有适合作为关键词的列（短序号或长文本不建议参与匹配）',
+}
+
+const BLOCK_TEXT: Record<string, string> = {
+  NO_ROSTER: '请先解析花名册',
+  NO_KEYWORD: '至少勾选一个关键词列',
+  NO_FORMAT_FIELD: '命名格式中至少需要一个字段',
+  NO_FILES: '请先准备文件清单',
+  UNMAPPED_FILES: '还有文件未映射到学生',
+}
+
+const PROBLEM_TEXT: Record<string, string> = {
+  UNMAPPED: '还没有映射到学生',
+  EMPTY_TARGET: '生成不出新文件名，请检查格式或映射',
+  CONFLICT_SKIPPED: '目标名与其它文件冲突，已跳过',
+  CONFLICT_BLOCKED: '目标名与其它文件冲突，操作已中止',
+}
+
+const FAILURE_TEXT: Record<string, string> = {
+  SOURCE_NOT_FOUND: '源文件不存在',
+  TARGET_EXISTS: '目标已存在',
+  PERMISSION_DENIED: '没有权限',
+  INVALID_NAME: '文件名不合法',
+  IO_ERROR: '读写失败',
+}
+
+function reasonText(code: string, count: number): string {
+  return (REASON_TEXT[code] ?? code).replace(/\{count\}/g, String(count))
+}
+
 function keywordSuggestion(state: WorkflowState) {
   if (!state.roster) return null
   const recommendation = recommendKeywords(computeColumnStats(state.roster))
   return {
     selected: state.selectedKeywords,
     recommended: recommendation.headers,
-    skipped: recommendation.skipped ?? [],
-    reason: recommendation.reason.replace(/\{count\}/g, String(recommendation.headers.length)),
+    skipped: recommendation.skipped.map((item) => item.header),
+    reasonCode: recommendation.reasonCode,
+    reason: reasonText(recommendation.reasonCode, recommendation.headers.length),
   }
 }
 
@@ -99,7 +134,8 @@ function cmdStatus(ctx: FmnContext, _args: ParsedArgs): void {
   const state = ctx.config.state
   const step = effectiveStep(state)
   const meta = STEPS[step - 1]
-  const blockReason = advanceBlockReason(state, step)
+  const blockCode = advanceBlockReason(state, step)
+  const blockReason = blockCode === null ? null : (BLOCK_TEXT[blockCode] ?? blockCode)
   const entries = state.fileSource.entries
 
   const data = {
@@ -195,8 +231,9 @@ function cmdKeywords(ctx: FmnContext, args: ParsedArgs): void {
         maxLength: item.maxLength,
       })),
       recommended: recommendation.headers,
-      skipped: recommendation.skipped ?? [],
-      reason: recommendation.reason.replace(/\{count\}/g, String(recommendation.headers.length)),
+      skipped: recommendation.skipped.map((item) => item.header),
+      reasonCode: recommendation.reasonCode,
+      reason: reasonText(recommendation.reasonCode, recommendation.headers.length),
     }
     printResult(ctx.opts, { ok: true, data }, (d) => {
       if (boolFlag(args, 'suggest')) return d.recommended.join(',')
@@ -428,7 +465,7 @@ function cmdRun(ctx: FmnContext, args: ParsedArgs): void {
       if (d.pairs.length === 0) lines.push('没有需要改名的文件。')
       for (const pair of d.pairs) lines.push(`${pair.from}  →  ${pair.to}`)
       if (d.duplicateCount > 0) lines.push(`（${d.duplicateCount} 个文件因重名自动编号）`)
-      for (const problem of d.problems) lines.push(`⚠ ${problem.fileName}：${problem.reason}`)
+      for (const problem of d.problems) lines.push(`⚠ ${problem.fileName}：${PROBLEM_TEXT[problem.code] ?? problem.code}`)
       if (d.commands !== '') lines.push('\n--- 命令（可粘贴到终端执行） ---\n' + d.commands)
       return lines.join('\n')
     })
@@ -450,7 +487,7 @@ function cmdRun(ctx: FmnContext, args: ParsedArgs): void {
   const result = { renamed: report.renamed, failures: report.failures, manifestPath }
   printResult(ctx.opts, { ok: true, data: result }, (d) => {
     const lines = [`成功重命名 ${d.renamed} 个`]
-    for (const failure of d.failures) lines.push(`⚠ ${failure.from}：${failure.reason}`)
+    for (const failure of d.failures) lines.push(`⚠ ${failure.from}：${FAILURE_TEXT[failure.code] ?? failure.code}`)
     lines.push(`manifest：${d.manifestPath}`)
     return lines.join('\n')
   })

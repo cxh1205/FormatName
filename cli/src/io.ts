@@ -64,13 +64,13 @@ export function renameFilesInFolder(folder: string, pairs: readonly RenamePair[]
     const temp = path.join(resolved, `.fmn-tmp-${stamp}-${index}-${path.extname(pair.from)}`)
     try {
       if (!fs.existsSync(from)) {
-        failures.push({ from: pair.from, to: pair.to, reason: '源文件不存在' })
+        failures.push({ from: pair.from, to: pair.to, code: 'SOURCE_NOT_FOUND' })
         return
       }
       fs.renameSync(from, temp)
       tempNames.set(pair.from, temp)
     } catch (error) {
-      failures.push({ from: pair.from, to: pair.to, reason: error instanceof Error ? error.message : String(error) })
+      failures.push({ from: pair.from, to: pair.to, code: 'IO_ERROR' })
     }
   })
 
@@ -90,7 +90,7 @@ export function renameFilesInFolder(folder: string, pairs: readonly RenamePair[]
       } catch {
         // 回滚也失败时保留临时名，避免文件丢失
       }
-      failures.push({ from: pair.from, to: pair.to, reason: error instanceof Error ? error.message : String(error) })
+      failures.push({ from: pair.from, to: pair.to, code: 'IO_ERROR' })
     }
   }
 

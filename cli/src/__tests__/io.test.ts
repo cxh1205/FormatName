@@ -47,7 +47,7 @@ describe('renameFilesInFolder', () => {
     fs.writeFileSync(path.join(dir, 'a.txt'), 'A')
     const report = renameFilesInFolder(dir, [{ from: 'missing.txt', to: 'x.txt' }])
     expect(report.renamed).toBe(0)
-    expect(report.failures[0].reason).toBe('源文件不存在')
+    expect(report.failures[0].code).toBe('SOURCE_NOT_FOUND')
   })
 })
 

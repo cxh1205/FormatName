@@ -11,6 +11,11 @@
     "strict": true,
     "noEmit": true,
     "resolveJsonModule": true,
+    "baseUrl": ".",
+    "paths": {
+      "@formatname/core-ts": ["../packages/core-ts/src/index.ts"],
+      "@formatname/core-ts/*": ["../packages/core-ts/src/*"]
+    },
     "forceConsistentCasingInFileNames": true,
     "noFallthroughCasesInSwitch": true
   },
