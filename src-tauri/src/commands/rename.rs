@@ -94,7 +94,11 @@ fn write_manifest(
 
 /// 按计划重命名目录下的文件。
 #[tauri::command]
-pub fn rename_files(app: AppHandle, folder: String, plan: RenamePlan) -> Result<RenameReport, String> {
+pub fn rename_files(
+    app: AppHandle,
+    folder: String,
+    plan: RenamePlan,
+) -> Result<RenameReport, String> {
     let dir = Path::new(&folder);
     if !dir.is_dir() {
         return Err(format!("目录不存在或不可读：{folder}"));

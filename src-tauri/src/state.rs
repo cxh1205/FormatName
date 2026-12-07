@@ -135,7 +135,8 @@ pub fn save_state(app: AppHandle, state: Value) -> Result<(), String> {
     fs::create_dir_all(&dir).map_err(|err| format!("创建状态目录失败：{err}"))?;
 
     let path = dir.join(STATE_FILE);
-    let json = serde_json::to_string_pretty(&state).map_err(|err| format!("序列化状态失败：{err}"))?;
+    let json =
+        serde_json::to_string_pretty(&state).map_err(|err| format!("序列化状态失败：{err}"))?;
 
     let tmp = path.with_extension("json.tmp");
     fs::write(&tmp, json).map_err(|err| format!("写入临时状态文件失败：{err}"))?;
