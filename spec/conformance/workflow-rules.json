@@ -1,0 +1,1402 @@
+{
+  "area": "workflow-rules",
+  "cases": [
+    {
+      "id": "eval-step1-no-roster",
+      "note": "第 1 步没有花名册时阻塞前进，返回 NO_ROSTER，最远可达与钳制都落在第 1 步。与现状不同：现状返回中文文案，spec 只给码。",
+      "input": {
+        "state": {
+          "step": 1,
+          "rosterFingerprint": "",
+          "roster": null,
+          "selectedKeywords": [],
+          "formatSegments": [],
+          "fileSource": {
+            "mode": "pasted-list",
+            "pastedText": "",
+            "entries": []
+          },
+          "mappings": [],
+          "version": 2,
+          "revision": 7,
+          "updatedAt": "2026-02-03T04:05:06.000Z"
+        }
+      },
+      "expected": {
+        "blockReason": "NO_ROSTER",
+        "canAdvance": false,
+        "furthestReachable": 1,
+        "clampedStep": 1
+      }
+    },
+    {
+      "id": "eval-step2-no-keyword",
+      "note": "第 2 步一个关键词都没选时阻塞前进，返回 NO_KEYWORD。",
+      "input": {
+        "state": {
+          "step": 2,
+          "rosterFingerprint": "a4187023:2",
+          "roster": {
+            "headers": [
+              "姓名",
+              "学号"
+            ],
+            "rows": [
+              [
+                "张三",
+                "01"
+              ],
+              [
+                "李四",
+                "02"
+              ]
+            ],
+            "source": "csv"
+          },
+          "selectedKeywords": [],
+          "formatSegments": [],
+          "fileSource": {
+            "mode": "pasted-list",
+            "pastedText": "",
+            "entries": []
+          },
+          "mappings": [],
+          "version": 2,
+          "revision": 7,
+          "updatedAt": "2026-02-03T04:05:06.000Z"
+        }
+      },
+      "expected": {
+        "blockReason": "NO_KEYWORD",
+        "canAdvance": false,
+        "furthestReachable": 2,
+        "clampedStep": 2
+      }
+    },
+    {
+      "id": "eval-step3-no-field",
+      "note": "第 3 步格式里只有分隔符、没有字段段时阻塞前进，返回 NO_FORMAT_FIELD。",
+      "input": {
+        "state": {
+          "step": 3,
+          "rosterFingerprint": "a4187023:2",
+          "roster": {
+            "headers": [
+              "姓名",
+              "学号"
+            ],
+            "rows": [
+              [
+                "张三",
+                "01"
+              ],
+              [
+                "李四",
+                "02"
+              ]
+            ],
+            "source": "csv"
+          },
+          "selectedKeywords": [
+            "姓名"
+          ],
+          "formatSegments": [
+            {
+              "id": "s1",
+              "kind": "separator",
+              "value": "-"
+            }
+          ],
+          "fileSource": {
+            "mode": "pasted-list",
+            "pastedText": "",
+            "entries": []
+          },
+          "mappings": [],
+          "version": 2,
+          "revision": 7,
+          "updatedAt": "2026-02-03T04:05:06.000Z"
+        }
+      },
+      "expected": {
+        "blockReason": "NO_FORMAT_FIELD",
+        "canAdvance": false,
+        "furthestReachable": 3,
+        "clampedStep": 3
+      }
+    },
+    {
+      "id": "eval-step4-no-files-folder",
+      "note": "第 4 步选了文件夹但文件清单为空时阻塞前进，返回 NO_FILES。与现状不同：现状按 mode 产出两条不同中文文案，spec 统一给码，细分文案由外壳决定。",
+      "input": {
+        "state": {
+          "step": 4,
+          "rosterFingerprint": "a4187023:2",
+          "roster": {
+            "headers": [
+              "姓名",
+              "学号"
+            ],
+            "rows": [
+              [
+                "张三",
+                "01"
+              ],
+              [
+                "李四",
+                "02"
+              ]
+            ],
+            "source": "csv"
+          },
+          "selectedKeywords": [
+            "姓名"
+          ],
+          "formatSegments": [
+            {
+              "id": "f1",
+              "kind": "field",
+              "value": "姓名"
+            }
+          ],
+          "fileSource": {
+            "mode": "folder",
+            "folderPath": "D:\\作业",
+            "entries": []
+          },
+          "mappings": [],
+          "version": 2,
+          "revision": 7,
+          "updatedAt": "2026-02-03T04:05:06.000Z"
+        }
+      },
+      "expected": {
+        "blockReason": "NO_FILES",
+        "canAdvance": false,
+        "furthestReachable": 4,
+        "clampedStep": 4
+      }
+    },
+    {
+      "id": "eval-step4-no-files-pasted",
+      "note": "第 4 步粘贴清单为空时同样返回 NO_FILES；core 不区分模式，文案由外壳决定。",
+      "input": {
+        "state": {
+          "step": 4,
+          "rosterFingerprint": "a4187023:2",
+          "roster": {
+            "headers": [
+              "姓名",
+              "学号"
+            ],
+            "rows": [
+              [
+                "张三",
+                "01"
+              ],
+              [
+                "李四",
+                "02"
+              ]
+            ],
+            "source": "csv"
+          },
+          "selectedKeywords": [
+            "姓名"
+          ],
+          "formatSegments": [
+            {
+              "id": "f1",
+              "kind": "field",
+              "value": "姓名"
+            }
+          ],
+          "fileSource": {
+            "mode": "pasted-list",
+            "pastedText": "",
+            "entries": []
+          },
+          "mappings": [],
+          "version": 2,
+          "revision": 7,
+          "updatedAt": "2026-02-03T04:05:06.000Z"
+        }
+      },
+      "expected": {
+        "blockReason": "NO_FILES",
+        "canAdvance": false,
+        "furthestReachable": 4,
+        "clampedStep": 4
+      }
+    },
+    {
+      "id": "eval-step5-unmapped",
+      "note": "第 5 步还有文件没映射到花名册行时阻塞前进，返回 UNMAPPED_FILES。与现状不同：现状返回中文文案，spec 只给码。",
+      "input": {
+        "state": {
+          "step": 5,
+          "rosterFingerprint": "a4187023:2",
+          "roster": {
+            "headers": [
+              "姓名",
+              "学号"
+            ],
+            "rows": [
+              [
+                "张三",
+                "01"
+              ],
+              [
+                "李四",
+                "02"
+              ]
+            ],
+            "source": "csv"
+          },
+          "selectedKeywords": [
+            "姓名"
+          ],
+          "formatSegments": [
+            {
+              "id": "f1",
+              "kind": "field",
+              "value": "姓名"
+            }
+          ],
+          "fileSource": {
+            "mode": "pasted-list",
+            "pastedText": "张三.docx\n李四.docx",
+            "entries": [
+              "张三.docx",
+              "李四.docx"
+            ]
+          },
+          "mappings": [
+            {
+              "fileName": "张三.docx",
+              "rowIndex": 0
+            }
+          ],
+          "version": 2,
+          "revision": 7,
+          "updatedAt": "2026-02-03T04:05:06.000Z"
+        }
+      },
+      "expected": {
+        "blockReason": "UNMAPPED_FILES",
+        "canAdvance": false,
+        "furthestReachable": 5,
+        "clampedStep": 5
+      }
+    },
+    {
+      "id": "eval-step6-always-null",
+      "note": "第 6 步没有下一步，blockReason 恒为 null，canAdvance 恒为 false。与现状不同：现状 canAdvance 在第 6 步返回 true，spec 把它定义为「存在可前进的下一步且无阻塞」。",
+      "input": {
+        "state": {
+          "step": 6,
+          "rosterFingerprint": "a4187023:2",
+          "roster": {
+            "headers": [
+              "姓名",
+              "学号"
+            ],
+            "rows": [
+              [
+                "张三",
+                "01"
+              ],
+              [
+                "李四",
+                "02"
+              ]
+            ],
+            "source": "csv"
+          },
+          "selectedKeywords": [
+            "姓名"
+          ],
+          "formatSegments": [
+            {
+              "id": "f1",
+              "kind": "field",
+              "value": "姓名"
+            }
+          ],
+          "fileSource": {
+            "mode": "pasted-list",
+            "pastedText": "张三.docx\n李四.docx",
+            "entries": [
+              "张三.docx",
+              "李四.docx"
+            ]
+          },
+          "mappings": [
+            {
+              "fileName": "张三.docx",
+              "rowIndex": 0
+            },
+            {
+              "fileName": "李四.docx",
+              "rowIndex": 1
+            }
+          ],
+          "version": 2,
+          "revision": 7,
+          "updatedAt": "2026-02-03T04:05:06.000Z"
+        }
+      },
+      "expected": {
+        "blockReason": null,
+        "canAdvance": false,
+        "furthestReachable": 6,
+        "clampedStep": 6
+      }
+    },
+    {
+      "id": "eval-furthest-reachable",
+      "note": "数据齐全时最远可达第 6 步，即使当前停在第 1 步；钳制结果仍是当前步骤（第 1 步）。",
+      "input": {
+        "state": {
+          "step": 1,
+          "rosterFingerprint": "a4187023:2",
+          "roster": {
+            "headers": [
+              "姓名",
+              "学号"
+            ],
+            "rows": [
+              [
+                "张三",
+                "01"
+              ],
+              [
+                "李四",
+                "02"
+              ]
+            ],
+            "source": "csv"
+          },
+          "selectedKeywords": [
+            "姓名"
+          ],
+          "formatSegments": [
+            {
+              "id": "f1",
+              "kind": "field",
+              "value": "姓名"
+            }
+          ],
+          "fileSource": {
+            "mode": "pasted-list",
+            "pastedText": "张三.docx\n李四.docx",
+            "entries": [
+              "张三.docx",
+              "李四.docx"
+            ]
+          },
+          "mappings": [
+            {
+              "fileName": "张三.docx",
+              "rowIndex": 0
+            },
+            {
+              "fileName": "李四.docx",
+              "rowIndex": 1
+            }
+          ],
+          "version": 2,
+          "revision": 7,
+          "updatedAt": "2026-02-03T04:05:06.000Z"
+        }
+      },
+      "expected": {
+        "blockReason": null,
+        "canAdvance": true,
+        "furthestReachable": 6,
+        "clampedStep": 1
+      }
+    },
+    {
+      "id": "eval-clamp",
+      "note": "停在第 6 步但关键词被清空时，钳制回第 2 步；最远可达不压低当前步骤，仍是第 6 步。",
+      "input": {
+        "state": {
+          "step": 6,
+          "rosterFingerprint": "a4187023:2",
+          "roster": {
+            "headers": [
+              "姓名",
+              "学号"
+            ],
+            "rows": [
+              [
+                "张三",
+                "01"
+              ],
+              [
+                "李四",
+                "02"
+              ]
+            ],
+            "source": "csv"
+          },
+          "selectedKeywords": [],
+          "formatSegments": [
+            {
+              "id": "f1",
+              "kind": "field",
+              "value": "姓名"
+            }
+          ],
+          "fileSource": {
+            "mode": "pasted-list",
+            "pastedText": "张三.docx\n李四.docx",
+            "entries": [
+              "张三.docx",
+              "李四.docx"
+            ]
+          },
+          "mappings": [
+            {
+              "fileName": "张三.docx",
+              "rowIndex": 0
+            },
+            {
+              "fileName": "李四.docx",
+              "rowIndex": 1
+            }
+          ],
+          "version": 2,
+          "revision": 7,
+          "updatedAt": "2026-02-03T04:05:06.000Z"
+        }
+      },
+      "expected": {
+        "blockReason": null,
+        "canAdvance": false,
+        "furthestReachable": 6,
+        "clampedStep": 2
+      }
+    },
+    {
+      "id": "reset-roster-changed",
+      "note": "指纹变化：步骤落到第 2 步，清空关键词 / 格式 / 映射，花名册换新。",
+      "input": {
+        "state": {
+          "step": 5,
+          "rosterFingerprint": "a4187023:2",
+          "roster": {
+            "headers": [
+              "姓名",
+              "学号"
+            ],
+            "rows": [
+              [
+                "张三",
+                "01"
+              ],
+              [
+                "李四",
+                "02"
+              ]
+            ],
+            "source": "csv"
+          },
+          "selectedKeywords": [
+            "姓名"
+          ],
+          "formatSegments": [
+            {
+              "id": "f1",
+              "kind": "field",
+              "value": "姓名"
+            }
+          ],
+          "fileSource": {
+            "mode": "pasted-list",
+            "pastedText": "张三.docx\n李四.docx",
+            "entries": [
+              "张三.docx",
+              "李四.docx"
+            ]
+          },
+          "mappings": [
+            {
+              "fileName": "张三.docx",
+              "rowIndex": 0
+            },
+            {
+              "fileName": "李四.docx",
+              "rowIndex": 1
+            }
+          ],
+          "version": 2,
+          "revision": 7,
+          "updatedAt": "2026-02-03T04:05:06.000Z"
+        },
+        "nextRoster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "王五",
+              "03"
+            ],
+            [
+              "赵六",
+              "04"
+            ]
+          ],
+          "source": "csv"
+        }
+      },
+      "expected": {
+        "step": 2,
+        "rosterFingerprint": "92a3b38a:2",
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "王五",
+              "03"
+            ],
+            [
+              "赵六",
+              "04"
+            ]
+          ],
+          "source": "csv"
+        },
+        "selectedKeywords": [],
+        "formatSegments": [],
+        "fileSource": {
+          "mode": "pasted-list",
+          "pastedText": "张三.docx\n李四.docx",
+          "entries": [
+            "张三.docx",
+            "李四.docx"
+          ]
+        },
+        "mappings": [],
+        "version": 2,
+        "revision": 7,
+        "updatedAt": "2026-02-03T04:05:06.000Z"
+      }
+    },
+    {
+      "id": "reset-roster-same-fingerprint",
+      "note": "指纹相同（内容相同，来源不同也算同一份）时不做任何清空，返回 null。与现状不同：指纹按 UTF-8 字节计算，现状按 UTF-16 码元，指纹字符串本身会变。",
+      "input": {
+        "state": {
+          "step": 5,
+          "rosterFingerprint": "a4187023:2",
+          "roster": {
+            "headers": [
+              "姓名",
+              "学号"
+            ],
+            "rows": [
+              [
+                "张三",
+                "01"
+              ],
+              [
+                "李四",
+                "02"
+              ]
+            ],
+            "source": "csv"
+          },
+          "selectedKeywords": [
+            "姓名"
+          ],
+          "formatSegments": [
+            {
+              "id": "f1",
+              "kind": "field",
+              "value": "姓名"
+            }
+          ],
+          "fileSource": {
+            "mode": "pasted-list",
+            "pastedText": "张三.docx\n李四.docx",
+            "entries": [
+              "张三.docx",
+              "李四.docx"
+            ]
+          },
+          "mappings": [
+            {
+              "fileName": "张三.docx",
+              "rowIndex": 0
+            },
+            {
+              "fileName": "李四.docx",
+              "rowIndex": 1
+            }
+          ],
+          "version": 2,
+          "revision": 7,
+          "updatedAt": "2026-02-03T04:05:06.000Z"
+        },
+        "nextRoster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "clipboard-text"
+        }
+      },
+      "expected": null
+    },
+    {
+      "id": "reset-roster-keeps-filesource",
+      "note": "替换花名册保留第 4 步的文件来源（文件清单不是花名册的派生数据），其余第 2–6 步派生状态清空。",
+      "input": {
+        "state": {
+          "step": 4,
+          "rosterFingerprint": "a4187023:2",
+          "roster": {
+            "headers": [
+              "姓名",
+              "学号"
+            ],
+            "rows": [
+              [
+                "张三",
+                "01"
+              ],
+              [
+                "李四",
+                "02"
+              ]
+            ],
+            "source": "csv"
+          },
+          "selectedKeywords": [
+            "姓名"
+          ],
+          "formatSegments": [
+            {
+              "id": "f1",
+              "kind": "field",
+              "value": "姓名"
+            }
+          ],
+          "fileSource": {
+            "mode": "folder",
+            "folderPath": "D:\\作业",
+            "entries": [
+              "张三.docx",
+              "李四.docx"
+            ]
+          },
+          "mappings": [
+            {
+              "fileName": "张三.docx",
+              "rowIndex": 0
+            },
+            {
+              "fileName": "李四.docx",
+              "rowIndex": 1
+            }
+          ],
+          "version": 2,
+          "revision": 7,
+          "updatedAt": "2026-02-03T04:05:06.000Z"
+        },
+        "nextRoster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "王五",
+              "03"
+            ],
+            [
+              "赵六",
+              "04"
+            ]
+          ],
+          "source": "csv"
+        }
+      },
+      "expected": {
+        "step": 2,
+        "rosterFingerprint": "92a3b38a:2",
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "王五",
+              "03"
+            ],
+            [
+              "赵六",
+              "04"
+            ]
+          ],
+          "source": "csv"
+        },
+        "selectedKeywords": [],
+        "formatSegments": [],
+        "fileSource": {
+          "mode": "folder",
+          "folderPath": "D:\\作业",
+          "entries": [
+            "张三.docx",
+            "李四.docx"
+          ]
+        },
+        "mappings": [],
+        "version": 2,
+        "revision": 7,
+        "updatedAt": "2026-02-03T04:05:06.000Z"
+      }
+    },
+    {
+      "id": "reset-keyword-clears-format-keeps-mappings",
+      "note": "改关键词：步骤退到第 3 步，清空格式，保留映射与文件来源。",
+      "input": {
+        "state": {
+          "step": 5,
+          "rosterFingerprint": "a4187023:2",
+          "roster": {
+            "headers": [
+              "姓名",
+              "学号"
+            ],
+            "rows": [
+              [
+                "张三",
+                "01"
+              ],
+              [
+                "李四",
+                "02"
+              ]
+            ],
+            "source": "csv"
+          },
+          "selectedKeywords": [
+            "姓名"
+          ],
+          "formatSegments": [
+            {
+              "id": "f1",
+              "kind": "field",
+              "value": "姓名"
+            }
+          ],
+          "fileSource": {
+            "mode": "pasted-list",
+            "pastedText": "张三.docx\n李四.docx",
+            "entries": [
+              "张三.docx",
+              "李四.docx"
+            ]
+          },
+          "mappings": [
+            {
+              "fileName": "张三.docx",
+              "rowIndex": 0
+            },
+            {
+              "fileName": "李四.docx",
+              "rowIndex": 1
+            }
+          ],
+          "version": 2,
+          "revision": 7,
+          "updatedAt": "2026-02-03T04:05:06.000Z"
+        },
+        "keywords": [
+          "学号"
+        ]
+      },
+      "expected": {
+        "step": 3,
+        "rosterFingerprint": "a4187023:2",
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "selectedKeywords": [
+          "学号"
+        ],
+        "formatSegments": [],
+        "fileSource": {
+          "mode": "pasted-list",
+          "pastedText": "张三.docx\n李四.docx",
+          "entries": [
+            "张三.docx",
+            "李四.docx"
+          ]
+        },
+        "mappings": [
+          {
+            "fileName": "张三.docx",
+            "rowIndex": 0
+          },
+          {
+            "fileName": "李四.docx",
+            "rowIndex": 1
+          }
+        ],
+        "version": 2,
+        "revision": 7,
+        "updatedAt": "2026-02-03T04:05:06.000Z"
+      }
+    },
+    {
+      "id": "reset-format-keeps-files-and-mappings",
+      "note": "改格式：步骤退到第 4 步，只替换格式段，保留文件来源与映射。",
+      "input": {
+        "state": {
+          "step": 6,
+          "rosterFingerprint": "a4187023:2",
+          "roster": {
+            "headers": [
+              "姓名",
+              "学号"
+            ],
+            "rows": [
+              [
+                "张三",
+                "01"
+              ],
+              [
+                "李四",
+                "02"
+              ]
+            ],
+            "source": "csv"
+          },
+          "selectedKeywords": [
+            "姓名"
+          ],
+          "formatSegments": [
+            {
+              "id": "f1",
+              "kind": "field",
+              "value": "姓名"
+            }
+          ],
+          "fileSource": {
+            "mode": "pasted-list",
+            "pastedText": "张三.docx\n李四.docx",
+            "entries": [
+              "张三.docx",
+              "李四.docx"
+            ]
+          },
+          "mappings": [
+            {
+              "fileName": "张三.docx",
+              "rowIndex": 0
+            },
+            {
+              "fileName": "李四.docx",
+              "rowIndex": 1
+            }
+          ],
+          "version": 2,
+          "revision": 7,
+          "updatedAt": "2026-02-03T04:05:06.000Z"
+        },
+        "segments": [
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "-"
+          }
+        ]
+      },
+      "expected": {
+        "step": 4,
+        "rosterFingerprint": "a4187023:2",
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "selectedKeywords": [
+          "姓名"
+        ],
+        "formatSegments": [
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "-"
+          }
+        ],
+        "fileSource": {
+          "mode": "pasted-list",
+          "pastedText": "张三.docx\n李四.docx",
+          "entries": [
+            "张三.docx",
+            "李四.docx"
+          ]
+        },
+        "mappings": [
+          {
+            "fileName": "张三.docx",
+            "rowIndex": 0
+          },
+          {
+            "fileName": "李四.docx",
+            "rowIndex": 1
+          }
+        ],
+        "version": 2,
+        "revision": 7,
+        "updatedAt": "2026-02-03T04:05:06.000Z"
+      }
+    },
+    {
+      "id": "reset-filesource-clears-mappings",
+      "note": "更换文件来源：步骤退到第 5 步，清空映射，保留关键词与格式。",
+      "input": {
+        "state": {
+          "step": 6,
+          "rosterFingerprint": "a4187023:2",
+          "roster": {
+            "headers": [
+              "姓名",
+              "学号"
+            ],
+            "rows": [
+              [
+                "张三",
+                "01"
+              ],
+              [
+                "李四",
+                "02"
+              ]
+            ],
+            "source": "csv"
+          },
+          "selectedKeywords": [
+            "姓名"
+          ],
+          "formatSegments": [
+            {
+              "id": "f1",
+              "kind": "field",
+              "value": "姓名"
+            }
+          ],
+          "fileSource": {
+            "mode": "pasted-list",
+            "pastedText": "张三.docx\n李四.docx",
+            "entries": [
+              "张三.docx",
+              "李四.docx"
+            ]
+          },
+          "mappings": [
+            {
+              "fileName": "张三.docx",
+              "rowIndex": 0
+            },
+            {
+              "fileName": "李四.docx",
+              "rowIndex": 1
+            }
+          ],
+          "version": 2,
+          "revision": 7,
+          "updatedAt": "2026-02-03T04:05:06.000Z"
+        },
+        "fileSource": {
+          "mode": "folder",
+          "folderPath": "D:\\作业",
+          "entries": [
+            "王五.docx"
+          ]
+        }
+      },
+      "expected": {
+        "step": 5,
+        "rosterFingerprint": "a4187023:2",
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "selectedKeywords": [
+          "姓名"
+        ],
+        "formatSegments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          }
+        ],
+        "fileSource": {
+          "mode": "folder",
+          "folderPath": "D:\\作业",
+          "entries": [
+            "王五.docx"
+          ]
+        },
+        "mappings": [],
+        "version": 2,
+        "revision": 7,
+        "updatedAt": "2026-02-03T04:05:06.000Z"
+      }
+    },
+    {
+      "id": "reset-no-forward",
+      "note": "重置只回退、不自动前进：停在第 2 步改关键词不会跳到第 3 步（唯一例外见 reset-roster-from-step1-goes-step2）。",
+      "input": {
+        "state": {
+          "step": 2,
+          "rosterFingerprint": "a4187023:2",
+          "roster": {
+            "headers": [
+              "姓名",
+              "学号"
+            ],
+            "rows": [
+              [
+                "张三",
+                "01"
+              ],
+              [
+                "李四",
+                "02"
+              ]
+            ],
+            "source": "csv"
+          },
+          "selectedKeywords": [
+            "姓名"
+          ],
+          "formatSegments": [
+            {
+              "id": "f1",
+              "kind": "field",
+              "value": "姓名"
+            }
+          ],
+          "fileSource": {
+            "mode": "pasted-list",
+            "pastedText": "张三.docx\n李四.docx",
+            "entries": [
+              "张三.docx",
+              "李四.docx"
+            ]
+          },
+          "mappings": [
+            {
+              "fileName": "张三.docx",
+              "rowIndex": 0
+            },
+            {
+              "fileName": "李四.docx",
+              "rowIndex": 1
+            }
+          ],
+          "version": 2,
+          "revision": 7,
+          "updatedAt": "2026-02-03T04:05:06.000Z"
+        },
+        "keywords": [
+          "学号"
+        ]
+      },
+      "expected": {
+        "step": 2,
+        "rosterFingerprint": "a4187023:2",
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "selectedKeywords": [
+          "学号"
+        ],
+        "formatSegments": [],
+        "fileSource": {
+          "mode": "pasted-list",
+          "pastedText": "张三.docx\n李四.docx",
+          "entries": [
+            "张三.docx",
+            "李四.docx"
+          ]
+        },
+        "mappings": [
+          {
+            "fileName": "张三.docx",
+            "rowIndex": 0
+          },
+          {
+            "fileName": "李四.docx",
+            "rowIndex": 1
+          }
+        ],
+        "version": 2,
+        "revision": 7,
+        "updatedAt": "2026-02-03T04:05:06.000Z"
+      }
+    },
+    {
+      "id": "rules-all-mapped-custom-name",
+      "note": "自定义名称（rowIndex = -1）也算已映射：只要文件名出现在 mappings 里就算映射完成。",
+      "input": {
+        "state": {
+          "step": 5,
+          "rosterFingerprint": "a4187023:2",
+          "roster": {
+            "headers": [
+              "姓名",
+              "学号"
+            ],
+            "rows": [
+              [
+                "张三",
+                "01"
+              ],
+              [
+                "李四",
+                "02"
+              ]
+            ],
+            "source": "csv"
+          },
+          "selectedKeywords": [
+            "姓名"
+          ],
+          "formatSegments": [
+            {
+              "id": "f1",
+              "kind": "field",
+              "value": "姓名"
+            }
+          ],
+          "fileSource": {
+            "mode": "pasted-list",
+            "pastedText": "张三.docx\n李四.docx",
+            "entries": [
+              "张三.docx",
+              "李四.docx"
+            ]
+          },
+          "mappings": [
+            {
+              "fileName": "张三.docx",
+              "rowIndex": 0
+            },
+            {
+              "fileName": "李四.docx",
+              "rowIndex": -1,
+              "customName": "自定义名称"
+            }
+          ],
+          "version": 2,
+          "revision": 7,
+          "updatedAt": "2026-02-03T04:05:06.000Z"
+        }
+      },
+      "expected": {
+        "blockReason": null,
+        "canAdvance": true,
+        "furthestReachable": 6,
+        "clampedStep": 5
+      }
+    },
+    {
+      "id": "reset-roster-from-step1-goes-step2",
+      "note": "第 1 步确认新花名册后落到第 2 步 —— 「只回退、不自动前进」的唯一例外。",
+      "input": {
+        "state": {
+          "step": 1,
+          "rosterFingerprint": "a4187023:2",
+          "roster": {
+            "headers": [
+              "姓名",
+              "学号"
+            ],
+            "rows": [
+              [
+                "张三",
+                "01"
+              ],
+              [
+                "李四",
+                "02"
+              ]
+            ],
+            "source": "csv"
+          },
+          "selectedKeywords": [
+            "姓名"
+          ],
+          "formatSegments": [
+            {
+              "id": "f1",
+              "kind": "field",
+              "value": "姓名"
+            }
+          ],
+          "fileSource": {
+            "mode": "pasted-list",
+            "pastedText": "张三.docx\n李四.docx",
+            "entries": [
+              "张三.docx",
+              "李四.docx"
+            ]
+          },
+          "mappings": [
+            {
+              "fileName": "张三.docx",
+              "rowIndex": 0
+            },
+            {
+              "fileName": "李四.docx",
+              "rowIndex": 1
+            }
+          ],
+          "version": 2,
+          "revision": 7,
+          "updatedAt": "2026-02-03T04:05:06.000Z"
+        },
+        "nextRoster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "王五",
+              "03"
+            ],
+            [
+              "赵六",
+              "04"
+            ]
+          ],
+          "source": "csv"
+        }
+      },
+      "expected": {
+        "step": 2,
+        "rosterFingerprint": "92a3b38a:2",
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "王五",
+              "03"
+            ],
+            [
+              "赵六",
+              "04"
+            ]
+          ],
+          "source": "csv"
+        },
+        "selectedKeywords": [],
+        "formatSegments": [],
+        "fileSource": {
+          "mode": "pasted-list",
+          "pastedText": "张三.docx\n李四.docx",
+          "entries": [
+            "张三.docx",
+            "李四.docx"
+          ]
+        },
+        "mappings": [],
+        "version": 2,
+        "revision": 7,
+        "updatedAt": "2026-02-03T04:05:06.000Z"
+      }
+    }
+  ]
+}

@@ -1,0 +1,1401 @@
+{
+  "area": "plan",
+  "cases": [
+    {
+      "id": "plan-basic",
+      "note": "映射换算成 from → to，并保留原扩展名（含大小写）",
+      "input": {
+        "entries": [
+          "张三的作业.docx",
+          "李四.docx"
+        ],
+        "mappings": [
+          {
+            "fileName": "张三的作业.docx",
+            "rowIndex": 0
+          },
+          {
+            "fileName": "李四.docx",
+            "rowIndex": 1
+          }
+        ],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "_"
+          },
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          }
+        ]
+      },
+      "expected": {
+        "pairs": [
+          {
+            "from": "张三的作业.docx",
+            "to": "张三_01.docx"
+          },
+          {
+            "from": "李四.docx",
+            "to": "李四_02.docx"
+          }
+        ],
+        "problems": [],
+        "duplicateCount": 0
+      }
+    },
+    {
+      "id": "plan-unmapped",
+      "note": "未映射的文件进 problems，码为 UNMAPPED；与现状不同：现状 problems[].reason 是中文文案「还没有映射到学生」，目标态改为问题码",
+      "input": {
+        "entries": [
+          "a.docx"
+        ],
+        "mappings": [],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "_"
+          },
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          }
+        ]
+      },
+      "expected": {
+        "pairs": [],
+        "problems": [
+          {
+            "code": "UNMAPPED",
+            "fileName": "a.docx"
+          }
+        ],
+        "duplicateCount": 0
+      }
+    },
+    {
+      "id": "plan-empty-target",
+      "note": "有映射但生成不出名字（rowIndex=-1 或行越界）→ EMPTY_TARGET；与现状不同：现状 reason 是中文文案「生成不出新文件名，请检查格式或映射」，目标态改为问题码",
+      "input": {
+        "entries": [
+          "a.docx"
+        ],
+        "mappings": [
+          {
+            "fileName": "a.docx",
+            "rowIndex": -1
+          }
+        ],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "_"
+          },
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          }
+        ]
+      },
+      "expected": {
+        "pairs": [],
+        "problems": [
+          {
+            "code": "EMPTY_TARGET",
+            "fileName": "a.docx"
+          }
+        ],
+        "duplicateCount": 0
+      }
+    },
+    {
+      "id": "plan-same-name",
+      "note": "目标名与原名完全相同则既不进 pairs 也不进 problems",
+      "input": {
+        "entries": [
+          "张三_01.docx"
+        ],
+        "mappings": [
+          {
+            "fileName": "张三_01.docx",
+            "rowIndex": 0
+          }
+        ],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "_"
+          },
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          }
+        ]
+      },
+      "expected": {
+        "pairs": [],
+        "problems": [],
+        "duplicateCount": 0
+      }
+    },
+    {
+      "id": "plan-duplicate-suffix",
+      "note": "三个文件算出同一个名字时依次编号 (1)、(2)，第二个同名从 (1) 开始",
+      "input": {
+        "entries": [
+          "张三a.docx",
+          "张三b.docx",
+          "张三c.docx"
+        ],
+        "mappings": [
+          {
+            "fileName": "张三a.docx",
+            "rowIndex": 0
+          },
+          {
+            "fileName": "张三b.docx",
+            "rowIndex": 0
+          },
+          {
+            "fileName": "张三c.docx",
+            "rowIndex": 0
+          }
+        ],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "_"
+          },
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          }
+        ]
+      },
+      "expected": {
+        "pairs": [
+          {
+            "from": "张三a.docx",
+            "to": "张三_01.docx"
+          },
+          {
+            "from": "张三b.docx",
+            "to": "张三_01(1).docx"
+          },
+          {
+            "from": "张三c.docx",
+            "to": "张三_01(2).docx"
+          }
+        ],
+        "problems": [],
+        "duplicateCount": 2
+      }
+    },
+    {
+      "id": "plan-suffix-with-extension",
+      "note": "编号插在最后一个点之前（张三_01(1).docx），不是接在扩展名后面",
+      "input": {
+        "entries": [
+          "报告A.docx",
+          "报告B.docx"
+        ],
+        "mappings": [
+          {
+            "fileName": "报告A.docx",
+            "rowIndex": 0
+          },
+          {
+            "fileName": "报告B.docx",
+            "rowIndex": 0
+          }
+        ],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "_"
+          },
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          }
+        ]
+      },
+      "expected": {
+        "pairs": [
+          {
+            "from": "报告A.docx",
+            "to": "张三_01.docx"
+          },
+          {
+            "from": "报告B.docx",
+            "to": "张三_01(1).docx"
+          }
+        ],
+        "problems": [],
+        "duplicateCount": 1
+      }
+    },
+    {
+      "id": "plan-suffix-no-extension",
+      "note": "没有扩展名时编号直接接在末尾（张三_01(1)）",
+      "input": {
+        "entries": [
+          "报告A",
+          "报告B"
+        ],
+        "mappings": [
+          {
+            "fileName": "报告A",
+            "rowIndex": 0
+          },
+          {
+            "fileName": "报告B",
+            "rowIndex": 0
+          }
+        ],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "_"
+          },
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          }
+        ]
+      },
+      "expected": {
+        "pairs": [
+          {
+            "from": "报告A",
+            "to": "张三_01"
+          },
+          {
+            "from": "报告B",
+            "to": "张三_01(1)"
+          }
+        ],
+        "problems": [],
+        "duplicateCount": 1
+      }
+    },
+    {
+      "id": "plan-case-insensitive-collision",
+      "note": "占用键统一小写，Report 与 report 算撞名，第二个被编号",
+      "input": {
+        "entries": [
+          "a.docx",
+          "b.docx"
+        ],
+        "mappings": [
+          {
+            "fileName": "a.docx",
+            "rowIndex": -1,
+            "customName": "Report"
+          },
+          {
+            "fileName": "b.docx",
+            "rowIndex": -1,
+            "customName": "report"
+          }
+        ],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "_"
+          },
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          }
+        ]
+      },
+      "expected": {
+        "pairs": [
+          {
+            "from": "a.docx",
+            "to": "Report.docx"
+          },
+          {
+            "from": "b.docx",
+            "to": "report(1).docx"
+          }
+        ],
+        "problems": [],
+        "duplicateCount": 1
+      }
+    },
+    {
+      "id": "plan-collision-with-unchanged-file",
+      "note": "目标名撞上不参与改名的现有文件时也自动编号；与现状不同：现状 problems[].reason 是中文文案，目标态改为问题码",
+      "input": {
+        "entries": [
+          "张三a.docx",
+          "张三_01.docx"
+        ],
+        "mappings": [
+          {
+            "fileName": "张三a.docx",
+            "rowIndex": 0
+          }
+        ],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "_"
+          },
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          }
+        ]
+      },
+      "expected": {
+        "pairs": [
+          {
+            "from": "张三a.docx",
+            "to": "张三_01(1).docx"
+          }
+        ],
+        "problems": [
+          {
+            "code": "UNMAPPED",
+            "fileName": "张三_01.docx"
+          }
+        ],
+        "duplicateCount": 1
+      }
+    },
+    {
+      "id": "plan-swap",
+      "note": "互换改名不算冲突：占位只来自「不改名」的文件",
+      "input": {
+        "entries": [
+          "a.docx",
+          "b.docx"
+        ],
+        "mappings": [
+          {
+            "fileName": "a.docx",
+            "rowIndex": -1,
+            "customName": "b"
+          },
+          {
+            "fileName": "b.docx",
+            "rowIndex": -1,
+            "customName": "a"
+          }
+        ],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "_"
+          },
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          }
+        ]
+      },
+      "expected": {
+        "pairs": [
+          {
+            "from": "a.docx",
+            "to": "b.docx"
+          },
+          {
+            "from": "b.docx",
+            "to": "a.docx"
+          }
+        ],
+        "problems": [],
+        "duplicateCount": 0
+      }
+    },
+    {
+      "id": "plan-custom-name",
+      "note": "自定义名优先于格式生成，并保留原扩展名",
+      "input": {
+        "entries": [
+          "乱名.pdf"
+        ],
+        "mappings": [
+          {
+            "fileName": "乱名.pdf",
+            "rowIndex": -1,
+            "customName": "张三 补交"
+          }
+        ],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "_"
+          },
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          }
+        ]
+      },
+      "expected": {
+        "pairs": [
+          {
+            "from": "乱名.pdf",
+            "to": "张三 补交.pdf"
+          }
+        ],
+        "problems": [],
+        "duplicateCount": 0
+      }
+    },
+    {
+      "id": "plan-custom-illegal",
+      "note": "自定义名里的非法字符按 sanitizeFileName 删除后再拼原扩展名",
+      "input": {
+        "entries": [
+          "乱名.pdf"
+        ],
+        "mappings": [
+          {
+            "fileName": "乱名.pdf",
+            "rowIndex": -1,
+            "customName": "张三/补交\u0007"
+          }
+        ],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "_"
+          },
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          }
+        ]
+      },
+      "expected": {
+        "pairs": [
+          {
+            "from": "乱名.pdf",
+            "to": "张三补交.pdf"
+          }
+        ],
+        "problems": [],
+        "duplicateCount": 0
+      }
+    },
+    {
+      "id": "plan-long-base",
+      "note": "主名截到 120 − 扩展名码点数（.docx → 115）；与现状不同：现状按 UTF-16 单元截断，同一输入现状主名更短",
+      "input": {
+        "entries": [
+          "a.docx"
+        ],
+        "mappings": [
+          {
+            "fileName": "a.docx",
+            "rowIndex": 0
+          }
+        ],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+              "01"
+            ]
+          ],
+          "source": "csv"
+        },
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "_"
+          },
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          }
+        ]
+      },
+      "expected": {
+        "pairs": [
+          {
+            "from": "a.docx",
+            "to": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀.docx"
+          }
+        ],
+        "problems": [],
+        "duplicateCount": 0
+      }
+    },
+    {
+      "id": "plan-order",
+      "note": "pairs 与 problems 都按 entries 顺序，不按字母序",
+      "input": {
+        "entries": [
+          "z.docx",
+          "a.docx",
+          "m.docx",
+          "b.docx"
+        ],
+        "mappings": [
+          {
+            "fileName": "z.docx",
+            "rowIndex": 1
+          },
+          {
+            "fileName": "m.docx",
+            "rowIndex": 0
+          }
+        ],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "_"
+          },
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          }
+        ]
+      },
+      "expected": {
+        "pairs": [
+          {
+            "from": "z.docx",
+            "to": "李四_02.docx"
+          },
+          {
+            "from": "m.docx",
+            "to": "张三_01.docx"
+          }
+        ],
+        "problems": [
+          {
+            "code": "UNMAPPED",
+            "fileName": "a.docx"
+          },
+          {
+            "code": "UNMAPPED",
+            "fileName": "b.docx"
+          }
+        ],
+        "duplicateCount": 0
+      }
+    },
+    {
+      "id": "plan-conflict-skip",
+      "note": "onConflict=skip：冲突文件进 problems(CONFLICT_SKIPPED) 不进 pairs，不冲突的文件照常改名；与现状不同：现状没有 onConflict，冲突一律自动编号",
+      "input": {
+        "entries": [
+          "a.docx",
+          "b.docx",
+          "c.docx"
+        ],
+        "mappings": [
+          {
+            "fileName": "a.docx",
+            "rowIndex": 0
+          },
+          {
+            "fileName": "b.docx",
+            "rowIndex": 0
+          },
+          {
+            "fileName": "c.docx",
+            "rowIndex": 1
+          }
+        ],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "_"
+          },
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          }
+        ],
+        "onConflict": "skip"
+      },
+      "expected": {
+        "pairs": [
+          {
+            "from": "c.docx",
+            "to": "李四_02.docx"
+          }
+        ],
+        "problems": [
+          {
+            "code": "CONFLICT_SKIPPED",
+            "fileName": "a.docx"
+          },
+          {
+            "code": "CONFLICT_SKIPPED",
+            "fileName": "b.docx"
+          }
+        ],
+        "duplicateCount": 0
+      }
+    },
+    {
+      "id": "plan-conflict-fail",
+      "note": "onConflict=fail：整批阻断，pairs 为空，冲突文件进 problems(CONFLICT_BLOCKED)；与现状不同：现状没有 onConflict，冲突一律自动编号",
+      "input": {
+        "entries": [
+          "a.docx",
+          "b.docx",
+          "c.docx"
+        ],
+        "mappings": [
+          {
+            "fileName": "a.docx",
+            "rowIndex": 0
+          },
+          {
+            "fileName": "b.docx",
+            "rowIndex": 0
+          },
+          {
+            "fileName": "c.docx",
+            "rowIndex": 1
+          }
+        ],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "_"
+          },
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          }
+        ],
+        "onConflict": "fail"
+      },
+      "expected": {
+        "pairs": [],
+        "problems": [
+          {
+            "code": "CONFLICT_BLOCKED",
+            "fileName": "a.docx"
+          },
+          {
+            "code": "CONFLICT_BLOCKED",
+            "fileName": "b.docx"
+          }
+        ],
+        "duplicateCount": 0
+      }
+    },
+    {
+      "id": "plan-duplicate-count",
+      "note": "duplicateCount 统计因重名或撞名被编号的文件数（撞上不参与改名的文件也算）",
+      "input": {
+        "entries": [
+          "a.docx",
+          "b.docx",
+          "张三_01.docx"
+        ],
+        "mappings": [
+          {
+            "fileName": "a.docx",
+            "rowIndex": 0
+          },
+          {
+            "fileName": "b.docx",
+            "rowIndex": 0
+          }
+        ],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "_"
+          },
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          }
+        ]
+      },
+      "expected": {
+        "pairs": [
+          {
+            "from": "a.docx",
+            "to": "张三_01(1).docx"
+          },
+          {
+            "from": "b.docx",
+            "to": "张三_01(2).docx"
+          }
+        ],
+        "problems": [
+          {
+            "code": "UNMAPPED",
+            "fileName": "张三_01.docx"
+          }
+        ],
+        "duplicateCount": 2
+      }
+    },
+    {
+      "id": "plan-default-conflict-suffix",
+      "note": "省略 onConflict 时按默认 suffix 处理（与现状一致）",
+      "input": {
+        "entries": [
+          "a.docx",
+          "b.docx"
+        ],
+        "mappings": [
+          {
+            "fileName": "a.docx",
+            "rowIndex": 0
+          },
+          {
+            "fileName": "b.docx",
+            "rowIndex": 0
+          }
+        ],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "_"
+          },
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          }
+        ]
+      },
+      "expected": {
+        "pairs": [
+          {
+            "from": "a.docx",
+            "to": "张三_01.docx"
+          },
+          {
+            "from": "b.docx",
+            "to": "张三_01(1).docx"
+          }
+        ],
+        "problems": [],
+        "duplicateCount": 1
+      }
+    },
+    {
+      "id": "plan-custom-priority",
+      "note": "同时给 customName 与有效 rowIndex 时，customName 优先",
+      "input": {
+        "entries": [
+          "a.docx"
+        ],
+        "mappings": [
+          {
+            "fileName": "a.docx",
+            "rowIndex": 0,
+            "customName": "自定义"
+          }
+        ],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "_"
+          },
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          }
+        ]
+      },
+      "expected": {
+        "pairs": [
+          {
+            "from": "a.docx",
+            "to": "自定义.docx"
+          }
+        ],
+        "problems": [],
+        "duplicateCount": 0
+      }
+    },
+    {
+      "id": "plan-mixed-problems",
+      "note": "UNMAPPED 与 EMPTY_TARGET 同时出现时，problems 按 entries 顺序",
+      "input": {
+        "entries": [
+          "a.docx",
+          "b.docx",
+          "c.docx"
+        ],
+        "mappings": [
+          {
+            "fileName": "b.docx",
+            "rowIndex": -1
+          }
+        ],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "_"
+          },
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          }
+        ]
+      },
+      "expected": {
+        "pairs": [],
+        "problems": [
+          {
+            "code": "UNMAPPED",
+            "fileName": "a.docx"
+          },
+          {
+            "code": "EMPTY_TARGET",
+            "fileName": "b.docx"
+          },
+          {
+            "code": "UNMAPPED",
+            "fileName": "c.docx"
+          }
+        ],
+        "duplicateCount": 0
+      }
+    },
+    {
+      "id": "plan-skip-unchanged-collision",
+      "note": "onConflict=skip：撞上不参与改名的现有文件也算冲突，跳过不改名",
+      "input": {
+        "entries": [
+          "a.docx",
+          "张三_01.docx"
+        ],
+        "mappings": [
+          {
+            "fileName": "a.docx",
+            "rowIndex": 0
+          }
+        ],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "_"
+          },
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          }
+        ],
+        "onConflict": "skip"
+      },
+      "expected": {
+        "pairs": [],
+        "problems": [
+          {
+            "code": "CONFLICT_SKIPPED",
+            "fileName": "a.docx"
+          },
+          {
+            "code": "UNMAPPED",
+            "fileName": "张三_01.docx"
+          }
+        ],
+        "duplicateCount": 0
+      }
+    }
+  ]
+}

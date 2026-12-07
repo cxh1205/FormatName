@@ -1,0 +1,474 @@
+{
+  "area": "roster-text",
+  "cases": [
+    {
+      "id": "csv-basic",
+      "note": "逗号分隔的普通 CSV：首行作表头；来源按 .csv 文件记为 csv。",
+      "input": {
+        "fileName": "花名册.csv",
+        "text": "姓名,学号,班级\n张三,2024001,一班\n李四,2024002,二班\n",
+        "delimiter": null,
+        "hasHeader": true
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "学号",
+          "班级"
+        ],
+        "rows": [
+          [
+            "张三",
+            "2024001",
+            "一班"
+          ],
+          [
+            "李四",
+            "2024002",
+            "二班"
+          ]
+        ],
+        "source": "csv"
+      }
+    },
+    {
+      "id": "tsv-basic",
+      "note": "制表符与逗号出现次数相同时按候选顺序取制表符；.tsv 文件来源记为 clipboard-text。",
+      "input": {
+        "fileName": "花名册.tsv",
+        "text": "姓名\t学号,备注\n张三\t2024001,一班\n",
+        "delimiter": null,
+        "hasHeader": true
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "学号,备注"
+        ],
+        "rows": [
+          [
+            "张三",
+            "2024001,一班"
+          ]
+        ],
+        "source": "clipboard-text"
+      }
+    },
+    {
+      "id": "semicolon",
+      "note": "分号分隔：首个非空行里分号出现次数最多，按分号切分。",
+      "input": {
+        "text": "姓名;学号\n张三;2024001\n",
+        "delimiter": null,
+        "hasHeader": true
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "学号"
+        ],
+        "rows": [
+          [
+            "张三",
+            "2024001"
+          ]
+        ],
+        "source": "clipboard-text"
+      }
+    },
+    {
+      "id": "pipe",
+      "note": "竖线分隔：首个非空行里竖线出现次数最多，按竖线切分。",
+      "input": {
+        "text": "姓名|学号\n张三|2024001\n",
+        "delimiter": null,
+        "hasHeader": true
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "学号"
+        ],
+        "rows": [
+          [
+            "张三",
+            "2024001"
+          ]
+        ],
+        "source": "clipboard-text"
+      }
+    },
+    {
+      "id": "delimiter-tie",
+      "note": "逗号与分号出现次数相同时取候选顺序靠前的逗号。",
+      "input": {
+        "text": "姓名,备注;附注\n张三,一班;二班\n",
+        "delimiter": null,
+        "hasHeader": true
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "备注;附注"
+        ],
+        "rows": [
+          [
+            "张三",
+            "一班;二班"
+          ]
+        ],
+        "source": "clipboard-text"
+      }
+    },
+    {
+      "id": "quoted-fields",
+      "note": "双引号包裹的字段去掉外层引号，字段内的双引号按两个写一个还原。",
+      "input": {
+        "text": "姓名,备注\n\"张,三\",\"他说\"\"好\"\"\"\n李四,普通\n",
+        "delimiter": null,
+        "hasHeader": true
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "备注"
+        ],
+        "rows": [
+          [
+            "张,三",
+            "他说\"好\""
+          ],
+          [
+            "李四",
+            "普通"
+          ]
+        ],
+        "source": "clipboard-text"
+      }
+    },
+    {
+      "id": "quoted-newline",
+      "note": "引号字段内的换行保留，规整为单个 LF。",
+      "input": {
+        "text": "姓名,备注\n\"张三\",\"第一行\n第二行\"\n李四,普通\n",
+        "delimiter": null,
+        "hasHeader": true
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "备注"
+        ],
+        "rows": [
+          [
+            "张三",
+            "第一行\n第二行"
+          ],
+          [
+            "李四",
+            "普通"
+          ]
+        ],
+        "source": "clipboard-text"
+      }
+    },
+    {
+      "id": "crlf",
+      "note": "CRLF 行尾规整为 LF，字段内不残留 CR。",
+      "input": {
+        "text": "姓名,学号\r\n张三,2024001\r\n李四,2024002\r\n",
+        "delimiter": null,
+        "hasHeader": true
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "学号"
+        ],
+        "rows": [
+          [
+            "张三",
+            "2024001"
+          ],
+          [
+            "李四",
+            "2024002"
+          ]
+        ],
+        "source": "clipboard-text"
+      }
+    },
+    {
+      "id": "bom",
+      "note": "文本开头的 BOM 被剥离，首个表头不含 U+FEFF。",
+      "input": {
+        "text": "\ufeff姓名,学号\n张三,2024001\n",
+        "delimiter": null,
+        "hasHeader": true
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "学号"
+        ],
+        "rows": [
+          [
+            "张三",
+            "2024001"
+          ]
+        ],
+        "source": "clipboard-text"
+      }
+    },
+    {
+      "id": "blank-lines",
+      "note": "中间与末尾的空行整行丢弃。",
+      "input": {
+        "text": "姓名,学号\n\n张三,2024001\n\n\n李四,2024002\n\n",
+        "delimiter": null,
+        "hasHeader": true
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "学号"
+        ],
+        "rows": [
+          [
+            "张三",
+            "2024001"
+          ],
+          [
+            "李四",
+            "2024002"
+          ]
+        ],
+        "source": "clipboard-text"
+      }
+    },
+    {
+      "id": "trailing-empty-columns",
+      "note": "尾部整列为空时删除该列。",
+      "input": {
+        "text": "姓名,学号,\n张三,2024001,\n",
+        "delimiter": null,
+        "hasHeader": true
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "学号"
+        ],
+        "rows": [
+          [
+            "张三",
+            "2024001"
+          ]
+        ],
+        "source": "clipboard-text"
+      }
+    },
+    {
+      "id": "ragged-rows",
+      "note": "列数不足的行补空串，列数更多的行产生额外列；表头位置为空时记为「第 4 列」。",
+      "input": {
+        "text": "姓名,学号,班级\n张三,2024001\n李四,2024002,二班,多余\n",
+        "delimiter": null,
+        "hasHeader": true
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "学号",
+          "班级",
+          "第 4 列"
+        ],
+        "rows": [
+          [
+            "张三",
+            "2024001",
+            "",
+            ""
+          ],
+          [
+            "李四",
+            "2024002",
+            "二班",
+            "多余"
+          ]
+        ],
+        "source": "clipboard-text"
+      }
+    },
+    {
+      "id": "empty-input",
+      "note": "空文本解析不出任何行，返回 null。",
+      "input": {
+        "text": "",
+        "delimiter": null,
+        "hasHeader": true
+      },
+      "expected": null
+    },
+    {
+      "id": "header-only",
+      "note": "只有表头没有数据行时返回 null。",
+      "input": {
+        "text": "姓名,学号\n",
+        "delimiter": null,
+        "hasHeader": true
+      },
+      "expected": null
+    },
+    {
+      "id": "no-header",
+      "note": "hasHeader=false 时生成「第 N 列」表头，首行计入数据。",
+      "input": {
+        "text": "张三,2024001\n李四,2024002\n",
+        "delimiter": null,
+        "hasHeader": false
+      },
+      "expected": {
+        "headers": [
+          "第 1 列",
+          "第 2 列"
+        ],
+        "rows": [
+          [
+            "张三",
+            "2024001"
+          ],
+          [
+            "李四",
+            "2024002"
+          ]
+        ],
+        "source": "clipboard-text"
+      }
+    },
+    {
+      "id": "dup-headers",
+      "note": "重名表头依次追加 (2)、(3)。",
+      "input": {
+        "text": "姓名,姓名,姓名\n张三,李四,王五\n",
+        "delimiter": null,
+        "hasHeader": true
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "姓名 (2)",
+          "姓名 (3)"
+        ],
+        "rows": [
+          [
+            "张三",
+            "李四",
+            "王五"
+          ]
+        ],
+        "source": "clipboard-text"
+      }
+    },
+    {
+      "id": "blank-header",
+      "note": "空白表头按列序生成「第 N 列」。",
+      "input": {
+        "text": "姓名,,学号\n张三,一班,2024001\n",
+        "delimiter": null,
+        "hasHeader": true
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "第 2 列",
+          "学号"
+        ],
+        "rows": [
+          [
+            "张三",
+            "一班",
+            "2024001"
+          ]
+        ],
+        "source": "clipboard-text"
+      }
+    },
+    {
+      "id": "zero-width",
+      "note": "U+200B 与 U+FEFF 被删除，U+00A0 变为普通空格。",
+      "input": {
+        "text": "姓名,备注\n张\u200b三,备注\ufeffA\u00a0B\n",
+        "delimiter": null,
+        "hasHeader": true
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "备注"
+        ],
+        "rows": [
+          [
+            "张三",
+            "备注A B"
+          ]
+        ],
+        "source": "clipboard-text"
+      }
+    },
+    {
+      "id": "delimiter-override",
+      "note": "强制指定分隔符时不再自动探测。",
+      "input": {
+        "text": "姓名,备注;附注|学号\n张三,一班;二班|2024001\n",
+        "delimiter": "|",
+        "hasHeader": true
+      },
+      "expected": {
+        "headers": [
+          "姓名,备注;附注",
+          "学号"
+        ],
+        "rows": [
+          [
+            "张三,一班;二班",
+            "2024001"
+          ]
+        ],
+        "source": "clipboard-text"
+      }
+    },
+    {
+      "id": "text-blank-only",
+      "note": "只有空白字符的输入同样解析不出行，返回 null。",
+      "input": {
+        "text": "   \n\n\t\n",
+        "delimiter": null,
+        "hasHeader": true
+      },
+      "expected": null
+    },
+    {
+      "id": "text-quoted-crlf",
+      "note": "引号字段内的 CRLF 规整为单个 LF。",
+      "input": {
+        "text": "姓名,备注\r\n\"张三\",\"第一行\r\n第二行\"\r\n",
+        "delimiter": null,
+        "hasHeader": true
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "备注"
+        ],
+        "rows": [
+          [
+            "张三",
+            "第一行\n第二行"
+          ]
+        ],
+        "source": "clipboard-text"
+      }
+    }
+  ]
+}

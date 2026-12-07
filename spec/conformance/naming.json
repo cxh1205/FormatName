@@ -1,0 +1,218 @@
+{
+  "area": "naming",
+  "cases": [
+    {
+      "id": "name-basic",
+      "note": "字段 + 分隔符 + 字段拼出新名；字段值先去掉两端空白",
+      "input": {
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "-"
+          },
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          }
+        ],
+        "values": {
+          "姓名": "张三",
+          "学号": "01"
+        }
+      },
+      "expected": {
+        "newName": "张三-01"
+      }
+    },
+    {
+      "id": "name-trailing-separator",
+      "note": "末尾分隔符原样保留（张三_ 不被裁掉）",
+      "input": {
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "_"
+          }
+        ],
+        "values": {
+          "姓名": "张三"
+        }
+      },
+      "expected": {
+        "newName": "张三_"
+      }
+    },
+    {
+      "id": "name-missing-field",
+      "note": "字段值为空或键缺失都按空串处理，分隔符照留",
+      "input": {
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "-"
+          },
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          }
+        ],
+        "values": {
+          "学号": "01"
+        }
+      },
+      "expected": {
+        "newName": "-01"
+      }
+    },
+    {
+      "id": "name-illegal-chars",
+      "note": "删掉非法字符 \\ / : * ? \" < > | 与 U+0000–U+001F 控制字符",
+      "input": {
+        "name": "a/b\\c:d*e?f\"g<h>i|j\u0000\u0007"
+      },
+      "expected": {
+        "newName": "abcdefghij"
+      }
+    },
+    {
+      "id": "name-whitespace-collapse",
+      "note": "空白集折叠为单个空格；U+0009–U+000D 属控制字符，已先被删除而不是变成空格",
+      "input": {
+        "name": "张\u3000\u00A0三\t四"
+      },
+      "expected": {
+        "newName": "张 三四"
+      }
+    },
+    {
+      "id": "name-trim-dots",
+      "note": "只去掉首尾的点与空白，中间的点保留",
+      "input": {
+        "name": "..张三.. "
+      },
+      "expected": {
+        "newName": "张三"
+      }
+    },
+    {
+      "id": "name-truncate-120-codepoints",
+      "note": "截断到 120 个 Unicode 码点（emoji 记 1 个码点）；与现状不同：现状按 UTF-16 单元截断（.slice(0,120)），同一输入现状只剩 60 个 emoji",
+      "input": {
+        "name": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+      },
+      "expected": {
+        "newName": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+      }
+    },
+    {
+      "id": "name-empty-result",
+      "note": "全是空白或全是点时结果为空串（会让计划报 EMPTY_TARGET）",
+      "input": {
+        "name": " . "
+      },
+      "expected": {
+        "newName": ""
+      }
+    },
+    {
+      "id": "name-preview-duplicates",
+      "note": "重名统计基于全部行，不只统计预览的前几行",
+      "input": {
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "张三",
+              "02"
+            ],
+            [
+              "李四",
+              "03"
+            ]
+          ],
+          "source": "csv"
+        },
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          }
+        ],
+        "limit": 8
+      },
+      "expected": {
+        "newName": "张三",
+        "duplicateGroups": 1
+      }
+    },
+    {
+      "id": "name-field-trim",
+      "note": "字段值两端空白先 trim 再参与拼接（分隔符里的空格不算空白，不 trim）",
+      "input": {
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": " "
+          },
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          }
+        ],
+        "values": {
+          "姓名": "  张三  ",
+          "学号": "  01  "
+        }
+      },
+      "expected": {
+        "newName": "张三 01"
+      }
+    },
+    {
+      "id": "name-no-segments",
+      "note": "格式为空时生成空串",
+      "input": {
+        "segments": [],
+        "values": {}
+      },
+      "expected": {
+        "newName": ""
+      }
+    }
+  ]
+}

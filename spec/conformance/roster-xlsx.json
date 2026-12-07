@@ -1,0 +1,518 @@
+{
+  "area": "roster-xlsx",
+  "cases": [
+    {
+      "id": "xlsx-basic",
+      "note": "读取第一个非空工作表，文本与整数按规则转成字符串。",
+      "input": {
+        "fixture": "xlsx-basic",
+        "hasHeader": true,
+        "sheet": null
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "学号",
+          "班级"
+        ],
+        "rows": [
+          [
+            "张三",
+            "2024001",
+            "一班"
+          ],
+          [
+            "李四",
+            "2024002",
+            "二班"
+          ]
+        ],
+        "source": "xlsx"
+      }
+    },
+    {
+      "id": "xlsx-leading-zero-text",
+      "note": "文本类型单元格保留前导零。",
+      "input": {
+        "fixture": "xlsx-leading-zero-text",
+        "hasHeader": true,
+        "sheet": null
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "学号"
+        ],
+        "rows": [
+          [
+            "张三",
+            "001"
+          ],
+          [
+            "李四",
+            "007"
+          ]
+        ],
+        "source": "xlsx"
+      }
+    },
+    {
+      "id": "xlsx-number-format-000",
+      "note": "与现状不同：数字单元格即使显示格式为 000 也输出数值本身，现状按显示格式输出 001。",
+      "input": {
+        "fixture": "xlsx-number-format-000",
+        "hasHeader": true,
+        "sheet": null
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "编号"
+        ],
+        "rows": [
+          [
+            "张三",
+            "1"
+          ],
+          [
+            "李四",
+            "12"
+          ]
+        ],
+        "source": "xlsx"
+      }
+    },
+    {
+      "id": "xlsx-float",
+      "note": "浮点输出最短可往返十进制且不带指数，尾随 0 去掉。",
+      "input": {
+        "fixture": "xlsx-float",
+        "hasHeader": true,
+        "sheet": null
+      },
+      "expected": {
+        "headers": [
+          "项目",
+          "数值"
+        ],
+        "rows": [
+          [
+            "一半",
+            "1.5"
+          ],
+          [
+            "小数",
+            "0.1"
+          ],
+          [
+            "千",
+            "1000"
+          ]
+        ],
+        "source": "xlsx"
+      }
+    },
+    {
+      "id": "xlsx-big-int",
+      "note": "与现状不同：15 位整数按完整十进制输出（现状 General 格式输出 1.23457E+14），超过 15 位按双精度最近值输出。",
+      "input": {
+        "fixture": "xlsx-big-int",
+        "hasHeader": true,
+        "sheet": null
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "编号"
+        ],
+        "rows": [
+          [
+            "甲",
+            "123456789012345"
+          ],
+          [
+            "乙",
+            "123456789012345680"
+          ],
+          [
+            "丙",
+            "1000000000000000000000"
+          ]
+        ],
+        "source": "xlsx"
+      }
+    },
+    {
+      "id": "xlsx-date",
+      "note": "日期一律按序列值换算为 YYYY-MM-DD；与现状不同：现状依赖单元格显示格式，非 ISO 格式会输出显示串。",
+      "input": {
+        "fixture": "xlsx-date",
+        "hasHeader": true,
+        "sheet": null
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "入学日期"
+        ],
+        "rows": [
+          [
+            "张三",
+            "2024-01-01"
+          ],
+          [
+            "李四",
+            "2025-01-01"
+          ]
+        ],
+        "source": "xlsx"
+      }
+    },
+    {
+      "id": "xlsx-datetime",
+      "note": "与现状不同：含时间分量一律输出 YYYY-MM-DD HH:MM:SS，不依赖单元格显示格式。",
+      "input": {
+        "fixture": "xlsx-datetime",
+        "hasHeader": true,
+        "sheet": null
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "报到时间"
+        ],
+        "rows": [
+          [
+            "张三",
+            "2024-01-01 12:00:00"
+          ],
+          [
+            "李四",
+            "2024-01-01 18:00:00"
+          ],
+          [
+            "王五",
+            "2024-01-01 13:45:30"
+          ]
+        ],
+        "source": "xlsx"
+      }
+    },
+    {
+      "id": "xlsx-date-1900-leap",
+      "note": "与现状不同：按修正 1900 闰年 bug 的算法换算，序列值 60 输出虚构的 1900-02-29，序列值 ≥ 61 相对 1900 非闰年偏移 1 天。",
+      "input": {
+        "fixture": "xlsx-date-1900-leap",
+        "hasHeader": true,
+        "sheet": null
+      },
+      "expected": {
+        "headers": [
+          "序号",
+          "日期"
+        ],
+        "rows": [
+          [
+            "一",
+            "1900-01-01"
+          ],
+          [
+            "二",
+            "1900-02-28"
+          ],
+          [
+            "三",
+            "1900-02-29"
+          ],
+          [
+            "四",
+            "1900-03-01"
+          ]
+        ],
+        "source": "xlsx"
+      }
+    },
+    {
+      "id": "xlsx-bool",
+      "note": "布尔单元格输出 TRUE / FALSE。",
+      "input": {
+        "fixture": "xlsx-bool",
+        "hasHeader": true,
+        "sheet": null
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "是否在读"
+        ],
+        "rows": [
+          [
+            "张三",
+            "TRUE"
+          ],
+          [
+            "李四",
+            "FALSE"
+          ]
+        ],
+        "source": "xlsx"
+      }
+    },
+    {
+      "id": "xlsx-error",
+      "note": "与现状不同：错误单元格输出错误码文本（现状输出空串）。",
+      "input": {
+        "fixture": "xlsx-error",
+        "hasHeader": true,
+        "sheet": null
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "备注"
+        ],
+        "rows": [
+          [
+            "张三",
+            "#N/A"
+          ],
+          [
+            "李四",
+            "#VALUE!"
+          ]
+        ],
+        "source": "xlsx"
+      }
+    },
+    {
+      "id": "xlsx-formula-cached",
+      "note": "公式取缓存值不重算；没有缓存值的公式单元格按空处理。",
+      "input": {
+        "fixture": "xlsx-formula-cached",
+        "hasHeader": true,
+        "sheet": null
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "计算"
+        ],
+        "rows": [
+          [
+            "张三",
+            "3"
+          ],
+          [
+            "李四",
+            "ab"
+          ],
+          [
+            "王五",
+            ""
+          ]
+        ],
+        "source": "xlsx"
+      }
+    },
+    {
+      "id": "xlsx-empty-cells",
+      "note": "缺失的单元格按空串处理，行宽补齐到最长行。",
+      "input": {
+        "fixture": "xlsx-empty-cells",
+        "hasHeader": true,
+        "sheet": null
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "学号",
+          "备注"
+        ],
+        "rows": [
+          [
+            "张三",
+            "",
+            "一班"
+          ],
+          [
+            "",
+            "2024002",
+            ""
+          ]
+        ],
+        "source": "xlsx"
+      }
+    },
+    {
+      "id": "xlsx-trailing-empty-columns",
+      "note": "已用区域末尾的空列被删除。",
+      "input": {
+        "fixture": "xlsx-trailing-empty-columns",
+        "hasHeader": true,
+        "sheet": null
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "学号",
+          "班级"
+        ],
+        "rows": [
+          [
+            "张三",
+            "2024001",
+            "一班"
+          ]
+        ],
+        "source": "xlsx"
+      }
+    },
+    {
+      "id": "xlsx-merged-cells",
+      "note": "与现状相同：合并单元格不展开，只有左上角锚点有值，被覆盖的单元格按空处理。",
+      "input": {
+        "fixture": "xlsx-merged-cells",
+        "hasHeader": true,
+        "sheet": null
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "学号",
+          "备注",
+          "总备注"
+        ],
+        "rows": [
+          [
+            "张三",
+            "一班",
+            "",
+            ""
+          ],
+          [
+            "李四",
+            "二班",
+            "",
+            ""
+          ]
+        ],
+        "source": "xlsx"
+      }
+    },
+    {
+      "id": "xlsx-multi-sheet",
+      "note": "与现状不同：默认取第一个非空工作表，现状取第一个工作表（首表为空时得到 null）。",
+      "input": {
+        "fixture": "xlsx-multi-sheet",
+        "hasHeader": true,
+        "sheet": null
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "学号"
+        ],
+        "rows": [
+          [
+            "张三",
+            "2024001"
+          ]
+        ],
+        "source": "xlsx"
+      }
+    },
+    {
+      "id": "xlsx-sheet-select",
+      "note": "按名称指定工作表。",
+      "input": {
+        "fixture": "xlsx-sheet-select",
+        "hasHeader": true,
+        "sheet": "第二表"
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "学号"
+        ],
+        "rows": [
+          [
+            "王五",
+            "2024003"
+          ]
+        ],
+        "source": "xlsx"
+      }
+    },
+    {
+      "id": "xls-legacy",
+      "note": "BIFF8 旧版 xls 按同样的单元格规则读取。",
+      "input": {
+        "fixture": "xls-legacy",
+        "hasHeader": true,
+        "sheet": null
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "学号",
+          "分数"
+        ],
+        "rows": [
+          [
+            "张三",
+            "2024001",
+            "95.5"
+          ],
+          [
+            "李四",
+            "2024002",
+            "88"
+          ]
+        ],
+        "source": "xlsx"
+      }
+    },
+    {
+      "id": "xlsx-header-only",
+      "note": "只有表头没有数据行时返回 null。",
+      "input": {
+        "fixture": "xlsx-header-only",
+        "hasHeader": true,
+        "sheet": null
+      },
+      "expected": null
+    },
+    {
+      "id": "xlsx-empty",
+      "note": "空工作簿返回 null。",
+      "input": {
+        "fixture": "xlsx-empty",
+        "hasHeader": true,
+        "sheet": null
+      },
+      "expected": null
+    },
+    {
+      "id": "xlsx-sheet-index",
+      "note": "按 1 起始的序号指定工作表。",
+      "input": {
+        "fixture": "xlsx-sheet-select",
+        "hasHeader": true,
+        "sheet": 2
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "学号"
+        ],
+        "rows": [
+          [
+            "王五",
+            "2024003"
+          ]
+        ],
+        "source": "xlsx"
+      }
+    }
+  ]
+}

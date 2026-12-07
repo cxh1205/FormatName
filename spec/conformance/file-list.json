@@ -1,0 +1,707 @@
+{
+  "area": "file-list",
+  "cases": [
+    {
+      "id": "filelist-split-and-trim",
+      "note": "按行拆分，每行去掉首尾空白后保留文件名",
+      "input": {
+        "text": " 张三.docx \r\n\r\n 李四.docx\n\n王五.pdf"
+      },
+      "expected": {
+        "entries": [
+          "张三.docx",
+          "李四.docx",
+          "王五.pdf"
+        ]
+      }
+    },
+    {
+      "id": "filelist-blank-lines",
+      "note": "空行与只含空白的行整行丢弃，不会产生空文件名",
+      "input": {
+        "text": "a.txt\n\n   \n\t\nb.txt"
+      },
+      "expected": {
+        "entries": [
+          "a.txt",
+          "b.txt"
+        ]
+      }
+    },
+    {
+      "id": "filelist-crlf",
+      "note": "CRLF 与 LF 都按行分隔，CRLF 只算一次换行",
+      "input": {
+        "text": "a.txt\r\nb.txt\nc.txt"
+      },
+      "expected": {
+        "entries": [
+          "a.txt",
+          "b.txt",
+          "c.txt"
+        ]
+      }
+    },
+    {
+      "id": "filelist-cr-only",
+      "note": "单独的 CR 也算换行（与现状不同：现状用 /\\r?\\n/ 切分，单个 CR 不分行）",
+      "input": {
+        "text": "a.txt\rb.txt"
+      },
+      "expected": {
+        "entries": [
+          "a.txt",
+          "b.txt"
+        ]
+      }
+    },
+    {
+      "id": "filelist-path-prefix",
+      "note": "带路径的行只保留最后一段：Windows 反斜杠与 POSIX 正斜杠都会被剥离",
+      "input": {
+        "text": "C:\\作业\\张三.docx\n/mnt/home/李四.pdf"
+      },
+      "expected": {
+        "entries": [
+          "张三.docx",
+          "李四.pdf"
+        ]
+      }
+    },
+    {
+      "id": "filelist-dedupe",
+      "note": "重复的文件名只保留第一次出现（精确比较，区分大小写）",
+      "input": {
+        "text": "张三.docx\n张三.docx\n李四.docx"
+      },
+      "expected": {
+        "entries": [
+          "张三.docx",
+          "李四.docx"
+        ]
+      }
+    },
+    {
+      "id": "filelist-empty-input",
+      "note": "空内容或只含空白与换行的输入返回空数组",
+      "input": {
+        "text": "\n \n\t\n"
+      },
+      "expected": {
+        "entries": []
+      }
+    },
+    {
+      "id": "filelist-basename-posix",
+      "note": "basenameOf：POSIX 正斜杠切分，取最后一段再去首尾空白",
+      "input": {
+        "line": "  a/b/c.txt "
+      },
+      "expected": {
+        "basename": "c.txt"
+      }
+    },
+    {
+      "id": "filelist-basename-windows",
+      "note": "basenameOf：Windows 反斜杠同样切分",
+      "input": {
+        "line": "a\\b\\c.txt"
+      },
+      "expected": {
+        "basename": "c.txt"
+      }
+    },
+    {
+      "id": "filelist-basename-plain",
+      "note": "basenameOf：没有路径时原样返回（去掉首尾空白）",
+      "input": {
+        "line": "c.txt"
+      },
+      "expected": {
+        "basename": "c.txt"
+      }
+    },
+    {
+      "id": "filelist-basename-blank",
+      "note": "basenameOf：整行是空白时返回空串",
+      "input": {
+        "line": "   "
+      },
+      "expected": {
+        "basename": ""
+      }
+    },
+    {
+      "id": "filelist-basename-trailing-separator",
+      "note": "basenameOf：路径以分隔符结尾时最后一段是空串，该行会被 parseFileList 丢弃",
+      "input": {
+        "line": "a/b/"
+      },
+      "expected": {
+        "basename": ""
+      }
+    },
+    {
+      "id": "filelist-extension",
+      "note": "extensionOf：扩展名本体是最后一个点之后的部分，不含点、保留大小写（与现状不同：现状返回含点小写串 \".docx\"）",
+      "input": {
+        "name": "张三.DOCX"
+      },
+      "expected": {
+        "extension": "DOCX"
+      }
+    },
+    {
+      "id": "filelist-extension-no-dot",
+      "note": "extensionOf：没有点就没有扩展名",
+      "input": {
+        "name": "张三"
+      },
+      "expected": {
+        "extension": ""
+      }
+    },
+    {
+      "id": "filelist-extension-leading-dot",
+      "note": "extensionOf：点在开头（dot = 0）视为没有扩展名",
+      "input": {
+        "name": ".gitignore"
+      },
+      "expected": {
+        "extension": ""
+      }
+    },
+    {
+      "id": "filelist-extension-trailing-dot",
+      "note": "extensionOf：点在末尾视为没有扩展名（与现状不同：现状返回 \".\"）",
+      "input": {
+        "name": "README."
+      },
+      "expected": {
+        "extension": ""
+      }
+    },
+    {
+      "id": "filelist-extension-multi-dot",
+      "note": "extensionOf：多个点时只取最后一个点之后的部分",
+      "input": {
+        "name": "a.b.c"
+      },
+      "expected": {
+        "extension": "c"
+      }
+    },
+    {
+      "id": "filelist-strip-extension",
+      "note": "stripExtension：去掉最后一个点及其后的扩展名，保留主名",
+      "input": {
+        "name": "张三.docx"
+      },
+      "expected": {
+        "name": "张三"
+      }
+    },
+    {
+      "id": "filelist-strip-extension-multi-dot",
+      "note": "stripExtension：只去掉最后一段扩展名",
+      "input": {
+        "name": "张三.tar.gz"
+      },
+      "expected": {
+        "name": "张三.tar"
+      }
+    },
+    {
+      "id": "filelist-strip-extension-no-dot",
+      "note": "stripExtension：没有扩展名时原样返回",
+      "input": {
+        "name": "张三"
+      },
+      "expected": {
+        "name": "张三"
+      }
+    },
+    {
+      "id": "filelist-strip-extension-leading-dot",
+      "note": "stripExtension：点在开头（dot = 0）视为没有扩展名，原样返回",
+      "input": {
+        "name": ".gitignore"
+      },
+      "expected": {
+        "name": ".gitignore"
+      }
+    },
+    {
+      "id": "filelist-strip-extension-trailing-dot",
+      "note": "stripExtension：点在末尾视为没有扩展名，原样返回（与现状不同：现状返回 \"README\"）",
+      "input": {
+        "name": "README."
+      },
+      "expected": {
+        "name": "README."
+      }
+    },
+    {
+      "id": "filelist-format-bytes",
+      "note": "formatBytes：小于 1024 字节按 B 展示",
+      "input": {
+        "bytes": 512
+      },
+      "expected": {
+        "text": "512 B"
+      }
+    },
+    {
+      "id": "filelist-format-bytes-kb",
+      "note": "formatBytes：小于 1 MiB 按 KB 展示，保留一位小数",
+      "input": {
+        "bytes": 2048
+      },
+      "expected": {
+        "text": "2.0 KB"
+      }
+    },
+    {
+      "id": "filelist-format-bytes-mb",
+      "note": "formatBytes：不小于 1 MiB 按 MB 展示，保留一位小数",
+      "input": {
+        "bytes": 5242880
+      },
+      "expected": {
+        "text": "5.0 MB"
+      }
+    },
+    {
+      "id": "filelist-format-bytes-unknown",
+      "note": "formatBytes：拿不到大小（undefined / NaN）返回空串；JSON 用 null 表示 undefined",
+      "input": {
+        "bytes": null
+      },
+      "expected": {
+        "text": ""
+      }
+    },
+    {
+      "id": "naturalsort-basic",
+      "note": "数字段按数值比较：file2 排在 file10 前面",
+      "input": {
+        "names": [
+          "file10.txt",
+          "file2.txt",
+          "file1.txt"
+        ]
+      },
+      "expected": {
+        "order": [
+          "file1.txt",
+          "file2.txt",
+          "file10.txt"
+        ]
+      }
+    },
+    {
+      "id": "naturalsort-numeric-in-cjk",
+      "note": "中文前缀里的数字同样按数值比较",
+      "input": {
+        "names": [
+          "第10章",
+          "第2章",
+          "第1章"
+        ]
+      },
+      "expected": {
+        "order": [
+          "第1章",
+          "第2章",
+          "第10章"
+        ]
+      }
+    },
+    {
+      "id": "naturalsort-number-before-text",
+      "note": "数字段排在文字段前面",
+      "input": {
+        "left": "1.txt",
+        "right": "a.txt"
+      },
+      "expected": {
+        "result": -1
+      }
+    },
+    {
+      "id": "naturalsort-leading-zeros",
+      "note": "数值相同时前导零少的在前",
+      "input": {
+        "names": [
+          "0003.txt",
+          "3.txt",
+          "0010.txt"
+        ]
+      },
+      "expected": {
+        "order": [
+          "3.txt",
+          "0003.txt",
+          "0010.txt"
+        ]
+      }
+    },
+    {
+      "id": "naturalsort-case",
+      "note": "文字段忽略大小写：A.txt 与 a.txt 判定为相等（比较结果 0）",
+      "input": {
+        "left": "A.txt",
+        "right": "a.txt"
+      },
+      "expected": {
+        "result": 0
+      }
+    },
+    {
+      "id": "naturalsort-case-order",
+      "note": "忽略大小写后仍按字母序：a.txt 排在 B.txt 前面",
+      "input": {
+        "left": "a.txt",
+        "right": "B.txt"
+      },
+      "expected": {
+        "result": -1
+      }
+    },
+    {
+      "id": "naturalsort-cjk",
+      "note": "中文按 Unicode 码点顺序比较（与现状不同：现状用 localeCompare(\"zh-CN\")，中文按拼音排序）",
+      "input": {
+        "names": [
+          "张三.txt",
+          "李四.txt"
+        ]
+      },
+      "expected": {
+        "order": [
+          "张三.txt",
+          "李四.txt"
+        ]
+      }
+    },
+    {
+      "id": "naturalsort-stability",
+      "note": "排序键相等的元素保持原顺序（稳定排序）；b.txt 与 B.txt 比较结果为 0",
+      "input": {
+        "names": [
+          "b.txt",
+          "B.txt",
+          "a.txt"
+        ]
+      },
+      "expected": {
+        "order": [
+          "a.txt",
+          "b.txt",
+          "B.txt"
+        ]
+      }
+    },
+    {
+      "id": "naturalsort-sort-by-field",
+      "note": "naturalSortBy 按指定字段排序，键相等时保持原顺序",
+      "input": {
+        "items": [
+          {
+            "key": "file10.txt",
+            "id": 1
+          },
+          {
+            "key": "b.txt",
+            "id": 2
+          },
+          {
+            "key": "file2.txt",
+            "id": 3
+          },
+          {
+            "key": "b.txt",
+            "id": 4
+          }
+        ],
+        "selectBy": "key"
+      },
+      "expected": {
+        "order": [
+          {
+            "key": "b.txt",
+            "id": 2
+          },
+          {
+            "key": "b.txt",
+            "id": 4
+          },
+          {
+            "key": "file2.txt",
+            "id": 3
+          },
+          {
+            "key": "file10.txt",
+            "id": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "naturalsort-chunk-count",
+      "note": "分段数不同的两串，段数少的在前",
+      "input": {
+        "left": "a",
+        "right": "a1"
+      },
+      "expected": {
+        "result": -1
+      }
+    },
+    {
+      "id": "naturalsort-equal",
+      "note": "完全相同的两串比较结果为 0",
+      "input": {
+        "left": "同名.txt",
+        "right": "同名.txt"
+      },
+      "expected": {
+        "result": 0
+      }
+    },
+    {
+      "id": "filename-illegal-chars",
+      "note": "找出文件名不支持的字符并按出现顺序去重",
+      "input": {
+        "value": "张三/李四:01?"
+      },
+      "expected": {
+        "chars": [
+          "/",
+          ":",
+          "?"
+        ]
+      }
+    },
+    {
+      "id": "filename-illegal-chars-all",
+      "note": "9 个非法字符全集：\\ / : * ? \" < > |，按出现顺序返回",
+      "input": {
+        "value": "\\/:*?\"<>|"
+      },
+      "expected": {
+        "chars": [
+          "\\",
+          "/",
+          ":",
+          "*",
+          "?",
+          "\"",
+          "<",
+          ">",
+          "|"
+        ]
+      }
+    },
+    {
+      "id": "filename-illegal-chars-mixed",
+      "note": "非法字符按出现顺序去重返回",
+      "input": {
+        "value": "a\\b*c\"d<e>f|g"
+      },
+      "expected": {
+        "chars": [
+          "\\",
+          "*",
+          "\"",
+          "<",
+          ">",
+          "|"
+        ]
+      }
+    },
+    {
+      "id": "filename-illegal-chars-none",
+      "note": "没有非法字符时返回空数组",
+      "input": {
+        "value": "正常名字"
+      },
+      "expected": {
+        "chars": []
+      }
+    },
+    {
+      "id": "filename-control-chars",
+      "note": "控制字符（U+0000–U+001F）也视为非法",
+      "input": {
+        "value": "a\u0001b"
+      },
+      "expected": {
+        "chars": [
+          "\u0001"
+        ]
+      }
+    },
+    {
+      "id": "filename-display-char",
+      "note": "displayChar 把控制字符显示成 U+XXXX，其余原样",
+      "input": {
+        "char": "\u0001"
+      },
+      "expected": {
+        "text": "U+0001"
+      }
+    },
+    {
+      "id": "filename-illegal-chars-label",
+      "note": "illegalCharsLabel 用「、」连接，控制字符显示成 U+XXXX",
+      "input": {
+        "chars": [
+          "/",
+          "?"
+        ]
+      },
+      "expected": {
+        "label": "/、?"
+      }
+    },
+    {
+      "id": "filename-has-illegal-chars",
+      "note": "hasIllegalChars 是布尔入口",
+      "input": {
+        "value": "a/b"
+      },
+      "expected": {
+        "result": true
+      }
+    },
+    {
+      "id": "filename-has-illegal-chars-false",
+      "note": "没有非法字符时 hasIllegalChars 返回 false",
+      "input": {
+        "value": "abc"
+      },
+      "expected": {
+        "result": false
+      }
+    },
+    {
+      "id": "filename-column-issues",
+      "note": "只报告含非法字符的列，并统计单元格数与出现过的非法字符",
+      "input": {
+        "roster": {
+          "headers": [
+            "姓名",
+            "备注"
+          ],
+          "rows": [
+            [
+              "张三",
+              "a/b"
+            ],
+            [
+              "李四",
+              "正常"
+            ],
+            [
+              "王五",
+              "c*d"
+            ]
+          ],
+          "source": "csv"
+        }
+      },
+      "expected": {
+        "issues": [
+          {
+            "header": "备注",
+            "invalidCells": 2,
+            "chars": [
+              "/",
+              "*"
+            ],
+            "message": "该列有 2 个单元格包含文件名不支持的字符：/、*"
+          }
+        ]
+      }
+    },
+    {
+      "id": "filename-column-issues-empty",
+      "note": "花名册为 null 时没有任何 issue",
+      "input": {
+        "roster": null
+      },
+      "expected": {
+        "issues": []
+      }
+    },
+    {
+      "id": "filename-column-issues-no-rows",
+      "note": "只有表头、没有数据行时没有任何 issue",
+      "input": {
+        "roster": {
+          "headers": [
+            "姓名"
+          ],
+          "rows": [],
+          "source": "csv"
+        }
+      },
+      "expected": {
+        "issues": []
+      }
+    },
+    {
+      "id": "filename-column-issues-missing-cell",
+      "note": "行里缺列按空串处理，不算非法字符",
+      "input": {
+        "roster": {
+          "headers": [
+            "姓名",
+            "备注"
+          ],
+          "rows": [
+            [
+              "张三"
+            ]
+          ],
+          "source": "csv"
+        }
+      },
+      "expected": {
+        "issues": []
+      }
+    },
+    {
+      "id": "filename-column-issues-duplicate-header",
+      "note": "表头重复时后一列覆盖前一列的结果（Map 同键覆盖）",
+      "input": {
+        "roster": {
+          "headers": [
+            "姓名",
+            "姓名"
+          ],
+          "rows": [
+            [
+              "a/b",
+              "c*d"
+            ]
+          ],
+          "source": "csv"
+        }
+      },
+      "expected": {
+        "issues": [
+          {
+            "header": "姓名",
+            "invalidCells": 1,
+            "chars": [
+              "*"
+            ],
+            "message": "该列有 1 个单元格包含文件名不支持的字符：*"
+          }
+        ]
+      }
+    }
+  ]
+}

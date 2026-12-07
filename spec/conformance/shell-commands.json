@@ -1,0 +1,294 @@
+{
+  "area": "shell-commands",
+  "cases": [
+    {
+      "id": "shell-powershell-basic",
+      "note": "PowerShell 用 Rename-Item -LiteralPath，源名与目标名各自包在单引号里",
+      "input": {
+        "shell": "powershell",
+        "pairs": [
+          {
+            "from": "张三 作业.docx",
+            "to": "张三_01.docx"
+          }
+        ]
+      },
+      "expected": {
+        "command": "Rename-Item -LiteralPath '张三 作业.docx' -NewName '张三_01.docx'"
+      }
+    },
+    {
+      "id": "shell-powershell-quote",
+      "note": "PowerShell 单引号串内只把单引号写成两个，$ 反引号 双引号 原样保留",
+      "input": {
+        "shell": "powershell",
+        "pairs": [
+          {
+            "from": "李四's.pdf",
+            "to": "王五's 作业.pdf"
+          },
+          {
+            "from": "报表$100`v\"数据.txt",
+            "to": "报表2024$v\"数据.txt"
+          }
+        ]
+      },
+      "expected": {
+        "command": "Rename-Item -LiteralPath '李四''s.pdf' -NewName '王五''s 作业.pdf'\nRename-Item -LiteralPath '报表$100`v\"数据.txt' -NewName '报表2024$v\"数据.txt'"
+      }
+    },
+    {
+      "id": "shell-cmd-basic",
+      "note": "CMD 用 ren，源名与目标名各自包在双引号里",
+      "input": {
+        "shell": "cmd",
+        "pairs": [
+          {
+            "from": "张三 作业.docx",
+            "to": "张三_01.docx"
+          }
+        ]
+      },
+      "expected": {
+        "command": "ren \"张三 作业.docx\" \"张三_01.docx\""
+      }
+    },
+    {
+      "id": "shell-cmd-quote",
+      "note": "CMD 从名字里剔除双引号，其余字符（含 % & ^）不转义",
+      "input": {
+        "shell": "cmd",
+        "pairs": [
+          {
+            "from": "a\"b.docx",
+            "to": "c\"d.docx"
+          },
+          {
+            "from": "100%&x.txt",
+            "to": "100%&x 备份.txt"
+          }
+        ]
+      },
+      "expected": {
+        "command": "ren \"ab.docx\" \"cd.docx\"\nren \"100%&x.txt\" \"100%&x 备份.txt\""
+      }
+    },
+    {
+      "id": "shell-posix-basic",
+      "note": "POSIX 三种 bash 同为 mv --，源名与目标名各自包在双引号里",
+      "input": {
+        "shell": "git-bash",
+        "pairs": [
+          {
+            "from": "张三 作业.docx",
+            "to": "张三_01.docx"
+          }
+        ]
+      },
+      "expected": {
+        "command": "mv -- \"张三 作业.docx\" \"张三_01.docx\""
+      }
+    },
+    {
+      "id": "shell-posix-escape",
+      "note": "POSIX 对双引号、反斜杠、美元号、反引号各加一个反斜杠",
+      "input": {
+        "shell": "git-bash",
+        "pairs": [
+          {
+            "from": "a$(rm -rf).docx",
+            "to": "b`x`.docx"
+          },
+          {
+            "from": "c\\d.txt",
+            "to": "e\"f.txt"
+          }
+        ]
+      },
+      "expected": {
+        "command": "mv -- \"a\\$(rm -rf).docx\" \"b\\`x\\`.docx\"\nmv -- \"c\\\\d.txt\" \"e\\\"f.txt\""
+      }
+    },
+    {
+      "id": "shell-empty-plan",
+      "note": "空计划返回空串",
+      "input": {
+        "shell": "powershell",
+        "pairs": []
+      },
+      "expected": {
+        "command": ""
+      }
+    },
+    {
+      "id": "shell-cjk-emoji",
+      "note": "中文与 emoji 原样透传，不做 Unicode 归一化",
+      "input": {
+        "shell": "macos-bash",
+        "pairs": [
+          {
+            "from": "报告 📊 2024.docx",
+            "to": "报告 📊 2024 终稿.docx"
+          }
+        ]
+      },
+      "expected": {
+        "command": "mv -- \"报告 📊 2024.docx\" \"报告 📊 2024 终稿.docx\""
+      }
+    },
+    {
+      "id": "shell-newline-join",
+      "note": "多条命令每条一行、用 LF 连接、末尾不追加换行",
+      "input": {
+        "shell": "powershell",
+        "pairs": [
+          {
+            "from": "a.txt",
+            "to": "b.txt"
+          },
+          {
+            "from": "c d.txt",
+            "to": "e f.txt"
+          },
+          {
+            "from": "张三.docx",
+            "to": "李四.docx"
+          }
+        ]
+      },
+      "expected": {
+        "command": "Rename-Item -LiteralPath 'a.txt' -NewName 'b.txt'\nRename-Item -LiteralPath 'c d.txt' -NewName 'e f.txt'\nRename-Item -LiteralPath '张三.docx' -NewName '李四.docx'"
+      }
+    },
+    {
+      "id": "list-plain-powershell",
+      "note": "PowerShell 只打印文件名",
+      "input": {
+        "shell": "powershell",
+        "clipboard": false
+      },
+      "expected": {
+        "command": "Get-ChildItem -File -Name"
+      }
+    },
+    {
+      "id": "list-plain-cmd",
+      "note": "CMD 只打印文件名",
+      "input": {
+        "shell": "cmd",
+        "clipboard": false
+      },
+      "expected": {
+        "command": "dir /b /a-d"
+      }
+    },
+    {
+      "id": "list-plain-git-bash",
+      "note": "Git Bash 只打印文件名",
+      "input": {
+        "shell": "git-bash",
+        "clipboard": false
+      },
+      "expected": {
+        "command": "ls -1p | grep -v '/$'"
+      }
+    },
+    {
+      "id": "list-plain-macos-bash",
+      "note": "macOS Bash 只打印文件名",
+      "input": {
+        "shell": "macos-bash",
+        "clipboard": false
+      },
+      "expected": {
+        "command": "ls -1p | grep -v '/$'"
+      }
+    },
+    {
+      "id": "list-plain-linux-bash",
+      "note": "Linux Bash 只打印文件名",
+      "input": {
+        "shell": "linux-bash",
+        "clipboard": false
+      },
+      "expected": {
+        "command": "ls -1p | grep -v '/$'"
+      }
+    },
+    {
+      "id": "list-clipboard-powershell",
+      "note": "PowerShell 打印的同时写入剪贴板",
+      "input": {
+        "shell": "powershell",
+        "clipboard": true
+      },
+      "expected": {
+        "command": "$f = Get-ChildItem -File -Name; $f; $f | Set-Clipboard"
+      }
+    },
+    {
+      "id": "list-clipboard-cmd",
+      "note": "CMD 打印的同时写入剪贴板",
+      "input": {
+        "shell": "cmd",
+        "clipboard": true
+      },
+      "expected": {
+        "command": "dir /b /a-d & dir /b /a-d | clip"
+      }
+    },
+    {
+      "id": "list-clipboard-git-bash",
+      "note": "Git Bash 打印的同时写入剪贴板",
+      "input": {
+        "shell": "git-bash",
+        "clipboard": true
+      },
+      "expected": {
+        "command": "ls -1p | grep -v '/$' | tee >(clip.exe)"
+      }
+    },
+    {
+      "id": "list-clipboard-macos-bash",
+      "note": "macOS Bash 打印的同时写入剪贴板",
+      "input": {
+        "shell": "macos-bash",
+        "clipboard": true
+      },
+      "expected": {
+        "command": "ls -1p | grep -v '/$' | tee >(pbcopy)"
+      }
+    },
+    {
+      "id": "list-clipboard-linux-bash",
+      "note": "Linux Bash 打印的同时写入剪贴板",
+      "input": {
+        "shell": "linux-bash",
+        "clipboard": true
+      },
+      "expected": {
+        "command": "ls -1p | grep -v '/$' | tee >(xclip -selection clipboard)"
+      }
+    },
+    {
+      "id": "rollback-commands",
+      "note": "回退命令 = 把 from/to 互换后走同一个生成器",
+      "input": {
+        "shell": "linux-bash",
+        "pairs": [
+          {
+            "from": "张三 作业.docx",
+            "to": "张三_01.docx"
+          },
+          {
+            "from": "李四 作业.pdf",
+            "to": "李四_02.pdf"
+          }
+        ]
+      },
+      "expected": {
+        "command": "mv -- \"张三_01.docx\" \"张三 作业.docx\"\nmv -- \"李四_02.pdf\" \"李四 作业.pdf\""
+      }
+    }
+  ]
+}

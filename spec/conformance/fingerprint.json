@@ -1,0 +1,178 @@
+{
+  "area": "fingerprint",
+  "cases": [
+    {
+      "id": "fp-basic",
+      "note": "载荷 = 表头与各行用 U+001F 连接、行间用 U+001E；FNV-1a 32 位按 UTF-8 字节计算，输出 <hex>:<数据行数>。与现状不同：现状按 UTF-16 code unit 逐字符哈希，本期望值按 UTF-8 字节算出。",
+      "input": {
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        }
+      },
+      "expected": {
+        "fingerprint": "a4187023:2"
+      }
+    },
+    {
+      "id": "fp-source-independent",
+      "note": "同一内容仅来源不同（clipboard-text vs csv）必须得到同一指纹：指纹只依赖表头与单元格内容，不含 source。",
+      "input": {
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "clipboard-text"
+        }
+      },
+      "expected": {
+        "fingerprint": "a4187023:2"
+      }
+    },
+    {
+      "id": "fp-differs-on-cell",
+      "note": "任一单元格内容变化必然改变指纹（这里改了李四的学号）。",
+      "input": {
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "03"
+            ]
+          ],
+          "source": "csv"
+        }
+      },
+      "expected": {
+        "fingerprint": "a3186e90:2"
+      }
+    },
+    {
+      "id": "fp-utf8",
+      "note": "中文与 emoji 一律按 UTF-8 字节参与哈希（emoji 是 4 字节序列）；与现状不同：现状用 charCodeAt 按 UTF-16 code unit 哈希，代理对会得到不同结果。",
+      "input": {
+        "roster": {
+          "headers": [
+            "姓名",
+            "备注"
+          ],
+          "rows": [
+            [
+              "张三",
+              "优秀"
+            ],
+            [
+              "李四",
+              "👍🎉"
+            ]
+          ],
+          "source": "csv"
+        }
+      },
+      "expected": {
+        "fingerprint": "74bd9f45:2"
+      }
+    },
+    {
+      "id": "fp-rows-count",
+      "note": "指纹后缀是数据行数（不含表头行），行数不同则指纹不同。",
+      "input": {
+        "roster": {
+          "headers": [
+            "姓名"
+          ],
+          "rows": [
+            [
+              "张三"
+            ],
+            [
+              "李四"
+            ],
+            [
+              "王五"
+            ]
+          ],
+          "source": "csv"
+        }
+      },
+      "expected": {
+        "fingerprint": "d2213a58:3"
+      }
+    },
+    {
+      "id": "fp-separator-collision",
+      "note": "单元格内容含 U+001E 时载荷会与「表头含 U+001E」的另一张表完全相同（a␞b␞c），靠后缀的数据行数区分开，说明分隔符方案不能彻底消除歧义。",
+      "input": {
+        "roster": {
+          "headers": [
+            "a"
+          ],
+          "rows": [
+            [
+              "b"
+            ],
+            [
+              "c"
+            ]
+          ],
+          "source": "csv"
+        }
+      },
+      "expected": {
+        "fingerprint": "b95333ff:2"
+      }
+    },
+    {
+      "id": "fp-separator-collision-alt",
+      "note": "与 fp-separator-collision 载荷逐字节相同但只有 1 行，指纹后缀因此不同（:1 vs :2），这是行数后缀的第二道保险。",
+      "input": {
+        "roster": {
+          "headers": [
+            "a\u001eb"
+          ],
+          "rows": [
+            [
+              "c"
+            ]
+          ],
+          "source": "csv"
+        }
+      },
+      "expected": {
+        "fingerprint": "b95333ff:1"
+      }
+    }
+  ]
+}

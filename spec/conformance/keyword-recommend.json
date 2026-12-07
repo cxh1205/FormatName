@@ -1,0 +1,1039 @@
+{
+  "area": "keyword-recommend",
+  "cases": [
+    {
+      "id": "rec-id-first",
+      "note": "号码类列排在姓名类列之前（id → name → unique）。",
+      "input": {
+        "stats": [
+          {
+            "index": 0,
+            "header": "姓名",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 2
+          },
+          {
+            "index": 1,
+            "header": "学号",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 7
+          }
+        ]
+      },
+      "expected": {
+        "headers": [
+          "学号",
+          "姓名"
+        ],
+        "reasonCode": "RECOMMENDED",
+        "count": 2,
+        "skipped": [],
+        "policy": {
+          "shortNumericDigits": 3,
+          "longTextLimit": 24,
+          "maxColumns": null,
+          "includeDuplicateColumns": false,
+          "numbering": "priority"
+        }
+      }
+    },
+    {
+      "id": "rec-name-only",
+      "note": "只有姓名类列被推荐；其余有重复值的列既不推荐也不进 skipped。",
+      "input": {
+        "stats": [
+          {
+            "index": 0,
+            "header": "姓名",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 2
+          },
+          {
+            "index": 1,
+            "header": "班级",
+            "nonEmpty": 10,
+            "unique": 3,
+            "duplicateGroups": 2,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 2
+          }
+        ]
+      },
+      "expected": {
+        "headers": [
+          "姓名"
+        ],
+        "reasonCode": "RECOMMENDED",
+        "count": 1,
+        "skipped": [],
+        "policy": {
+          "shortNumericDigits": 3,
+          "longTextLimit": 24,
+          "maxColumns": null,
+          "includeDuplicateColumns": false,
+          "numbering": "priority"
+        }
+      }
+    },
+    {
+      "id": "rec-all-unique-columns",
+      "note": "所有无重复值的列都推荐，不再限制 3 列。",
+      "input": {
+        "stats": [
+          {
+            "index": 0,
+            "header": "姓名",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 2
+          },
+          {
+            "index": 1,
+            "header": "学号",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 7
+          },
+          {
+            "index": 2,
+            "header": "邮箱",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 12
+          },
+          {
+            "index": 3,
+            "header": "手机号",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 11
+          },
+          {
+            "index": 4,
+            "header": "备注",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 4
+          }
+        ]
+      },
+      "expected": {
+        "headers": [
+          "学号",
+          "邮箱",
+          "手机号",
+          "姓名",
+          "备注"
+        ],
+        "reasonCode": "RECOMMENDED",
+        "count": 5,
+        "skipped": [],
+        "policy": {
+          "shortNumericDigits": 3,
+          "longTextLimit": 24,
+          "maxColumns": null,
+          "includeDuplicateColumns": false,
+          "numbering": "priority"
+        }
+      }
+    },
+    {
+      "id": "rec-skip-serial",
+      "note": "序号类表头按 SERIAL 跳过。",
+      "input": {
+        "stats": [
+          {
+            "index": 0,
+            "header": "序号",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": true,
+            "maxDigits": 3,
+            "maxLength": 3
+          },
+          {
+            "index": 1,
+            "header": "姓名",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 2
+          }
+        ]
+      },
+      "expected": {
+        "headers": [
+          "姓名"
+        ],
+        "reasonCode": "RECOMMENDED",
+        "count": 1,
+        "skipped": [
+          {
+            "header": "序号",
+            "reasonCode": "SERIAL"
+          }
+        ],
+        "policy": {
+          "shortNumericDigits": 3,
+          "longTextLimit": 24,
+          "maxColumns": null,
+          "includeDuplicateColumns": false,
+          "numbering": "priority"
+        }
+      }
+    },
+    {
+      "id": "rec-skip-short-numeric",
+      "note": "纯数字且位数不超过阈值的列按 SHORT_NUMERIC 跳过；该判定早于号码类判定（表头命中「编号」也被跳过）。",
+      "input": {
+        "stats": [
+          {
+            "index": 0,
+            "header": "编号",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": true,
+            "maxDigits": 2,
+            "maxLength": 2
+          },
+          {
+            "index": 1,
+            "header": "姓名",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 2
+          }
+        ]
+      },
+      "expected": {
+        "headers": [
+          "姓名"
+        ],
+        "reasonCode": "RECOMMENDED",
+        "count": 1,
+        "skipped": [
+          {
+            "header": "编号",
+            "reasonCode": "SHORT_NUMERIC"
+          }
+        ],
+        "policy": {
+          "shortNumericDigits": 3,
+          "longTextLimit": 24,
+          "maxColumns": null,
+          "includeDuplicateColumns": false,
+          "numbering": "priority"
+        }
+      }
+    },
+    {
+      "id": "rec-skip-date",
+      "note": "日期 / 时间类表头按 DATE 跳过（即使取值唯一）。",
+      "input": {
+        "stats": [
+          {
+            "index": 0,
+            "header": "姓名",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 2
+          },
+          {
+            "index": 1,
+            "header": "出生日期",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 10
+          }
+        ]
+      },
+      "expected": {
+        "headers": [
+          "姓名"
+        ],
+        "reasonCode": "RECOMMENDED",
+        "count": 1,
+        "skipped": [
+          {
+            "header": "出生日期",
+            "reasonCode": "DATE"
+          }
+        ],
+        "policy": {
+          "shortNumericDigits": 3,
+          "longTextLimit": 24,
+          "maxColumns": null,
+          "includeDuplicateColumns": false,
+          "numbering": "priority"
+        }
+      }
+    },
+    {
+      "id": "rec-skip-long-text",
+      "note": "无重复但超长的文本列按 LONG_TEXT 跳过。",
+      "input": {
+        "stats": [
+          {
+            "index": 0,
+            "header": "姓名",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 2
+          },
+          {
+            "index": 1,
+            "header": "备注",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 30
+          }
+        ]
+      },
+      "expected": {
+        "headers": [
+          "姓名"
+        ],
+        "reasonCode": "RECOMMENDED",
+        "count": 1,
+        "skipped": [
+          {
+            "header": "备注",
+            "reasonCode": "LONG_TEXT"
+          }
+        ],
+        "policy": {
+          "shortNumericDigits": 3,
+          "longTextLimit": 24,
+          "maxColumns": null,
+          "includeDuplicateColumns": false,
+          "numbering": "priority"
+        }
+      }
+    },
+    {
+      "id": "rec-short-numeric-boundary",
+      "note": "阈值 3：3 位纯数字跳过、4 位保留（保留的命中号码类正则）。",
+      "input": {
+        "stats": [
+          {
+            "index": 0,
+            "header": "编号",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": true,
+            "maxDigits": 3,
+            "maxLength": 3
+          },
+          {
+            "index": 1,
+            "header": "工号",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": true,
+            "maxDigits": 4,
+            "maxLength": 4
+          }
+        ]
+      },
+      "expected": {
+        "headers": [
+          "工号"
+        ],
+        "reasonCode": "RECOMMENDED",
+        "count": 1,
+        "skipped": [
+          {
+            "header": "编号",
+            "reasonCode": "SHORT_NUMERIC"
+          }
+        ],
+        "policy": {
+          "shortNumericDigits": 3,
+          "longTextLimit": 24,
+          "maxColumns": null,
+          "includeDuplicateColumns": false,
+          "numbering": "priority"
+        }
+      }
+    },
+    {
+      "id": "rec-long-text-boundary",
+      "note": "阈值 24：24 码点保留、25 码点跳过（按码点计，不按 UTF-16 单元）。",
+      "input": {
+        "stats": [
+          {
+            "index": 0,
+            "header": "备注甲",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 24
+          },
+          {
+            "index": 1,
+            "header": "备注乙",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 25
+          }
+        ]
+      },
+      "expected": {
+        "headers": [
+          "备注甲"
+        ],
+        "reasonCode": "RECOMMENDED",
+        "count": 1,
+        "skipped": [
+          {
+            "header": "备注乙",
+            "reasonCode": "LONG_TEXT"
+          }
+        ],
+        "policy": {
+          "shortNumericDigits": 3,
+          "longTextLimit": 24,
+          "maxColumns": null,
+          "includeDuplicateColumns": false,
+          "numbering": "priority"
+        }
+      }
+    },
+    {
+      "id": "rec-id-name-both",
+      "note": "同时命中姓名与号码正则时按姓名判定（优先级 2），排在号码类列之后。",
+      "input": {
+        "stats": [
+          {
+            "index": 0,
+            "header": "姓名编号",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 4
+          },
+          {
+            "index": 1,
+            "header": "学号",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 7
+          }
+        ]
+      },
+      "expected": {
+        "headers": [
+          "学号",
+          "姓名编号"
+        ],
+        "reasonCode": "RECOMMENDED",
+        "count": 2,
+        "skipped": [],
+        "policy": {
+          "shortNumericDigits": 3,
+          "longTextLimit": 24,
+          "maxColumns": null,
+          "includeDuplicateColumns": false,
+          "numbering": "priority"
+        }
+      }
+    },
+    {
+      "id": "rec-english-headers",
+      "note": "英文表头：Student ID 归号码类、Name 归姓名类、Index 与 No. 按 SERIAL 跳过、Date 按 DATE 跳过。",
+      "input": {
+        "stats": [
+          {
+            "index": 0,
+            "header": "Student ID",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 7
+          },
+          {
+            "index": 1,
+            "header": "Name",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 4
+          },
+          {
+            "index": 2,
+            "header": "Index",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 5
+          },
+          {
+            "index": 3,
+            "header": "No.",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 2
+          },
+          {
+            "index": 4,
+            "header": "Date",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 10
+          }
+        ]
+      },
+      "expected": {
+        "headers": [
+          "Student ID",
+          "Name"
+        ],
+        "reasonCode": "RECOMMENDED",
+        "count": 2,
+        "skipped": [
+          {
+            "header": "Index",
+            "reasonCode": "SERIAL"
+          },
+          {
+            "header": "No.",
+            "reasonCode": "SERIAL"
+          },
+          {
+            "header": "Date",
+            "reasonCode": "DATE"
+          }
+        ],
+        "policy": {
+          "shortNumericDigits": 3,
+          "longTextLimit": 24,
+          "maxColumns": null,
+          "includeDuplicateColumns": false,
+          "numbering": "priority"
+        }
+      }
+    },
+    {
+      "id": "rec-fallback-unique",
+      "note": "三类皆空但存在可用列时取质量最好的一列，reasonCode=FALLBACK_UNIQUE。",
+      "input": {
+        "stats": [
+          {
+            "index": 0,
+            "header": "班级",
+            "nonEmpty": 10,
+            "unique": 3,
+            "duplicateGroups": 2,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 2
+          },
+          {
+            "index": 1,
+            "header": "小组",
+            "nonEmpty": 10,
+            "unique": 6,
+            "duplicateGroups": 3,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 2
+          }
+        ]
+      },
+      "expected": {
+        "headers": [
+          "小组"
+        ],
+        "reasonCode": "FALLBACK_UNIQUE",
+        "count": 1,
+        "skipped": [],
+        "policy": {
+          "shortNumericDigits": 3,
+          "longTextLimit": 24,
+          "maxColumns": null,
+          "includeDuplicateColumns": false,
+          "numbering": "priority"
+        }
+      }
+    },
+    {
+      "id": "rec-none",
+      "note": "没有可用列时返回空推荐，reasonCode=NONE。",
+      "input": {
+        "stats": [
+          {
+            "index": 0,
+            "header": "序号",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": true,
+            "maxDigits": 2,
+            "maxLength": 2
+          },
+          {
+            "index": 1,
+            "header": "空列",
+            "nonEmpty": 0,
+            "unique": 0,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 0,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 0
+          }
+        ]
+      },
+      "expected": {
+        "headers": [],
+        "reasonCode": "NONE",
+        "count": 0,
+        "skipped": [
+          {
+            "header": "序号",
+            "reasonCode": "SERIAL"
+          }
+        ],
+        "policy": {
+          "shortNumericDigits": 3,
+          "longTextLimit": 24,
+          "maxColumns": null,
+          "includeDuplicateColumns": false,
+          "numbering": "priority"
+        }
+      }
+    },
+    {
+      "id": "rec-empty-column-ignored",
+      "note": "unique=0 的列既不推荐也不进 skipped；空列即使表头命中序号正则也不按 SERIAL 跳过（EMPTY 判定优先）。",
+      "input": {
+        "stats": [
+          {
+            "index": 0,
+            "header": "姓名",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 2
+          },
+          {
+            "index": 1,
+            "header": "空列",
+            "nonEmpty": 0,
+            "unique": 0,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 0,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 0
+          },
+          {
+            "index": 2,
+            "header": "序号",
+            "nonEmpty": 0,
+            "unique": 0,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 0,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 0
+          }
+        ]
+      },
+      "expected": {
+        "headers": [
+          "姓名"
+        ],
+        "reasonCode": "RECOMMENDED",
+        "count": 1,
+        "skipped": [],
+        "policy": {
+          "shortNumericDigits": 3,
+          "longTextLimit": 24,
+          "maxColumns": null,
+          "includeDuplicateColumns": false,
+          "numbering": "priority"
+        }
+      }
+    },
+    {
+      "id": "policy-max-columns",
+      "note": "与现状不同：现状没有 KeywordPolicy 开关。maxColumns 截断最终推荐列数（截断后仍为 RECOMMENDED）。",
+      "input": {
+        "stats": [
+          {
+            "index": 0,
+            "header": "姓名",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 2
+          },
+          {
+            "index": 1,
+            "header": "学号",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 7
+          },
+          {
+            "index": 2,
+            "header": "邮箱",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 12
+          },
+          {
+            "index": 3,
+            "header": "备注",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 4
+          }
+        ],
+        "policy": {
+          "maxColumns": 2
+        }
+      },
+      "expected": {
+        "headers": [
+          "学号",
+          "邮箱"
+        ],
+        "reasonCode": "RECOMMENDED",
+        "count": 2,
+        "skipped": [],
+        "policy": {
+          "shortNumericDigits": 3,
+          "longTextLimit": 24,
+          "maxColumns": 2,
+          "includeDuplicateColumns": false,
+          "numbering": "priority"
+        }
+      }
+    },
+    {
+      "id": "policy-include-duplicates",
+      "note": "与现状不同：现状没有 KeywordPolicy 开关。includeDuplicateColumns=true 时把有重复值的列按质量追加在末尾。",
+      "input": {
+        "stats": [
+          {
+            "index": 0,
+            "header": "姓名",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 2
+          },
+          {
+            "index": 1,
+            "header": "学号",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 7
+          },
+          {
+            "index": 2,
+            "header": "班级",
+            "nonEmpty": 10,
+            "unique": 3,
+            "duplicateGroups": 2,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 2
+          },
+          {
+            "index": 3,
+            "header": "小组",
+            "nonEmpty": 10,
+            "unique": 6,
+            "duplicateGroups": 3,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 2
+          }
+        ],
+        "policy": {
+          "includeDuplicateColumns": true
+        }
+      },
+      "expected": {
+        "headers": [
+          "学号",
+          "姓名",
+          "小组",
+          "班级"
+        ],
+        "reasonCode": "RECOMMENDED",
+        "count": 4,
+        "skipped": [],
+        "policy": {
+          "shortNumericDigits": 3,
+          "longTextLimit": 24,
+          "maxColumns": null,
+          "includeDuplicateColumns": true,
+          "numbering": "priority"
+        }
+      }
+    },
+    {
+      "id": "policy-custom-thresholds",
+      "note": "与现状不同：现状没有 KeywordPolicy 开关。自定义 shortNumericDigits 与 longTextLimit 同时改变跳过判定。",
+      "input": {
+        "stats": [
+          {
+            "index": 0,
+            "header": "编号",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": true,
+            "maxDigits": 4,
+            "maxLength": 4
+          },
+          {
+            "index": 1,
+            "header": "备注",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 12
+          },
+          {
+            "index": 2,
+            "header": "姓名",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 2
+          }
+        ],
+        "policy": {
+          "shortNumericDigits": 5,
+          "longTextLimit": 10
+        }
+      },
+      "expected": {
+        "headers": [
+          "姓名"
+        ],
+        "reasonCode": "RECOMMENDED",
+        "count": 1,
+        "skipped": [
+          {
+            "header": "编号",
+            "reasonCode": "SHORT_NUMERIC"
+          },
+          {
+            "header": "备注",
+            "reasonCode": "LONG_TEXT"
+          }
+        ],
+        "policy": {
+          "shortNumericDigits": 5,
+          "longTextLimit": 10,
+          "maxColumns": null,
+          "includeDuplicateColumns": false,
+          "numbering": "priority"
+        }
+      }
+    },
+    {
+      "id": "policy-numbering-quality",
+      "note": "与现状不同：现状没有 KeywordPolicy 开关。numbering=quality 时全部推荐列按 byQuality 统一排序，不分 id/name/unique 三类。",
+      "input": {
+        "stats": [
+          {
+            "index": 0,
+            "header": "姓名",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 2
+          },
+          {
+            "index": 1,
+            "header": "学号",
+            "nonEmpty": 10,
+            "unique": 10,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 0.5,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 7
+          },
+          {
+            "index": 2,
+            "header": "邮箱",
+            "nonEmpty": 20,
+            "unique": 20,
+            "duplicateGroups": 0,
+            "nonEmptyRate": 1,
+            "allNumeric": false,
+            "maxDigits": 0,
+            "maxLength": 12
+          }
+        ],
+        "policy": {
+          "numbering": "quality"
+        }
+      },
+      "expected": {
+        "headers": [
+          "邮箱",
+          "姓名",
+          "学号"
+        ],
+        "reasonCode": "RECOMMENDED",
+        "count": 3,
+        "skipped": [],
+        "policy": {
+          "shortNumericDigits": 3,
+          "longTextLimit": 24,
+          "maxColumns": null,
+          "includeDuplicateColumns": false,
+          "numbering": "quality"
+        }
+      }
+    }
+  ]
+}

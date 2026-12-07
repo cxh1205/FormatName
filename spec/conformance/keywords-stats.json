@@ -1,0 +1,285 @@
+{
+  "area": "keywords-stats",
+  "cases": [
+    {
+      "id": "stats-basic",
+      "note": "普通三列：非空数、唯一数、重复组与非空率的常规取值（列序即输出序）。",
+      "input": {
+        "headers": [
+          "姓名",
+          "学号",
+          "班级"
+        ],
+        "rows": [
+          [
+            "张三",
+            "2024001",
+            "三班"
+          ],
+          [
+            "李四",
+            "2024002",
+            "三班"
+          ],
+          [
+            "张三",
+            "2024003",
+            "一班"
+          ],
+          [
+            "",
+            "2024004",
+            ""
+          ]
+        ]
+      },
+      "expected": [
+        {
+          "index": 0,
+          "header": "姓名",
+          "nonEmpty": 3,
+          "unique": 2,
+          "duplicateGroups": 1,
+          "nonEmptyRate": 0.75,
+          "allNumeric": false,
+          "maxDigits": 0,
+          "maxLength": 2
+        },
+        {
+          "index": 1,
+          "header": "学号",
+          "nonEmpty": 4,
+          "unique": 4,
+          "duplicateGroups": 0,
+          "nonEmptyRate": 1,
+          "allNumeric": true,
+          "maxDigits": 7,
+          "maxLength": 7
+        },
+        {
+          "index": 2,
+          "header": "班级",
+          "nonEmpty": 3,
+          "unique": 2,
+          "duplicateGroups": 1,
+          "nonEmptyRate": 0.75,
+          "allNumeric": false,
+          "maxDigits": 0,
+          "maxLength": 2
+        }
+      ]
+    },
+    {
+      "id": "stats-empty-column",
+      "note": "整列为空时 unique=0、非空率 0、allNumeric=false，maxDigits 与 maxLength 均为 0。",
+      "input": {
+        "headers": [
+          "姓名",
+          "空列"
+        ],
+        "rows": [
+          [
+            "张三",
+            ""
+          ],
+          [
+            "李四",
+            ""
+          ],
+          [
+            "王五",
+            ""
+          ]
+        ]
+      },
+      "expected": [
+        {
+          "index": 0,
+          "header": "姓名",
+          "nonEmpty": 3,
+          "unique": 3,
+          "duplicateGroups": 0,
+          "nonEmptyRate": 1,
+          "allNumeric": false,
+          "maxDigits": 0,
+          "maxLength": 2
+        },
+        {
+          "index": 1,
+          "header": "空列",
+          "nonEmpty": 0,
+          "unique": 0,
+          "duplicateGroups": 0,
+          "nonEmptyRate": 0,
+          "allNumeric": false,
+          "maxDigits": 0,
+          "maxLength": 0
+        }
+      ]
+    },
+    {
+      "id": "stats-numeric",
+      "note": "纯数字列 allNumeric=true、maxDigits 取最大位数；前导零保留，重复值计入 duplicateGroups。",
+      "input": {
+        "headers": [
+          "学号"
+        ],
+        "rows": [
+          [
+            "001"
+          ],
+          [
+            "002"
+          ],
+          [
+            "001"
+          ],
+          [
+            "12345"
+          ]
+        ]
+      },
+      "expected": [
+        {
+          "index": 0,
+          "header": "学号",
+          "nonEmpty": 4,
+          "unique": 3,
+          "duplicateGroups": 1,
+          "nonEmptyRate": 1,
+          "allNumeric": true,
+          "maxDigits": 5,
+          "maxLength": 5
+        }
+      ]
+    },
+    {
+      "id": "stats-mixed-numeric",
+      "note": "混入非数字值后 allNumeric=false、maxDigits 归零，maxLength 仍按最长非空值计。",
+      "input": {
+        "headers": [
+          "编号"
+        ],
+        "rows": [
+          [
+            "001"
+          ],
+          [
+            "002"
+          ],
+          [
+            "A3"
+          ],
+          [
+            "12345"
+          ]
+        ]
+      },
+      "expected": [
+        {
+          "index": 0,
+          "header": "编号",
+          "nonEmpty": 4,
+          "unique": 4,
+          "duplicateGroups": 0,
+          "nonEmptyRate": 1,
+          "allNumeric": false,
+          "maxDigits": 0,
+          "maxLength": 5
+        }
+      ]
+    },
+    {
+      "id": "stats-maxlength-codepoints",
+      "note": "与现状不同：maxLength 按 Unicode 码点计（现状按 UTF-16 单元）。emoji 两个字符计 2、组合字符 e+U+0301 计 2（不按字形簇计 1）。",
+      "input": {
+        "headers": [
+          "emoji",
+          "combining"
+        ],
+        "rows": [
+          [
+            "😀",
+            "e\u0301"
+          ],
+          [
+            "😀😀",
+            "😀ab"
+          ]
+        ]
+      },
+      "expected": [
+        {
+          "index": 0,
+          "header": "emoji",
+          "nonEmpty": 2,
+          "unique": 2,
+          "duplicateGroups": 0,
+          "nonEmptyRate": 1,
+          "allNumeric": false,
+          "maxDigits": 0,
+          "maxLength": 2
+        },
+        {
+          "index": 1,
+          "header": "combining",
+          "nonEmpty": 2,
+          "unique": 2,
+          "duplicateGroups": 0,
+          "nonEmptyRate": 1,
+          "allNumeric": false,
+          "maxDigits": 0,
+          "maxLength": 3
+        }
+      ]
+    },
+    {
+      "id": "stats-whitespace-only",
+      "note": "纯空白单元格视为空值；单元格首尾空白先裁掉再参与唯一性与长度统计。",
+      "input": {
+        "headers": [
+          "姓名",
+          "空白"
+        ],
+        "rows": [
+          [
+            " 张三 ",
+            "   "
+          ],
+          [
+            "李四",
+            "\t"
+          ],
+          [
+            "张三",
+            " "
+          ]
+        ]
+      },
+      "expected": [
+        {
+          "index": 0,
+          "header": "姓名",
+          "nonEmpty": 3,
+          "unique": 2,
+          "duplicateGroups": 1,
+          "nonEmptyRate": 1,
+          "allNumeric": false,
+          "maxDigits": 0,
+          "maxLength": 2
+        },
+        {
+          "index": 1,
+          "header": "空白",
+          "nonEmpty": 0,
+          "unique": 0,
+          "duplicateGroups": 0,
+          "nonEmptyRate": 0,
+          "allNumeric": false,
+          "maxDigits": 0,
+          "maxLength": 0
+        }
+      ]
+    }
+  ]
+}

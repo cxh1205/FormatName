@@ -1,0 +1,1612 @@
+{
+  "area": "state-schema",
+  "cases": [
+    {
+      "id": "sanitize-ok",
+      "note": "字段全部合法的 v2 状态净化后原样保留，净化不得改动业务字段。",
+      "input": {
+        "state": {
+          "step": 4,
+          "rosterFingerprint": "a4187023:2",
+          "roster": {
+            "headers": [
+              "姓名",
+              "学号"
+            ],
+            "rows": [
+              [
+                "张三",
+                "01"
+              ],
+              [
+                "李四",
+                "02"
+              ]
+            ],
+            "source": "csv"
+          },
+          "selectedKeywords": [
+            "姓名"
+          ],
+          "formatSegments": [
+            {
+              "id": "f1",
+              "kind": "field",
+              "value": "姓名"
+            }
+          ],
+          "fileSource": {
+            "mode": "pasted-list",
+            "pastedText": "张三.docx\n李四.docx",
+            "entries": [
+              "张三.docx",
+              "李四.docx"
+            ]
+          },
+          "mappings": [
+            {
+              "fileName": "张三.docx",
+              "rowIndex": 0
+            },
+            {
+              "fileName": "李四.docx",
+              "rowIndex": 1,
+              "customName": "李四改名.docx"
+            }
+          ],
+          "version": 2,
+          "revision": 7,
+          "updatedAt": "2026-02-03T04:05:06.000Z"
+        }
+      },
+      "expected": {
+        "step": 4,
+        "rosterFingerprint": "a4187023:2",
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "selectedKeywords": [
+          "姓名"
+        ],
+        "formatSegments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          }
+        ],
+        "fileSource": {
+          "mode": "pasted-list",
+          "pastedText": "张三.docx\n李四.docx",
+          "entries": [
+            "张三.docx",
+            "李四.docx"
+          ]
+        },
+        "mappings": [
+          {
+            "fileName": "张三.docx",
+            "rowIndex": 0
+          },
+          {
+            "fileName": "李四.docx",
+            "rowIndex": 1,
+            "customName": "李四改名.docx"
+          }
+        ],
+        "version": 2,
+        "revision": 7,
+        "updatedAt": "2026-02-03T04:05:06.000Z"
+      }
+    },
+    {
+      "id": "sanitize-version-mismatch",
+      "note": "版本 99 既不是 1 也不是 2，按未知版本整份丢弃为 null；v1 走迁移分支（见 migrate-v1-to-v2）。与现状不同：现状只认 version===1，v1 会被直接丢弃为 null。",
+      "input": {
+        "state": {
+          "step": 4,
+          "rosterFingerprint": "a4187023:2",
+          "roster": {
+            "headers": [
+              "姓名",
+              "学号"
+            ],
+            "rows": [
+              [
+                "张三",
+                "01"
+              ],
+              [
+                "李四",
+                "02"
+              ]
+            ],
+            "source": "csv"
+          },
+          "selectedKeywords": [
+            "姓名"
+          ],
+          "formatSegments": [
+            {
+              "id": "f1",
+              "kind": "field",
+              "value": "姓名"
+            }
+          ],
+          "fileSource": {
+            "mode": "pasted-list",
+            "pastedText": "张三.docx\n李四.docx",
+            "entries": [
+              "张三.docx",
+              "李四.docx"
+            ]
+          },
+          "mappings": [
+            {
+              "fileName": "张三.docx",
+              "rowIndex": 0
+            },
+            {
+              "fileName": "李四.docx",
+              "rowIndex": 1,
+              "customName": "李四改名.docx"
+            }
+          ],
+          "version": 99,
+          "revision": 7,
+          "updatedAt": "2026-02-03T04:05:06.000Z"
+        }
+      },
+      "expected": null
+    },
+    {
+      "id": "sanitize-not-object",
+      "note": "输入不是普通对象（字符串 / 数字 / null / 数组）一律返回 null，调用方丢弃整份状态。",
+      "input": {
+        "state": "not-an-object"
+      },
+      "expected": null
+    },
+    {
+      "id": "sanitize-bad-step",
+      "note": "step 必须是 1..6 的整数，越界或非整数回退为 1。",
+      "input": {
+        "state": {
+          "step": 9,
+          "rosterFingerprint": "a4187023:2",
+          "roster": {
+            "headers": [
+              "姓名",
+              "学号"
+            ],
+            "rows": [
+              [
+                "张三",
+                "01"
+              ],
+              [
+                "李四",
+                "02"
+              ]
+            ],
+            "source": "csv"
+          },
+          "selectedKeywords": [
+            "姓名"
+          ],
+          "formatSegments": [
+            {
+              "id": "f1",
+              "kind": "field",
+              "value": "姓名"
+            }
+          ],
+          "fileSource": {
+            "mode": "pasted-list",
+            "pastedText": "张三.docx\n李四.docx",
+            "entries": [
+              "张三.docx",
+              "李四.docx"
+            ]
+          },
+          "mappings": [
+            {
+              "fileName": "张三.docx",
+              "rowIndex": 0
+            },
+            {
+              "fileName": "李四.docx",
+              "rowIndex": 1,
+              "customName": "李四改名.docx"
+            }
+          ],
+          "version": 2,
+          "revision": 7,
+          "updatedAt": "2026-02-03T04:05:06.000Z"
+        }
+      },
+      "expected": {
+        "step": 1,
+        "rosterFingerprint": "a4187023:2",
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "selectedKeywords": [
+          "姓名"
+        ],
+        "formatSegments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          }
+        ],
+        "fileSource": {
+          "mode": "pasted-list",
+          "pastedText": "张三.docx\n李四.docx",
+          "entries": [
+            "张三.docx",
+            "李四.docx"
+          ]
+        },
+        "mappings": [
+          {
+            "fileName": "张三.docx",
+            "rowIndex": 0
+          },
+          {
+            "fileName": "李四.docx",
+            "rowIndex": 1,
+            "customName": "李四改名.docx"
+          }
+        ],
+        "version": 2,
+        "revision": 7,
+        "updatedAt": "2026-02-03T04:05:06.000Z"
+      }
+    },
+    {
+      "id": "sanitize-roster-row-width",
+      "note": "行宽按表头宽度补齐（缺列补空串）或截断（多列丢弃），避免按列取值越界。",
+      "input": {
+        "state": {
+          "step": 4,
+          "rosterFingerprint": "a4187023:2",
+          "roster": {
+            "headers": [
+              "姓名",
+              "学号",
+              "班级"
+            ],
+            "rows": [
+              [
+                "张三"
+              ],
+              [
+                "李四",
+                "02",
+                "三班",
+                "多余"
+              ]
+            ],
+            "source": "csv"
+          },
+          "selectedKeywords": [
+            "姓名"
+          ],
+          "formatSegments": [
+            {
+              "id": "f1",
+              "kind": "field",
+              "value": "姓名"
+            }
+          ],
+          "fileSource": {
+            "mode": "pasted-list",
+            "pastedText": "张三.docx\n李四.docx",
+            "entries": [
+              "张三.docx",
+              "李四.docx"
+            ]
+          },
+          "mappings": [
+            {
+              "fileName": "张三.docx",
+              "rowIndex": 0
+            },
+            {
+              "fileName": "李四.docx",
+              "rowIndex": 1,
+              "customName": "李四改名.docx"
+            }
+          ],
+          "version": 2,
+          "revision": 7,
+          "updatedAt": "2026-02-03T04:05:06.000Z"
+        }
+      },
+      "expected": {
+        "step": 4,
+        "rosterFingerprint": "a4187023:2",
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号",
+            "班级"
+          ],
+          "rows": [
+            [
+              "张三",
+              "",
+              ""
+            ],
+            [
+              "李四",
+              "02",
+              "三班"
+            ]
+          ],
+          "source": "csv"
+        },
+        "selectedKeywords": [
+          "姓名"
+        ],
+        "formatSegments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          }
+        ],
+        "fileSource": {
+          "mode": "pasted-list",
+          "pastedText": "张三.docx\n李四.docx",
+          "entries": [
+            "张三.docx",
+            "李四.docx"
+          ]
+        },
+        "mappings": [
+          {
+            "fileName": "张三.docx",
+            "rowIndex": 0
+          },
+          {
+            "fileName": "李四.docx",
+            "rowIndex": 1,
+            "customName": "李四改名.docx"
+          }
+        ],
+        "version": 2,
+        "revision": 7,
+        "updatedAt": "2026-02-03T04:05:06.000Z"
+      }
+    },
+    {
+      "id": "sanitize-roster-source-unknown",
+      "note": "未知 source 回退为 clipboard-text；source 不参与指纹计算，回退不影响指纹。",
+      "input": {
+        "state": {
+          "step": 4,
+          "rosterFingerprint": "a4187023:2",
+          "roster": {
+            "headers": [
+              "姓名",
+              "学号"
+            ],
+            "rows": [
+              [
+                "张三",
+                "01"
+              ],
+              [
+                "李四",
+                "02"
+              ]
+            ],
+            "source": "json"
+          },
+          "selectedKeywords": [
+            "姓名"
+          ],
+          "formatSegments": [
+            {
+              "id": "f1",
+              "kind": "field",
+              "value": "姓名"
+            }
+          ],
+          "fileSource": {
+            "mode": "pasted-list",
+            "pastedText": "张三.docx\n李四.docx",
+            "entries": [
+              "张三.docx",
+              "李四.docx"
+            ]
+          },
+          "mappings": [
+            {
+              "fileName": "张三.docx",
+              "rowIndex": 0
+            },
+            {
+              "fileName": "李四.docx",
+              "rowIndex": 1,
+              "customName": "李四改名.docx"
+            }
+          ],
+          "version": 2,
+          "revision": 7,
+          "updatedAt": "2026-02-03T04:05:06.000Z"
+        }
+      },
+      "expected": {
+        "step": 4,
+        "rosterFingerprint": "a4187023:2",
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "clipboard-text"
+        },
+        "selectedKeywords": [
+          "姓名"
+        ],
+        "formatSegments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          }
+        ],
+        "fileSource": {
+          "mode": "pasted-list",
+          "pastedText": "张三.docx\n李四.docx",
+          "entries": [
+            "张三.docx",
+            "李四.docx"
+          ]
+        },
+        "mappings": [
+          {
+            "fileName": "张三.docx",
+            "rowIndex": 0
+          },
+          {
+            "fileName": "李四.docx",
+            "rowIndex": 1,
+            "customName": "李四改名.docx"
+          }
+        ],
+        "version": 2,
+        "revision": 7,
+        "updatedAt": "2026-02-03T04:05:06.000Z"
+      }
+    },
+    {
+      "id": "sanitize-segments",
+      "note": "非对象、kind 非法、value 非字符串的段整段丢弃；id 缺失或空白时按「kind-原始下标」确定性补齐。与现状不同：现状用 Math.random() 生成随机 id，同一份输入净化两次结果不同，无法做跨语言一致性断言。",
+      "input": {
+        "state": {
+          "step": 4,
+          "rosterFingerprint": "a4187023:2",
+          "roster": {
+            "headers": [
+              "姓名",
+              "学号"
+            ],
+            "rows": [
+              [
+                "张三",
+                "01"
+              ],
+              [
+                "李四",
+                "02"
+              ]
+            ],
+            "source": "csv"
+          },
+          "selectedKeywords": [
+            "姓名"
+          ],
+          "formatSegments": [
+            {
+              "id": "f1",
+              "kind": "field",
+              "value": "姓名"
+            },
+            {
+              "kind": "separator",
+              "value": "_"
+            },
+            {
+              "kind": "bogus",
+              "value": "x"
+            },
+            {
+              "id": "s3",
+              "kind": "separator",
+              "value": 123
+            },
+            {
+              "id": "   ",
+              "kind": "field",
+              "value": "学号"
+            },
+            null,
+            "x"
+          ],
+          "fileSource": {
+            "mode": "pasted-list",
+            "pastedText": "张三.docx\n李四.docx",
+            "entries": [
+              "张三.docx",
+              "李四.docx"
+            ]
+          },
+          "mappings": [
+            {
+              "fileName": "张三.docx",
+              "rowIndex": 0
+            },
+            {
+              "fileName": "李四.docx",
+              "rowIndex": 1,
+              "customName": "李四改名.docx"
+            }
+          ],
+          "version": 2,
+          "revision": 7,
+          "updatedAt": "2026-02-03T04:05:06.000Z"
+        }
+      },
+      "expected": {
+        "step": 4,
+        "rosterFingerprint": "a4187023:2",
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "selectedKeywords": [
+          "姓名"
+        ],
+        "formatSegments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "separator-1",
+            "kind": "separator",
+            "value": "_"
+          },
+          {
+            "id": "field-4",
+            "kind": "field",
+            "value": "学号"
+          }
+        ],
+        "fileSource": {
+          "mode": "pasted-list",
+          "pastedText": "张三.docx\n李四.docx",
+          "entries": [
+            "张三.docx",
+            "李四.docx"
+          ]
+        },
+        "mappings": [
+          {
+            "fileName": "张三.docx",
+            "rowIndex": 0
+          },
+          {
+            "fileName": "李四.docx",
+            "rowIndex": 1,
+            "customName": "李四改名.docx"
+          }
+        ],
+        "version": 2,
+        "revision": 7,
+        "updatedAt": "2026-02-03T04:05:06.000Z"
+      }
+    },
+    {
+      "id": "sanitize-filesource",
+      "note": "mode 非法回退 pasted-list；entries 过滤空串与纯空白项（保留项本身不 trim）；pastedText 非字符串、folderPath 空白时不写该键。",
+      "input": {
+        "state": {
+          "step": 4,
+          "rosterFingerprint": "a4187023:2",
+          "roster": {
+            "headers": [
+              "姓名",
+              "学号"
+            ],
+            "rows": [
+              [
+                "张三",
+                "01"
+              ],
+              [
+                "李四",
+                "02"
+              ]
+            ],
+            "source": "csv"
+          },
+          "selectedKeywords": [
+            "姓名"
+          ],
+          "formatSegments": [
+            {
+              "id": "f1",
+              "kind": "field",
+              "value": "姓名"
+            }
+          ],
+          "fileSource": {
+            "mode": "weird",
+            "pastedText": 42,
+            "folderPath": "   ",
+            "entries": [
+              "a.docx",
+              "",
+              "   ",
+              "b.docx"
+            ]
+          },
+          "mappings": [
+            {
+              "fileName": "张三.docx",
+              "rowIndex": 0
+            },
+            {
+              "fileName": "李四.docx",
+              "rowIndex": 1,
+              "customName": "李四改名.docx"
+            }
+          ],
+          "version": 2,
+          "revision": 7,
+          "updatedAt": "2026-02-03T04:05:06.000Z"
+        }
+      },
+      "expected": {
+        "step": 4,
+        "rosterFingerprint": "a4187023:2",
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "selectedKeywords": [
+          "姓名"
+        ],
+        "formatSegments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          }
+        ],
+        "fileSource": {
+          "mode": "pasted-list",
+          "entries": [
+            "a.docx",
+            "b.docx"
+          ]
+        },
+        "mappings": [
+          {
+            "fileName": "张三.docx",
+            "rowIndex": 0
+          },
+          {
+            "fileName": "李四.docx",
+            "rowIndex": 1,
+            "customName": "李四改名.docx"
+          }
+        ],
+        "version": 2,
+        "revision": 7,
+        "updatedAt": "2026-02-03T04:05:06.000Z"
+      }
+    },
+    {
+      "id": "sanitize-mappings",
+      "note": "fileName 为空或纯空白整条丢弃；rowIndex 非数字或非有限数丢弃；有限数截断为整数（向零）；customName 为空或纯空白不写该键（rowIndex=-1 表示自定义名称，是合法值）。",
+      "input": {
+        "state": {
+          "step": 4,
+          "rosterFingerprint": "a4187023:2",
+          "roster": {
+            "headers": [
+              "姓名",
+              "学号"
+            ],
+            "rows": [
+              [
+                "张三",
+                "01"
+              ],
+              [
+                "李四",
+                "02"
+              ]
+            ],
+            "source": "csv"
+          },
+          "selectedKeywords": [
+            "姓名"
+          ],
+          "formatSegments": [
+            {
+              "id": "f1",
+              "kind": "field",
+              "value": "姓名"
+            }
+          ],
+          "fileSource": {
+            "mode": "pasted-list",
+            "pastedText": "张三.docx\n李四.docx",
+            "entries": [
+              "张三.docx",
+              "李四.docx"
+            ]
+          },
+          "mappings": [
+            {
+              "fileName": "",
+              "rowIndex": 0
+            },
+            {
+              "fileName": "   ",
+              "rowIndex": 0
+            },
+            {
+              "fileName": "a.docx",
+              "rowIndex": 1.7
+            },
+            {
+              "fileName": "b.docx",
+              "rowIndex": "2"
+            },
+            {
+              "fileName": "c.docx",
+              "rowIndex": -1,
+              "customName": "  "
+            },
+            {
+              "fileName": "d.docx",
+              "rowIndex": 2,
+              "customName": "新名字.docx"
+            }
+          ],
+          "version": 2,
+          "revision": 7,
+          "updatedAt": "2026-02-03T04:05:06.000Z"
+        }
+      },
+      "expected": {
+        "step": 4,
+        "rosterFingerprint": "a4187023:2",
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "selectedKeywords": [
+          "姓名"
+        ],
+        "formatSegments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          }
+        ],
+        "fileSource": {
+          "mode": "pasted-list",
+          "pastedText": "张三.docx\n李四.docx",
+          "entries": [
+            "张三.docx",
+            "李四.docx"
+          ]
+        },
+        "mappings": [
+          {
+            "fileName": "a.docx",
+            "rowIndex": 1
+          },
+          {
+            "fileName": "c.docx",
+            "rowIndex": -1
+          },
+          {
+            "fileName": "d.docx",
+            "rowIndex": 2,
+            "customName": "新名字.docx"
+          }
+        ],
+        "version": 2,
+        "revision": 7,
+        "updatedAt": "2026-02-03T04:05:06.000Z"
+      }
+    },
+    {
+      "id": "migrate-v1-to-v2",
+      "note": "v1 状态迁移到 v2：新增 revision=0、updatedAt=\"\"（空串表示未知），version 置 2，其余业务字段原样保留。与现状不同：现状状态里没有 revision / updatedAt 字段，也没有迁移路径。",
+      "input": {
+        "state": {
+          "step": 3,
+          "rosterFingerprint": "a4187023:2",
+          "roster": {
+            "headers": [
+              "姓名",
+              "学号"
+            ],
+            "rows": [
+              [
+                "张三",
+                "01"
+              ],
+              [
+                "李四",
+                "02"
+              ]
+            ],
+            "source": "csv"
+          },
+          "selectedKeywords": [
+            "姓名"
+          ],
+          "formatSegments": [
+            {
+              "id": "f1",
+              "kind": "field",
+              "value": "姓名"
+            }
+          ],
+          "fileSource": {
+            "mode": "pasted-list",
+            "entries": [
+              "张三.docx",
+              "李四.docx"
+            ]
+          },
+          "mappings": [
+            {
+              "fileName": "张三.docx",
+              "rowIndex": 0
+            }
+          ],
+          "version": 1
+        }
+      },
+      "expected": {
+        "step": 3,
+        "rosterFingerprint": "a4187023:2",
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "selectedKeywords": [
+          "姓名"
+        ],
+        "formatSegments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          }
+        ],
+        "fileSource": {
+          "mode": "pasted-list",
+          "entries": [
+            "张三.docx",
+            "李四.docx"
+          ]
+        },
+        "mappings": [
+          {
+            "fileName": "张三.docx",
+            "rowIndex": 0
+          }
+        ],
+        "version": 2,
+        "revision": 0,
+        "updatedAt": ""
+      }
+    },
+    {
+      "id": "revision-increment",
+      "note": "revision 是写盘层的单调计数器：每次成功写入 revision+1、updatedAt 置为写入时刻；净化层必须原样保留 revision 与 updatedAt，不得重置为 0 或空串。与现状不同：现状状态里没有 revision / updatedAt。",
+      "input": {
+        "state": {
+          "step": 4,
+          "rosterFingerprint": "a4187023:2",
+          "roster": {
+            "headers": [
+              "姓名",
+              "学号"
+            ],
+            "rows": [
+              [
+                "张三",
+                "01"
+              ],
+              [
+                "李四",
+                "02"
+              ]
+            ],
+            "source": "csv"
+          },
+          "selectedKeywords": [
+            "姓名"
+          ],
+          "formatSegments": [
+            {
+              "id": "f1",
+              "kind": "field",
+              "value": "姓名"
+            }
+          ],
+          "fileSource": {
+            "mode": "pasted-list",
+            "pastedText": "张三.docx\n李四.docx",
+            "entries": [
+              "张三.docx",
+              "李四.docx"
+            ]
+          },
+          "mappings": [
+            {
+              "fileName": "张三.docx",
+              "rowIndex": 0
+            },
+            {
+              "fileName": "李四.docx",
+              "rowIndex": 1,
+              "customName": "李四改名.docx"
+            }
+          ],
+          "version": 2,
+          "revision": 7,
+          "updatedAt": "2026-02-03T04:05:06.000Z"
+        }
+      },
+      "expected": {
+        "step": 4,
+        "rosterFingerprint": "a4187023:2",
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "selectedKeywords": [
+          "姓名"
+        ],
+        "formatSegments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          }
+        ],
+        "fileSource": {
+          "mode": "pasted-list",
+          "pastedText": "张三.docx\n李四.docx",
+          "entries": [
+            "张三.docx",
+            "李四.docx"
+          ]
+        },
+        "mappings": [
+          {
+            "fileName": "张三.docx",
+            "rowIndex": 0
+          },
+          {
+            "fileName": "李四.docx",
+            "rowIndex": 1,
+            "customName": "李四改名.docx"
+          }
+        ],
+        "version": 2,
+        "revision": 7,
+        "updatedAt": "2026-02-03T04:05:06.000Z"
+      }
+    },
+    {
+      "id": "conflict-detected",
+      "note": "磁盘上的 revision（9）大于调用方持有的 expectedRevision 时，saveState 必须返回 CONFLICT 且不覆盖文件；净化层要原样保留磁盘上的 revision，不得改小或重置。与现状不同：现状 save_state 直接覆盖写入，既没有 revision 也没有 CONFLICT。",
+      "input": {
+        "state": {
+          "step": 4,
+          "rosterFingerprint": "a4187023:2",
+          "roster": {
+            "headers": [
+              "姓名",
+              "学号"
+            ],
+            "rows": [
+              [
+                "张三",
+                "01"
+              ],
+              [
+                "李四",
+                "02"
+              ]
+            ],
+            "source": "csv"
+          },
+          "selectedKeywords": [
+            "姓名"
+          ],
+          "formatSegments": [
+            {
+              "id": "f1",
+              "kind": "field",
+              "value": "姓名"
+            }
+          ],
+          "fileSource": {
+            "mode": "pasted-list",
+            "pastedText": "张三.docx\n李四.docx",
+            "entries": [
+              "张三.docx",
+              "李四.docx"
+            ]
+          },
+          "mappings": [
+            {
+              "fileName": "张三.docx",
+              "rowIndex": 0
+            },
+            {
+              "fileName": "李四.docx",
+              "rowIndex": 1,
+              "customName": "李四改名.docx"
+            }
+          ],
+          "version": 2,
+          "revision": 9,
+          "updatedAt": "2026-02-03T05:06:07.000Z"
+        }
+      },
+      "expected": {
+        "step": 4,
+        "rosterFingerprint": "a4187023:2",
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "selectedKeywords": [
+          "姓名"
+        ],
+        "formatSegments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          }
+        ],
+        "fileSource": {
+          "mode": "pasted-list",
+          "pastedText": "张三.docx\n李四.docx",
+          "entries": [
+            "张三.docx",
+            "李四.docx"
+          ]
+        },
+        "mappings": [
+          {
+            "fileName": "张三.docx",
+            "rowIndex": 0
+          },
+          {
+            "fileName": "李四.docx",
+            "rowIndex": 1,
+            "customName": "李四改名.docx"
+          }
+        ],
+        "version": 2,
+        "revision": 9,
+        "updatedAt": "2026-02-03T05:06:07.000Z"
+      }
+    },
+    {
+      "id": "sanitize-version-missing-null",
+      "note": "缺 version 字段（或 version 不是数字 1 / 2）按未知版本丢弃为 null，不得当作 v1 迁移。",
+      "input": {
+        "state": {
+          "step": 4,
+          "rosterFingerprint": "a4187023:2",
+          "roster": {
+            "headers": [
+              "姓名",
+              "学号"
+            ],
+            "rows": [
+              [
+                "张三",
+                "01"
+              ],
+              [
+                "李四",
+                "02"
+              ]
+            ],
+            "source": "csv"
+          },
+          "selectedKeywords": [
+            "姓名"
+          ],
+          "formatSegments": [
+            {
+              "id": "f1",
+              "kind": "field",
+              "value": "姓名"
+            }
+          ],
+          "fileSource": {
+            "mode": "pasted-list",
+            "pastedText": "张三.docx\n李四.docx",
+            "entries": [
+              "张三.docx",
+              "李四.docx"
+            ]
+          },
+          "mappings": [
+            {
+              "fileName": "张三.docx",
+              "rowIndex": 0
+            },
+            {
+              "fileName": "李四.docx",
+              "rowIndex": 1,
+              "customName": "李四改名.docx"
+            }
+          ],
+          "revision": 7,
+          "updatedAt": "2026-02-03T04:05:06.000Z"
+        }
+      },
+      "expected": null
+    },
+    {
+      "id": "sanitize-revision-invalid",
+      "note": "revision 缺失或不是有限数回退为 0，负数截为 0，小数向零截断；updatedAt 非字符串回退为空串。",
+      "input": {
+        "state": {
+          "step": 4,
+          "rosterFingerprint": "a4187023:2",
+          "roster": {
+            "headers": [
+              "姓名",
+              "学号"
+            ],
+            "rows": [
+              [
+                "张三",
+                "01"
+              ],
+              [
+                "李四",
+                "02"
+              ]
+            ],
+            "source": "csv"
+          },
+          "selectedKeywords": [
+            "姓名"
+          ],
+          "formatSegments": [
+            {
+              "id": "f1",
+              "kind": "field",
+              "value": "姓名"
+            }
+          ],
+          "fileSource": {
+            "mode": "pasted-list",
+            "pastedText": "张三.docx\n李四.docx",
+            "entries": [
+              "张三.docx",
+              "李四.docx"
+            ]
+          },
+          "mappings": [
+            {
+              "fileName": "张三.docx",
+              "rowIndex": 0
+            },
+            {
+              "fileName": "李四.docx",
+              "rowIndex": 1,
+              "customName": "李四改名.docx"
+            }
+          ],
+          "version": 2,
+          "revision": -3,
+          "updatedAt": 20260203
+        }
+      },
+      "expected": {
+        "step": 4,
+        "rosterFingerprint": "a4187023:2",
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "selectedKeywords": [
+          "姓名"
+        ],
+        "formatSegments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          }
+        ],
+        "fileSource": {
+          "mode": "pasted-list",
+          "pastedText": "张三.docx\n李四.docx",
+          "entries": [
+            "张三.docx",
+            "李四.docx"
+          ]
+        },
+        "mappings": [
+          {
+            "fileName": "张三.docx",
+            "rowIndex": 0
+          },
+          {
+            "fileName": "李四.docx",
+            "rowIndex": 1,
+            "customName": "李四改名.docx"
+          }
+        ],
+        "version": 2,
+        "revision": 0,
+        "updatedAt": ""
+      }
+    },
+    {
+      "id": "sanitize-updated-at-invalid",
+      "note": "updatedAt 必须是 ISO 8601 形状的字符串（YYYY-MM-DDTHH:mm:ss[.小数][Z|±HH:MM]），形状不合法回退为空串。",
+      "input": {
+        "state": {
+          "step": 4,
+          "rosterFingerprint": "a4187023:2",
+          "roster": {
+            "headers": [
+              "姓名",
+              "学号"
+            ],
+            "rows": [
+              [
+                "张三",
+                "01"
+              ],
+              [
+                "李四",
+                "02"
+              ]
+            ],
+            "source": "csv"
+          },
+          "selectedKeywords": [
+            "姓名"
+          ],
+          "formatSegments": [
+            {
+              "id": "f1",
+              "kind": "field",
+              "value": "姓名"
+            }
+          ],
+          "fileSource": {
+            "mode": "pasted-list",
+            "pastedText": "张三.docx\n李四.docx",
+            "entries": [
+              "张三.docx",
+              "李四.docx"
+            ]
+          },
+          "mappings": [
+            {
+              "fileName": "张三.docx",
+              "rowIndex": 0
+            },
+            {
+              "fileName": "李四.docx",
+              "rowIndex": 1,
+              "customName": "李四改名.docx"
+            }
+          ],
+          "version": 2,
+          "revision": 7,
+          "updatedAt": "2026/02/03 04:05:06"
+        }
+      },
+      "expected": {
+        "step": 4,
+        "rosterFingerprint": "a4187023:2",
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ],
+            [
+              "李四",
+              "02"
+            ]
+          ],
+          "source": "csv"
+        },
+        "selectedKeywords": [
+          "姓名"
+        ],
+        "formatSegments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          }
+        ],
+        "fileSource": {
+          "mode": "pasted-list",
+          "pastedText": "张三.docx\n李四.docx",
+          "entries": [
+            "张三.docx",
+            "李四.docx"
+          ]
+        },
+        "mappings": [
+          {
+            "fileName": "张三.docx",
+            "rowIndex": 0
+          },
+          {
+            "fileName": "李四.docx",
+            "rowIndex": 1,
+            "customName": "李四改名.docx"
+          }
+        ],
+        "version": 2,
+        "revision": 7,
+        "updatedAt": ""
+      }
+    },
+    {
+      "id": "sanitize-roster-invalid",
+      "note": "roster 不是对象、或 headers 不是字符串数组、或 rows 不是数组时整份花名册丢弃为 null（不是回退成空表）。",
+      "input": {
+        "state": {
+          "step": 4,
+          "rosterFingerprint": "a4187023:2",
+          "roster": {
+            "headers": [
+              "姓名",
+              42
+            ],
+            "rows": [
+              [
+                "张三",
+                "01"
+              ]
+            ],
+            "source": "csv"
+          },
+          "selectedKeywords": [
+            "姓名"
+          ],
+          "formatSegments": [
+            {
+              "id": "f1",
+              "kind": "field",
+              "value": "姓名"
+            }
+          ],
+          "fileSource": {
+            "mode": "pasted-list",
+            "pastedText": "张三.docx\n李四.docx",
+            "entries": [
+              "张三.docx",
+              "李四.docx"
+            ]
+          },
+          "mappings": [
+            {
+              "fileName": "张三.docx",
+              "rowIndex": 0
+            },
+            {
+              "fileName": "李四.docx",
+              "rowIndex": 1,
+              "customName": "李四改名.docx"
+            }
+          ],
+          "version": 2,
+          "revision": 7,
+          "updatedAt": "2026-02-03T04:05:06.000Z"
+        }
+      },
+      "expected": {
+        "step": 4,
+        "rosterFingerprint": "a4187023:2",
+        "roster": null,
+        "selectedKeywords": [
+          "姓名"
+        ],
+        "formatSegments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          }
+        ],
+        "fileSource": {
+          "mode": "pasted-list",
+          "pastedText": "张三.docx\n李四.docx",
+          "entries": [
+            "张三.docx",
+            "李四.docx"
+          ]
+        },
+        "mappings": [
+          {
+            "fileName": "张三.docx",
+            "rowIndex": 0
+          },
+          {
+            "fileName": "李四.docx",
+            "rowIndex": 1,
+            "customName": "李四改名.docx"
+          }
+        ],
+        "version": 2,
+        "revision": 7,
+        "updatedAt": "2026-02-03T04:05:06.000Z"
+      }
+    }
+  ]
+}

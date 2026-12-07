@@ -1,0 +1,1353 @@
+{
+  "area": "matching",
+  "cases": [
+    {
+      "id": "match-exact-name",
+      "note": "文件名与姓名完全一致时命中唯一行并按格式生成新名。",
+      "input": {
+        "entries": [
+          "张三.docx"
+        ],
+        "roster": {
+          "headers": [
+            "姓名"
+          ],
+          "rows": [
+            [
+              "张三"
+            ]
+          ],
+          "source": "csv"
+        },
+        "keywords": [
+          "姓名"
+        ],
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "fileName": "张三.docx",
+          "rowIndex": 0,
+          "status": "matched",
+          "candidateRows": [
+            0
+          ],
+          "matchedKeywords": [
+            "姓名"
+          ],
+          "newName": "张三"
+        }
+      ]
+    },
+    {
+      "id": "match-id-in-name",
+      "note": "文件名同时含姓名与学号时两列都命中，命中关键词按优先级升序。",
+      "input": {
+        "entries": [
+          "2024001-张三.docx"
+        ],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "2024001"
+            ]
+          ],
+          "source": "csv"
+        },
+        "keywords": [
+          "姓名",
+          "学号"
+        ],
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "_"
+          },
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "fileName": "2024001-张三.docx",
+          "rowIndex": 0,
+          "status": "matched",
+          "candidateRows": [
+            0
+          ],
+          "matchedKeywords": [
+            "姓名",
+            "学号"
+          ],
+          "newName": "张三_2024001"
+        }
+      ]
+    },
+    {
+      "id": "match-case-insensitive",
+      "note": "英文字母大小写不参与比较。",
+      "input": {
+        "entries": [
+          "张三abc.docx"
+        ],
+        "roster": {
+          "headers": [
+            "姓名"
+          ],
+          "rows": [
+            [
+              "张三ABC"
+            ]
+          ],
+          "source": "csv"
+        },
+        "keywords": [
+          "姓名"
+        ],
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "fileName": "张三abc.docx",
+          "rowIndex": 0,
+          "status": "matched",
+          "candidateRows": [
+            0
+          ],
+          "matchedKeywords": [
+            "姓名"
+          ],
+          "newName": "张三ABC"
+        }
+      ]
+    },
+    {
+      "id": "match-separator-insensitive",
+      "note": "文件名里的分隔符（连字符、间隔号、全角括号、句点）不参与比较。",
+      "input": {
+        "entries": [
+          "张·三（2024-001）.docx"
+        ],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "2024001"
+            ]
+          ],
+          "source": "csv"
+        },
+        "keywords": [
+          "姓名",
+          "学号"
+        ],
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "_"
+          },
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "fileName": "张·三（2024-001）.docx",
+          "rowIndex": 0,
+          "status": "matched",
+          "candidateRows": [
+            0
+          ],
+          "matchedKeywords": [
+            "姓名",
+            "学号"
+          ],
+          "newName": "张三_2024001"
+        }
+      ]
+    },
+    {
+      "id": "match-fullwidth",
+      "note": "全角空格（U+3000）与全角括号按空白集、分隔符集处理，不影响匹配。",
+      "input": {
+        "entries": [
+          "张　三（2024001）.docx"
+        ],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "2024001"
+            ]
+          ],
+          "source": "csv"
+        },
+        "keywords": [
+          "姓名",
+          "学号"
+        ],
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "_"
+          },
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "fileName": "张　三（2024001）.docx",
+          "rowIndex": 0,
+          "status": "matched",
+          "candidateRows": [
+            0
+          ],
+          "matchedKeywords": [
+            "姓名",
+            "学号"
+          ],
+          "newName": "张三_2024001"
+        }
+      ]
+    },
+    {
+      "id": "match-numeric-boundary",
+      "note": "纯数字关键词要求两侧不是数字：01 不命中 20190101，2024001 命中。",
+      "input": {
+        "entries": [
+          "20190101.docx",
+          "2024001.docx"
+        ],
+        "roster": {
+          "headers": [
+            "学号"
+          ],
+          "rows": [
+            [
+              "2024001"
+            ],
+            [
+              "01"
+            ]
+          ],
+          "source": "csv"
+        },
+        "keywords": [
+          "学号"
+        ],
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "学号"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "fileName": "20190101.docx",
+          "rowIndex": -1,
+          "status": "unmatched",
+          "candidateRows": [],
+          "matchedKeywords": []
+        },
+        {
+          "fileName": "2024001.docx",
+          "rowIndex": 0,
+          "status": "matched",
+          "candidateRows": [
+            0
+          ],
+          "matchedKeywords": [
+            "学号"
+          ],
+          "newName": "2024001"
+        }
+      ]
+    },
+    {
+      "id": "match-numeric-boundary-edge",
+      "note": "数字在开头或结尾时越界视为满足；但相邻字符仍是数字时不算命中。",
+      "input": {
+        "entries": [
+          "2024001-甲.docx",
+          "乙-2024002.docx",
+          "20240011-丙.docx"
+        ],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "甲",
+              "2024001"
+            ],
+            [
+              "乙",
+              "2024002"
+            ]
+          ],
+          "source": "csv"
+        },
+        "keywords": [
+          "学号"
+        ],
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "学号"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "fileName": "2024001-甲.docx",
+          "rowIndex": 0,
+          "status": "matched",
+          "candidateRows": [
+            0
+          ],
+          "matchedKeywords": [
+            "学号"
+          ],
+          "newName": "2024001"
+        },
+        {
+          "fileName": "乙-2024002.docx",
+          "rowIndex": 1,
+          "status": "matched",
+          "candidateRows": [
+            1
+          ],
+          "matchedKeywords": [
+            "学号"
+          ],
+          "newName": "2024002"
+        },
+        {
+          "fileName": "20240011-丙.docx",
+          "rowIndex": -1,
+          "status": "unmatched",
+          "candidateRows": [],
+          "matchedKeywords": []
+        }
+      ]
+    },
+    {
+      "id": "match-extension-ignored",
+      "note": "扩展名不参与匹配：.docx / .DOCX / 无扩展名 / a.b.c 都只比主名。",
+      "input": {
+        "entries": [
+          "张三.docx",
+          "李四.DOCX",
+          "王五",
+          "赵六.a.b.c"
+        ],
+        "roster": {
+          "headers": [
+            "姓名"
+          ],
+          "rows": [
+            [
+              "张三"
+            ],
+            [
+              "李四"
+            ],
+            [
+              "王五"
+            ],
+            [
+              "赵六"
+            ]
+          ],
+          "source": "csv"
+        },
+        "keywords": [
+          "姓名"
+        ],
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "fileName": "张三.docx",
+          "rowIndex": 0,
+          "status": "matched",
+          "candidateRows": [
+            0
+          ],
+          "matchedKeywords": [
+            "姓名"
+          ],
+          "newName": "张三"
+        },
+        {
+          "fileName": "李四.DOCX",
+          "rowIndex": 1,
+          "status": "matched",
+          "candidateRows": [
+            1
+          ],
+          "matchedKeywords": [
+            "姓名"
+          ],
+          "newName": "李四"
+        },
+        {
+          "fileName": "王五",
+          "rowIndex": 2,
+          "status": "matched",
+          "candidateRows": [
+            2
+          ],
+          "matchedKeywords": [
+            "姓名"
+          ],
+          "newName": "王五"
+        },
+        {
+          "fileName": "赵六.a.b.c",
+          "rowIndex": 3,
+          "status": "matched",
+          "candidateRows": [
+            3
+          ],
+          "matchedKeywords": [
+            "姓名"
+          ],
+          "newName": "赵六"
+        }
+      ]
+    },
+    {
+      "id": "match-priority",
+      "note": "命中数相同时，按优先级更高的关键词（列顺序更靠前）决定结果。",
+      "input": {
+        "entries": [
+          "03-三班.docx"
+        ],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号",
+            "班级"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01",
+              "三班"
+            ],
+            [
+              "王五",
+              "03",
+              "四班"
+            ]
+          ],
+          "source": "csv"
+        },
+        "keywords": [
+          "班级",
+          "学号"
+        ],
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "_"
+          },
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "fileName": "03-三班.docx",
+          "rowIndex": 0,
+          "status": "matched",
+          "candidateRows": [
+            0
+          ],
+          "matchedKeywords": [
+            "班级"
+          ],
+          "newName": "张三_01"
+        }
+      ]
+    },
+    {
+      "id": "match-count-beats-priority",
+      "note": "命中关键词更多者优先：命中 2 列的行胜过只命中 1 列但优先级更高的行。",
+      "input": {
+        "entries": [
+          "02-三班.docx"
+        ],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号",
+            "班级"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01",
+              "三班"
+            ],
+            [
+              "李四",
+              "02",
+              "三班"
+            ],
+            [
+              "王五",
+              "03",
+              "四班"
+            ]
+          ],
+          "source": "csv"
+        },
+        "keywords": [
+          "姓名",
+          "学号",
+          "班级"
+        ],
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "_"
+          },
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "fileName": "02-三班.docx",
+          "rowIndex": 1,
+          "status": "matched",
+          "candidateRows": [
+            1
+          ],
+          "matchedKeywords": [
+            "学号",
+            "班级"
+          ],
+          "newName": "李四_02"
+        }
+      ]
+    },
+    {
+      "id": "match-duplicate-candidates",
+      "note": "同分候选无法区分时标记 duplicate，candidateRows 给出全部并列行且不生成新名。",
+      "input": {
+        "entries": [
+          "张三.docx"
+        ],
+        "roster": {
+          "headers": [
+            "姓名"
+          ],
+          "rows": [
+            [
+              "张三"
+            ],
+            [
+              "张三"
+            ]
+          ],
+          "source": "csv"
+        },
+        "keywords": [
+          "姓名"
+        ],
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "fileName": "张三.docx",
+          "rowIndex": 0,
+          "status": "duplicate",
+          "candidateRows": [
+            0,
+            1
+          ],
+          "matchedKeywords": [
+            "姓名"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "match-cross-file-conflict",
+      "note": "两个文件命中同一行时全部降级为 duplicate，且不生成新名。",
+      "input": {
+        "entries": [
+          "张三.docx",
+          "张三的作业.pdf"
+        ],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号",
+            "班级"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01",
+              "三班"
+            ],
+            [
+              "李四",
+              "02",
+              "三班"
+            ]
+          ],
+          "source": "csv"
+        },
+        "keywords": [
+          "姓名"
+        ],
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "fileName": "张三.docx",
+          "rowIndex": 0,
+          "status": "duplicate",
+          "candidateRows": [
+            0
+          ],
+          "matchedKeywords": [
+            "姓名"
+          ]
+        },
+        {
+          "fileName": "张三的作业.pdf",
+          "rowIndex": 0,
+          "status": "duplicate",
+          "candidateRows": [
+            0
+          ],
+          "matchedKeywords": [
+            "姓名"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "match-unmatched",
+      "note": "没命中任何关键词时 rowIndex 为 -1，候选与命中关键词为空。",
+      "input": {
+        "entries": [
+          "无关文件.docx"
+        ],
+        "roster": {
+          "headers": [
+            "姓名"
+          ],
+          "rows": [
+            [
+              "张三"
+            ]
+          ],
+          "source": "csv"
+        },
+        "keywords": [
+          "姓名"
+        ],
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "fileName": "无关文件.docx",
+          "rowIndex": -1,
+          "status": "unmatched",
+          "candidateRows": [],
+          "matchedKeywords": []
+        }
+      ]
+    },
+    {
+      "id": "match-empty-keywords",
+      "note": "没勾选关键词时全部 unmatched。",
+      "input": {
+        "entries": [
+          "张三.docx"
+        ],
+        "roster": {
+          "headers": [
+            "姓名"
+          ],
+          "rows": [
+            [
+              "张三"
+            ]
+          ],
+          "source": "csv"
+        },
+        "keywords": [],
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "fileName": "张三.docx",
+          "rowIndex": -1,
+          "status": "unmatched",
+          "candidateRows": [],
+          "matchedKeywords": []
+        }
+      ]
+    },
+    {
+      "id": "match-null-roster",
+      "note": "没有花名册时全部 unmatched。",
+      "input": {
+        "entries": [
+          "张三.docx"
+        ],
+        "roster": null,
+        "keywords": [
+          "姓名"
+        ],
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "fileName": "张三.docx",
+          "rowIndex": -1,
+          "status": "unmatched",
+          "candidateRows": [],
+          "matchedKeywords": []
+        }
+      ]
+    },
+    {
+      "id": "match-unknown-keyword",
+      "note": "关键词列不在花名册表头里时按没勾选处理，全部 unmatched。",
+      "input": {
+        "entries": [
+          "张三.docx"
+        ],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ]
+          ],
+          "source": "csv"
+        },
+        "keywords": [
+          "不存在的列"
+        ],
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "fileName": "张三.docx",
+          "rowIndex": -1,
+          "status": "unmatched",
+          "candidateRows": [],
+          "matchedKeywords": []
+        }
+      ]
+    },
+    {
+      "id": "match-empty-value",
+      "note": "空单元格不命中任何文件，也不计入命中关键词。",
+      "input": {
+        "entries": [
+          "张三.docx",
+          "x.docx"
+        ],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              ""
+            ]
+          ],
+          "source": "csv"
+        },
+        "keywords": [
+          "姓名",
+          "学号"
+        ],
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "_"
+          },
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "fileName": "张三.docx",
+          "rowIndex": 0,
+          "status": "matched",
+          "candidateRows": [
+            0
+          ],
+          "matchedKeywords": [
+            "姓名"
+          ],
+          "newName": "张三_"
+        },
+        {
+          "fileName": "x.docx",
+          "rowIndex": -1,
+          "status": "unmatched",
+          "candidateRows": [],
+          "matchedKeywords": []
+        }
+      ]
+    },
+    {
+      "id": "match-whitespace-in-value",
+      "note": "取值里的空白按空白集归一化后参与匹配，但新名沿用 trim 后的原值。",
+      "input": {
+        "entries": [
+          "张三.docx"
+        ],
+        "roster": {
+          "headers": [
+            "姓名"
+          ],
+          "rows": [
+            [
+              " 张 三 "
+            ]
+          ],
+          "source": "csv"
+        },
+        "keywords": [
+          "姓名"
+        ],
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "fileName": "张三.docx",
+          "rowIndex": 0,
+          "status": "matched",
+          "candidateRows": [
+            0
+          ],
+          "matchedKeywords": [
+            "姓名"
+          ],
+          "newName": "张 三"
+        }
+      ]
+    },
+    {
+      "id": "match-emoji-name",
+      "note": "emoji 姓名按码点参与匹配与展示，不被拆成代理对。",
+      "input": {
+        "entries": [
+          "😀 开心.docx",
+          "李四.docx"
+        ],
+        "roster": {
+          "headers": [
+            "姓名"
+          ],
+          "rows": [
+            [
+              "😀开心"
+            ],
+            [
+              "李四"
+            ]
+          ],
+          "source": "csv"
+        },
+        "keywords": [
+          "姓名"
+        ],
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "fileName": "😀 开心.docx",
+          "rowIndex": 0,
+          "status": "matched",
+          "candidateRows": [
+            0
+          ],
+          "matchedKeywords": [
+            "姓名"
+          ],
+          "newName": "😀开心"
+        },
+        {
+          "fileName": "李四.docx",
+          "rowIndex": 1,
+          "status": "matched",
+          "candidateRows": [
+            1
+          ],
+          "matchedKeywords": [
+            "姓名"
+          ],
+          "newName": "李四"
+        }
+      ]
+    },
+    {
+      "id": "match-new-name-generated",
+      "note": "命中后按格式分段生成新名：字段段取 trim 后的取值，分隔符段原样拼接。",
+      "input": {
+        "entries": [
+          "张三01.docx"
+        ],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ]
+          ],
+          "source": "csv"
+        },
+        "keywords": [
+          "姓名",
+          "学号"
+        ],
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          },
+          {
+            "id": "s1",
+            "kind": "separator",
+            "value": "_"
+          },
+          {
+            "id": "f2",
+            "kind": "field",
+            "value": "学号"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "fileName": "张三01.docx",
+          "rowIndex": 0,
+          "status": "matched",
+          "candidateRows": [
+            0
+          ],
+          "matchedKeywords": [
+            "姓名",
+            "学号"
+          ],
+          "newName": "张三_01"
+        }
+      ]
+    },
+    {
+      "id": "match-keyword-not-in-roster-mixed",
+      "note": "与现状不同：现状用过滤后的列序号回取关键词名，会把「姓名」错写成前面的无效关键词；本规范按真实关键词名输出 matchedKeywords。",
+      "input": {
+        "entries": [
+          "张三.docx"
+        ],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "01"
+            ]
+          ],
+          "source": "csv"
+        },
+        "keywords": [
+          "不存在的列",
+          "姓名"
+        ],
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "fileName": "张三.docx",
+          "rowIndex": 0,
+          "status": "matched",
+          "candidateRows": [
+            0
+          ],
+          "matchedKeywords": [
+            "姓名"
+          ],
+          "newName": "张三"
+        }
+      ]
+    },
+    {
+      "id": "match-fullwidth-digits-not-folded",
+      "note": "不做 NFKC 折叠：全角数字与半角数字互不命中。",
+      "input": {
+        "entries": [
+          "２０２４００１.docx",
+          "2024002.docx"
+        ],
+        "roster": {
+          "headers": [
+            "学号"
+          ],
+          "rows": [
+            [
+              "2024001"
+            ],
+            [
+              "2024002"
+            ]
+          ],
+          "source": "csv"
+        },
+        "keywords": [
+          "学号"
+        ],
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "学号"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "fileName": "２０２４００１.docx",
+          "rowIndex": -1,
+          "status": "unmatched",
+          "candidateRows": [],
+          "matchedKeywords": []
+        },
+        {
+          "fileName": "2024002.docx",
+          "rowIndex": 1,
+          "status": "matched",
+          "candidateRows": [
+            1
+          ],
+          "matchedKeywords": [
+            "学号"
+          ],
+          "newName": "2024002"
+        }
+      ]
+    },
+    {
+      "id": "match-new-name-truncate-codepoints",
+      "note": "与现状不同：现状按 UTF-16 码元截断到 120（只剩 60 个 emoji），本规范按 120 个 Unicode 码点截断（121 个 emoji 保留 120 个）。",
+      "input": {
+        "entries": [
+          "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀.docx"
+        ],
+        "roster": {
+          "headers": [
+            "姓名"
+          ],
+          "rows": [
+            [
+              "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+            ]
+          ],
+          "source": "csv"
+        },
+        "keywords": [
+          "姓名"
+        ],
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "fileName": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀.docx",
+          "rowIndex": 0,
+          "status": "matched",
+          "candidateRows": [
+            0
+          ],
+          "matchedKeywords": [
+            "姓名"
+          ],
+          "newName": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+        }
+      ]
+    },
+    {
+      "id": "match-value-contains-separator",
+      "note": "取值里的分隔符在匹配时按分隔符集去掉，生成新名时按原值保留。",
+      "input": {
+        "entries": [
+          "张三.docx"
+        ],
+        "roster": {
+          "headers": [
+            "姓名"
+          ],
+          "rows": [
+            [
+              "张-三"
+            ]
+          ],
+          "source": "csv"
+        },
+        "keywords": [
+          "姓名"
+        ],
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "fileName": "张三.docx",
+          "rowIndex": 0,
+          "status": "matched",
+          "candidateRows": [
+            0
+          ],
+          "matchedKeywords": [
+            "姓名"
+          ],
+          "newName": "张-三"
+        }
+      ]
+    },
+    {
+      "id": "match-numeric-boundary-multi-keyword",
+      "note": "与手册附录 A 示例的期望不同：附录示例把两个文件都写成 matched，与 §4.3「多个文件命中同一行 → 全部降级为 duplicate 且不生成新名」冲突；本规范按 §4.3，命中关键词仍按优先级升序（第二个文件多命中「学号」）。",
+      "input": {
+        "entries": [
+          "20190101张三.docx",
+          "张三2024001.docx"
+        ],
+        "roster": {
+          "headers": [
+            "姓名",
+            "学号"
+          ],
+          "rows": [
+            [
+              "张三",
+              "2024001"
+            ]
+          ],
+          "source": "csv"
+        },
+        "keywords": [
+          "姓名",
+          "学号"
+        ],
+        "segments": [
+          {
+            "id": "f1",
+            "kind": "field",
+            "value": "姓名"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "fileName": "20190101张三.docx",
+          "rowIndex": 0,
+          "status": "duplicate",
+          "candidateRows": [
+            0
+          ],
+          "matchedKeywords": [
+            "姓名"
+          ]
+        },
+        {
+          "fileName": "张三2024001.docx",
+          "rowIndex": 0,
+          "status": "duplicate",
+          "candidateRows": [
+            0
+          ],
+          "matchedKeywords": [
+            "姓名",
+            "学号"
+          ]
+        }
+      ]
+    }
+  ]
+}

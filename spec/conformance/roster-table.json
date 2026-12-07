@@ -1,0 +1,209 @@
+{
+  "area": "roster-table",
+  "cases": [
+    {
+      "id": "table-basic",
+      "note": "二维表首行作表头。",
+      "input": {
+        "matrix": [
+          [
+            "姓名",
+            "学号"
+          ],
+          [
+            "张三",
+            "2024001"
+          ]
+        ],
+        "hasHeader": true,
+        "source": "clipboard-html"
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "学号"
+        ],
+        "rows": [
+          [
+            "张三",
+            "2024001"
+          ]
+        ],
+        "source": "clipboard-html"
+      }
+    },
+    {
+      "id": "table-no-header",
+      "note": "hasHeader=false 时生成「第 N 列」表头，首行计入数据。",
+      "input": {
+        "matrix": [
+          [
+            "张三",
+            "2024001"
+          ]
+        ],
+        "hasHeader": false,
+        "source": "clipboard-html"
+      },
+      "expected": {
+        "headers": [
+          "第 1 列",
+          "第 2 列"
+        ],
+        "rows": [
+          [
+            "张三",
+            "2024001"
+          ]
+        ],
+        "source": "clipboard-html"
+      }
+    },
+    {
+      "id": "table-ragged",
+      "note": "短行补空串、长行保留，缺表头的列记为「第 4 列」。",
+      "input": {
+        "matrix": [
+          [
+            "姓名",
+            "学号",
+            "班级"
+          ],
+          [
+            "张三",
+            "2024001"
+          ],
+          [
+            "李四",
+            "2024002",
+            "二班",
+            "多余"
+          ]
+        ],
+        "hasHeader": true,
+        "source": "clipboard-html"
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "学号",
+          "班级",
+          "第 4 列"
+        ],
+        "rows": [
+          [
+            "张三",
+            "2024001",
+            "",
+            ""
+          ],
+          [
+            "李四",
+            "2024002",
+            "二班",
+            "多余"
+          ]
+        ],
+        "source": "clipboard-html"
+      }
+    },
+    {
+      "id": "table-trailing-empty",
+      "note": "尾部整列为空时删除该列。",
+      "input": {
+        "matrix": [
+          [
+            "姓名",
+            "学号",
+            ""
+          ],
+          [
+            "张三",
+            "2024001",
+            ""
+          ]
+        ],
+        "hasHeader": true,
+        "source": "clipboard-html"
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "学号"
+        ],
+        "rows": [
+          [
+            "张三",
+            "2024001"
+          ]
+        ],
+        "source": "clipboard-html"
+      }
+    },
+    {
+      "id": "table-all-empty",
+      "note": "全是空单元格时返回 null。",
+      "input": {
+        "matrix": [
+          [
+            "",
+            ""
+          ],
+          [
+            "",
+            ""
+          ]
+        ],
+        "hasHeader": true,
+        "source": "clipboard-html"
+      },
+      "expected": null
+    },
+    {
+      "id": "table-dup-headers",
+      "note": "重名表头追加 (2)。",
+      "input": {
+        "matrix": [
+          [
+            "姓名",
+            "姓名"
+          ],
+          [
+            "张三",
+            "李四"
+          ]
+        ],
+        "hasHeader": true,
+        "source": "clipboard-html"
+      },
+      "expected": {
+        "headers": [
+          "姓名",
+          "姓名 (2)"
+        ],
+        "rows": [
+          [
+            "张三",
+            "李四"
+          ]
+        ],
+        "source": "clipboard-html"
+      }
+    },
+    {
+      "id": "table-header-only",
+      "note": "只有表头没有数据行时返回 null。",
+      "input": {
+        "matrix": [
+          [
+            "姓名",
+            "学号"
+          ]
+        ],
+        "hasHeader": true,
+        "source": "clipboard-html"
+      },
+      "expected": null
+    }
+  ]
+}
