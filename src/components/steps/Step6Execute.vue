@@ -6,8 +6,19 @@ import { useExecution } from '../../composables/useExecution'
 import { useFileSource } from '../../composables/useFileSource'
 import { copyText } from '../../lib/clipboard'
 import { useI18n } from '../../i18n'
+import { messageOf } from '../../i18n/messages'
 
 const { t } = useI18n()
+
+/** 核心只返回码，界面按 spec/messages 映射文案。 */
+function problemText(problem: { code: string; fileName?: string }): string {
+  return messageOf('problem', problem.code, { target: problem.fileName ?? '' })
+}
+
+/** 核心只返回码，界面按 spec/messages 映射文案。 */
+function failureText(failure: { code: string }): string {
+  return messageOf('failure', failure.code)
+}
 
 const {
   pairs,
@@ -70,7 +81,7 @@ async function reloadAfterRollback(): Promise<void> {
       <ul class="problem-list">
         <li v-for="problem in problems.slice(0, 8)" :key="problem.fileName">
           <span class="problem-file" :title="problem.fileName">{{ problem.fileName }}</span>
-          <span class="faint">{{ problem.reason }}</span>
+          <span class="faint">{{ problemText(problem) }}</span>
         </li>
       </ul>
       <p v-if="problems.length > 8" class="faint tiny">{{ t('还有 {count} 个问题未显示。', { count: problems.length - 8 }) }}</p>
@@ -119,7 +130,7 @@ async function reloadAfterRollback(): Promise<void> {
         <ul v-if="report.failures.length > 0" class="failure-list">
           <li v-for="failure in report.failures" :key="failure.from">
             <span class="plan-from">{{ failure.from }}</span>
-            <span class="faint">：{{ failure.reason }}</span>
+            <span class="faint">：{{ failureText(failure) }}</span>
           </li>
         </ul>
         <p v-if="report.manifestPath" class="faint tiny mono">manifest：{{ report.manifestPath }}</p>
@@ -155,7 +166,7 @@ async function reloadAfterRollback(): Promise<void> {
             <ul v-if="rollbackReport.failures.length > 0" class="failure-list">
               <li v-for="failure in rollbackReport.failures" :key="failure.from">
                 <span class="plan-from">{{ failure.from }}</span>
-                <span class="faint">：{{ failure.reason }}</span>
+                <span class="faint">：{{ failureText(failure) }}</span>
               </li>
             </ul>
           </div>

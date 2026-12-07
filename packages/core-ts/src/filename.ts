@@ -43,14 +43,12 @@ export function illegalCharsLabel(chars: readonly string[]): string {
   return chars.map(displayChar).join('、')
 }
 
-/** 某一列里的非法字符统计。 */
+/** 某一列里的非法字符统计。核心只返回数据，不返回文案。 */
 export interface ColumnIssue {
   header: string
   /** 含非法字符的单元格数量。 */
   invalidCells: number
   chars: string[]
-  /** 直接展示给用户的原因。 */
-  message: string
 }
 
 /**
@@ -78,7 +76,6 @@ export function findColumnIssues(roster: RosterData | null): Map<string, ColumnI
       header,
       invalidCells,
       chars,
-      message: `该列有 ${invalidCells} 个单元格包含文件名不支持的字符：${illegalCharsLabel(chars)}`,
     })
   })
 

@@ -1,9 +1,13 @@
 /**
  * 全部数据契约。
  *
- * 3.0 的实现以本文件为唯一事实来源：任何模块要加字段，先改这里，再改使用方。
- * 组件与 composables 只依赖本文件的类型，不依赖 Rust 侧的具体结构名。
+ * 这是领域核心（packages/core-ts 与 crates/core）共用的类型定义：
+ * 任何模块要加字段，先改这里，再改两端实现。
+ * 核心只产出**码**，不产出文案；文案由外壳按 spec/messages/*.json 映射。
  */
+
+/** 操作系统类型。三平台统一，命令语法与默认 shell 都按它分派。 */
+export type OSKind = 'windows' | 'macos' | 'linux'
 
 /** 六步工作流的步骤序号。状态机不可绕过，第 5 步完成映射确认才能进第 6 步。 */
 export type StepIndex = 1 | 2 | 3 | 4 | 5 | 6
@@ -27,7 +31,7 @@ export const STEPS: readonly StepMeta[] = [
   { index: 6, title: '改文件名', hint: '执行重命名，或复制终端命令' },
 ]
 
-/** 花名册来源。xlsx 走 SheetJS，csv 走 papaparse，粘贴走 DOMParser / 纯文本。 */
+/** 花名册来源。xlsx 走表格解析器，csv 走文本解析器，粘贴走 HTML / 纯文本。 */
 export type RosterSource = 'xlsx' | 'csv' | 'clipboard-html' | 'clipboard-text'
 
 /** 解析后的花名册。表头是否计入由解析方决定，rows 中不含表头。 */
@@ -83,10 +87,14 @@ export interface WorkflowState {
   fileSource: FileSourceState
   mappings: MappingPair[]
   version: number
+  /** 状态版本号（单调递增），用于并发写入检测。 */
+  revision: number
+  /** 最近一次写入时间（ISO 8601）。 */
+  updatedAt: string
 }
 
-/** 持久化格式版本。字段不兼容时据此丢弃旧状态。 */
-export const WORKFLOW_VERSION = 1
+/** 持久化结构版本。字段不兼容时据此迁移或丢弃旧状态。 */
+export const STATE_SCHEMA_VERSION = 2
 
 /** 列的统计结果，第 2 步的统计卡片与默认勾选依赖它。 */
 export interface RosterColumnStats {
@@ -105,8 +113,42 @@ export interface RosterColumnStats {
   allNumeric: boolean
   /** 纯数字列的最大位数；非纯数字列为 0。 */
   maxDigits: number
-  /** 非空值中最长的字符数。 */
+  /** 非空值中最长的码点数（Unicode 码点，不是 UTF-16 单元）。 */
   maxLength: number
+}
+
+/** 关键词推荐的阈值与开关。未来要调整推荐规则只改这里，不改架构。 */
+export interface KeywordPolicy {
+  /** 纯数字且位数不超过该值的列不推荐。默认 3。 */
+  shortNumericDigits: number
+  /** 最长取值超过该码点数的列不推荐。默认 24。 */
+  longTextLimit: number
+  /** 推荐列数上限；null 表示不限制。默认 null。 */
+  maxColumns: number | null
+  /** 是否把有重复值的列也追加进推荐。默认 false。 */
+  includeDuplicateColumns: boolean
+  /** 推荐列的编号方式：按类别优先级或按列质量。默认 priority。 */
+  numbering: 'priority' | 'quality'
+}
+
+/** 关键词推荐的结论码。文案见 spec/messages/*.json 的 reason 段。 */
+export type KeywordReasonCode = 'RECOMMENDED' | 'FALLBACK_UNIQUE' | 'NONE'
+
+/** 列被跳过的原因码。文案见 spec/messages/*.json 的 skip 段。 */
+export type KeywordSkipReasonCode = 'SERIAL' | 'SHORT_NUMERIC' | 'DATE' | 'LONG_TEXT' | 'EMPTY'
+
+/** 关键词推荐结果。 */
+export interface KeywordRecommendation {
+  /** 推荐的列名，按优先级排列。 */
+  headers: string[]
+  /** 结论码。 */
+  reasonCode: KeywordReasonCode
+  /** 恒等于 headers.length。 */
+  count: number
+  /** 被跳过的列与原因码。 */
+  skipped: Array<{ header: string; reasonCode: KeywordSkipReasonCode }>
+  /** 最终生效的策略（已补齐默认值）。 */
+  policy: KeywordPolicy
 }
 
 /** 第 5 步中单个文件的匹配状态。 */
@@ -120,7 +162,7 @@ export interface MatchResult {
   status: MatchStatus
   /** 同分候选行。status 为 duplicate 时说明这些行无法区分。 */
   candidateRows: number[]
-  /** 命中时用到的关键字列名，按优先级排列。 */
+  /** 命中时用到的关键词列名，按优先级排列。 */
   matchedKeywords: string[]
   /** 命中时按格式编排生成的新文件名。 */
   newName?: string
@@ -139,16 +181,38 @@ export interface RenamePair {
   to: string
 }
 
+/** 重名冲突的处理策略。默认 suffix（沿用现状行为）。 */
+export type ConflictPolicy = 'suffix' | 'skip' | 'fail'
+
+/** 重命名计划里的问题码。文案见 spec/messages/*.json 的 problem 段。 */
+export type PlanProblemCode = 'UNMAPPED' | 'EMPTY_TARGET' | 'CONFLICT_SKIPPED' | 'CONFLICT_BLOCKED'
+
+/** 计划中的一个问题。 */
+export interface PlanProblem {
+  code: PlanProblemCode
+  /** 相关文件名（若有）。 */
+  fileName?: string
+}
+
 /** 一次重命名计划。Web 端用它生成命令，桌面端用它执行。 */
 export interface RenamePlan {
   pairs: RenamePair[]
 }
 
-/** 单条重命名失败的原因。 */
+/** 单条重命名失败的原因码。文案见 spec/messages/*.json 的 failure 段。 */
+export type RenameFailureCode =
+  | 'SOURCE_NOT_FOUND'
+  | 'TARGET_EXISTS'
+  | 'PERMISSION_DENIED'
+  | 'INVALID_NAME'
+  | 'IO_ERROR'
+
+/** 单条重命名失败。 */
 export interface RenameFailure {
   from: string
   to: string
-  reason: string
+  /** 失败原因码。 */
+  code: RenameFailureCode
 }
 
 /** 重命名执行报告，桌面端写入 manifest 后返回。 */
@@ -159,12 +223,21 @@ export interface RenameReport {
   manifestPath?: string
 }
 
-/** 插件状态。3.0 只做骨架，状态机保持完整以便 3.1 复用。 */
+/* ------------------------------------------------------------------ *
+ * 以下是插件相关的类型骨架。
+ *
+ * @deprecated 插件接口只保留类型，不注册命令、不接入任何流程（AGENTS §1.5、§8）。
+ * Phase 3 会把它们移到 src/engine/plugins.ts 并删掉插件 UI 与运行时，
+ * 在那之前先留在这里，避免打断现有编译。
+ * ------------------------------------------------------------------ */
+
+/** @deprecated 插件状态。插件不实现，保留类型骨架。 */
 export type PluginStatus = 'installed' | 'not-installed' | 'installing' | 'error'
 
+/** @deprecated 插件能力枚举。 */
 export type PluginCapability = 'extract-text' | 'extract-semantic' | 'ocr'
 
-/** 插件清单：3.0 只定义不实现。 */
+/** @deprecated 插件清单。 */
 export interface PluginManifest {
   id: string
   name: string
@@ -176,18 +249,18 @@ export interface PluginManifest {
   capabilities: PluginCapability[]
   requiresProgress: boolean
   requiresCancel: boolean
-  /** 3.0 中为 false 的条目显示“即将推出”。 */
-  availableInV3: boolean
+  /** 预留能力的状态：可用或计划中。 */
+  status: 'available' | 'planned'
 }
 
-/** 运行中的插件实例。 */
+/** @deprecated 运行中的插件实例。 */
 export interface PluginInstance {
   manifest: PluginManifest
   status: PluginStatus
   binaryPath?: string
 }
 
-/** 插件调用的返回结构，3.0 只在类型层存在。 */
+/** @deprecated 插件调用的返回结构。 */
 export interface ExtractResult {
   pluginId: string
   filePath: string
@@ -195,7 +268,7 @@ export interface ExtractResult {
   meta?: Record<string, string | number | boolean>
 }
 
-/** 插件调用的可选参数。signal 用于取消，3.0 不触发真实运行。 */
+/** @deprecated 插件调用的可选参数。 */
 export interface PluginRunOptions {
   signal?: AbortSignal
   onProgress?: (ratio: number, message?: string) => void

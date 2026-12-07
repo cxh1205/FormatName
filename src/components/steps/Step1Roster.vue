@@ -35,7 +35,9 @@ const fileInput = ref<HTMLInputElement | null>(null)
 const columnIssues = computed(() => findColumnIssues(candidateRoster.value))
 
 function headerIssue(header: string): string {
-  return columnIssues.value.get(header)?.message ?? ''
+  const issue = columnIssues.value.get(header)
+  if (!issue) return ''
+  return `该列有 ${issue.invalidCells} 个单元格包含文件名不支持的字符：${illegalCharsLabel(issue.chars)}`
 }
 
 /** 单元格里出现的非法字符提示；没有问题时返回空串。 */

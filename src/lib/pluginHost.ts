@@ -31,7 +31,7 @@ export const BUILTIN_MANIFESTS: readonly PluginManifest[] = [
     capabilities: ['extract-text'],
     requiresProgress: false,
     requiresCancel: false,
-    availableInV3: true,
+    status: 'available',
   },
   {
     id: 'office-docx',
@@ -44,7 +44,7 @@ export const BUILTIN_MANIFESTS: readonly PluginManifest[] = [
     capabilities: ['extract-text'],
     requiresProgress: true,
     requiresCancel: true,
-    availableInV3: false,
+    status: 'planned',
   },
   {
     id: 'pdf-text',
@@ -57,7 +57,7 @@ export const BUILTIN_MANIFESTS: readonly PluginManifest[] = [
     capabilities: ['extract-text'],
     requiresProgress: true,
     requiresCancel: true,
-    availableInV3: false,
+    status: 'planned',
   },
   {
     id: 'ocr-image',
@@ -70,7 +70,7 @@ export const BUILTIN_MANIFESTS: readonly PluginManifest[] = [
     capabilities: ['ocr'],
     requiresProgress: true,
     requiresCancel: true,
-    availableInV3: false,
+    status: 'planned',
   },
   {
     id: 'media-semantic',
@@ -83,7 +83,7 @@ export const BUILTIN_MANIFESTS: readonly PluginManifest[] = [
     capabilities: ['extract-semantic'],
     requiresProgress: true,
     requiresCancel: true,
-    availableInV3: false,
+    status: 'planned',
   },
 ]
 
@@ -113,8 +113,8 @@ export function registerBuiltins(): void {
 /** 当前全部插件实例，可用的排在前面。 */
 export function getInstances(): PluginInstance[] {
   return [...instances.values()].sort((a, b) => {
-    if (a.manifest.availableInV3 !== b.manifest.availableInV3) {
-      return a.manifest.availableInV3 ? -1 : 1
+    if (a.manifest.status !== b.manifest.status) {
+      return a.manifest.status === 'available' ? -1 : 1
     }
     return a.manifest.name.localeCompare(b.manifest.name, 'zh-CN')
   })
@@ -126,18 +126,18 @@ export function getInstance(pluginId: string): PluginInstance | undefined {
 
 /** 该插件在 3.0 中是否允许安装。 */
 export function canInstall(manifest: PluginManifest): boolean {
-  return manifest.availableInV3
+  return manifest.status === 'available'
 }
 
 /**
  * 安装插件。
- * 3.0 不实现真实下载：availableInV3 为 true 的插件直接标记为已安装，
+ * 3.0 不实现真实下载：status 为 available 的插件直接标记为已安装，
  * 用于验证「注册 → 安装 → 调用」的链路；false 的插件直接拒绝。
  */
 export async function install(pluginId: string): Promise<PluginInstance> {
   const instance = instances.get(pluginId)
   if (!instance) throw new Error(`插件未注册：${pluginId}`)
-  if (!instance.manifest.availableInV3) {
+  if (instance.manifest.status !== 'available') {
     throw new Error('内容识别将在后续版本提供，3.0 仅基于文件名匹配。')
   }
   if (instance.status === 'installed') return instance
@@ -177,7 +177,7 @@ export async function run(
   const instance = instances.get(pluginId)
   if (!instance) throw new Error(`插件未注册：${pluginId}`)
   if (options.signal?.aborted) throw new DOMException('插件调用已取消', 'AbortError')
-  if (!instance.manifest.availableInV3) {
+  if (instance.manifest.status !== 'available') {
     throw new Error('内容识别将在后续版本提供，3.0 仅基于文件名匹配。')
   }
   if (!isTauri()) throw new Error('插件调用需要桌面端环境')

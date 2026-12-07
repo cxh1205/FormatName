@@ -32,6 +32,11 @@ const {
 const { state } = useWorkflow()
 const customSeparator = ref('')
 
+/** 核心只返回码与数据，界面在这里拼装提示文案。 */
+function issueText(issue: { invalidCells: number; chars: string[] }): string {
+  return `该列有 ${issue.invalidCells} 个单元格包含文件名不支持的字符：${illegalCharsLabel(issue.chars)}`
+}
+
 /** 自定义分隔符里是否含文件名不支持的字符。 */
 const customSeparatorChars = computed(() => illegalCharsIn(customSeparator.value))
 const customSeparatorInvalid = computed(() => customSeparatorChars.value.length > 0)
@@ -313,7 +318,7 @@ function addCustom(): void {
           <p class="column-warning-title">⚠ {{ t('花名册里有文件名不支持的字符') }}</p>
           <ul>
             <li v-for="issue in columnIssueList" :key="issue.header">
-              <strong>{{ issue.header }}</strong>：{{ issue.message }}（{{ t('生成的名字会自动去掉它们') }}）
+              <strong>{{ issue.header }}</strong>：{{ issueText(issue) }}（{{ t('生成的名字会自动去掉它们') }}）
             </li>
           </ul>
         </div>

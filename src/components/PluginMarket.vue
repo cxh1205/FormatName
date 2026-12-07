@@ -25,7 +25,7 @@ onMounted(() => {
 
 async function toggleInstall(instance: PluginInstance): Promise<void> {
   const { manifest } = instance
-  if (!manifest.availableInV3) {
+  if (manifest.status !== 'available') {
     notice.value = '内容识别将在后续版本提供，3.0 仅基于文件名匹配。'
     return
   }
@@ -75,12 +75,12 @@ function statusLabel(instance: PluginInstance): string {
       <p v-if="notice" class="notice" role="alert">{{ notice }}</p>
 
       <ul class="plugin-list">
-        <li v-for="instance in instances" :key="instance.manifest.id" class="plugin" :class="{ future: !instance.manifest.availableInV3 }">
+        <li v-for="instance in instances" :key="instance.manifest.id" class="plugin" :class="{ future: instance.manifest.status !== 'available' }">
           <div class="plugin-main">
             <div class="plugin-title">
               <h3>{{ instance.manifest.name }}</h3>
               <span class="faint tiny">v{{ instance.manifest.version }}</span>
-              <span v-if="!instance.manifest.availableInV3" class="chip chip-warning">即将推出</span>
+              <span v-if="instance.manifest.status !== 'available'" class="chip chip-warning">即将推出</span>
               <span v-else class="chip" :class="instance.status === 'installed' ? 'chip-success' : 'chip-accent'">
                 {{ statusLabel(instance) }}
               </span>
@@ -101,7 +101,7 @@ function statusLabel(instance: PluginInstance): string {
 
           <div class="plugin-actions">
             <button
-              v-if="instance.manifest.availableInV3"
+              v-if="instance.manifest.status === 'available'"
               type="button"
               class="btn btn-sm"
               :class="instance.status === 'installed' ? '' : 'btn-primary'"

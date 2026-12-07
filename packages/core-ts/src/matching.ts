@@ -1,30 +1,30 @@
 /**
- * 3.0 的核心：只基于文件名的匹配。
+ * 3.0 的核心：只基于文件名的匹配（规范见 spec/matching.md）。
  *
  * 规则（AGENTS.md 第 1 节）：不得读取文件内容，不得按扩展名做特殊分支。
  * 匹配完全由「已勾选的关键字列」与文件名文本决定：
- * 1. 文件名与关键字取值都做归一化（小写、去空白、去分隔符）；
+ * 1. 文件名与关键字取值都做归一化（小写、删空白、删分隔符）；
  * 2. 命中的关键字越多越可信，命中越靠前的关键字优先级越高；
  * 3. 无法区分的多个候选、以及多个文件抢同一个学生，都标记为 duplicate 交给用户裁决。
  */
 
 import { buildNewName, rowValues } from './naming'
-import { extensionOf } from './fileList'
+import { stripExtension } from './fileList'
 import type { FormatSegment, MatchResult, RosterData } from './types'
+
+/** 空白集（25 个码点，显式枚举，两端一致）。 */
+const WHITESPACE_PATTERN =
+  /[\u0009\u000A\u000B\u000C\u000D\u0020\u00A0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF]/g
+
+/** 分隔符集（17 个码点，显式枚举，两端一致）。 */
+const SEPARATOR_PATTERN = /[_\-–—·.、,，()（）\[\]【】]/g
 
 /** 归一化文本：大小写、空白与常见分隔符都不参与比较。 */
 export function normalizeForMatch(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/\s+/g, '')
-    .replace(/[_\-–—·.、,，()（）[\]【】]/g, '')
+  return value.toLowerCase().replace(WHITESPACE_PATTERN, '').replace(SEPARATOR_PATTERN, '')
 }
 
-/** 去掉扩展名，只比较主名。 */
-export function stripExtension(fileName: string): string {
-  const extension = extensionOf(fileName)
-  return extension === '' ? fileName : fileName.slice(0, -extension.length)
-}
+export { stripExtension }
 
 /** 未命中的统一结构。 */
 function unmatched(fileName: string): MatchResult {
@@ -39,7 +39,7 @@ function unmatched(fileName: string): MatchResult {
  */
 export function includesValue(text: string, value: string): boolean {
   if (value === '') return false
-  if (!/^\d+$/.test(value)) return text.includes(value)
+  if (!/^[0-9]+$/.test(value)) return text.includes(value)
 
   const isDigit = (char: string | undefined): boolean => char !== undefined && char >= '0' && char <= '9'
   let from = 0
@@ -64,9 +64,10 @@ export function matchFiles(
 ): MatchResult[] {
   if (!roster || keywords.length === 0) return entries.map(unmatched)
 
+  // 关键词与它的列下标一一对应；花名册里没有的列直接跳过（不参与优先级）。
   const columns = keywords
-    .map((keyword) => roster.headers.indexOf(keyword))
-    .filter((index) => index >= 0)
+    .map((keyword, priority) => ({ keyword, priority, column: roster.headers.indexOf(keyword) }))
+    .filter((item) => item.column >= 0)
   if (columns.length === 0) return entries.map(unmatched)
 
   const firstPass: MatchResult[] = entries.map((fileName) => {
@@ -77,14 +78,14 @@ export function matchFiles(
       let firstPriority = Number.POSITIVE_INFINITY
       const matchedKeywords: string[] = []
 
-      columns.forEach((column, priority) => {
+      for (const { keyword, priority, column } of columns) {
         const value = normalizeForMatch(row[column] ?? '')
         if (includesValue(normalized, value)) {
           matchedCount += 1
           firstPriority = Math.min(firstPriority, priority)
-          matchedKeywords.push(keywords[priority])
+          matchedKeywords.push(keyword)
         }
-      })
+      }
 
       return { rowIndex, matchedCount, firstPriority, matchedKeywords }
     })

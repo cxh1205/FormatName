@@ -1,5 +1,5 @@
 import { computed } from 'vue'
-import { findColumnIssues } from '../lib/filename'
+import { findColumnIssues, illegalCharsLabel } from '../lib/filename'
 import {
   buildNamePreviews,
   defaultFormatSegments,
@@ -39,10 +39,12 @@ export function useFormatBuilder() {
 
   const columnIssueList = computed(() => [...columnIssues.value.values()])
 
-  /** 字段名 → 提示文案，供面板与编排区标红。 */
+  /** 字段名 → 提示文案，供面板与编排区标红。文案在外壳拼装（核心只返回码与数据）。 */
   const fieldIssueMessages = computed<Record<string, string>>(() => {
     const messages: Record<string, string> = {}
-    for (const issue of columnIssues.value.values()) messages[issue.header] = issue.message
+    for (const issue of columnIssues.value.values()) {
+      messages[issue.header] = `该列有 ${issue.invalidCells} 个单元格包含文件名不支持的字符：${illegalCharsLabel(issue.chars)}`
+    }
     return messages
   })
 

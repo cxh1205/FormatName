@@ -24,7 +24,7 @@ const demo: PluginManifest = {
   capabilities: ['extract-text'],
   requiresProgress: false,
   requiresCancel: false,
-  availableInV3: true,
+  status: 'available',
 }
 
 beforeEach(() => {
@@ -56,7 +56,7 @@ describe('插件注册', () => {
     registerBuiltins()
     registerBuiltins()
     expect(getInstances()).toHaveLength(BUILTIN_MANIFESTS.length)
-    expect(getInstances()[0].manifest.availableInV3).toBe(true)
+    expect(getInstances()[0].manifest.status).toBe('available')
     expect(canInstall(BUILTIN_MANIFESTS[0])).toBe(true)
     expect(canInstall(BUILTIN_MANIFESTS[1])).toBe(false)
   })
@@ -69,8 +69,8 @@ describe('插件安装与卸载', () => {
     expect(instance.status).toBe('installed')
   })
 
-  it('availableInV3 为 false 的插件拒绝安装', async () => {
-    registerManifest({ ...demo, id: 'future', availableInV3: false })
+  it('status 为 planned 的插件拒绝安装', async () => {
+    registerManifest({ ...demo, id: 'future', status: 'planned' })
     await expect(install('future')).rejects.toThrow('内容识别将在后续版本提供')
     expect(getInstance('future')?.status).toBe('not-installed')
   })
@@ -96,7 +96,7 @@ describe('插件调用（3.0 只留签名）', () => {
   })
 
   it('不可用插件直接说明原因', async () => {
-    registerManifest({ ...demo, id: 'future', availableInV3: false })
+    registerManifest({ ...demo, id: 'future', status: 'planned' })
     await expect(run('future', '/tmp/a.txt')).rejects.toThrow('内容识别将在后续版本提供')
   })
 
