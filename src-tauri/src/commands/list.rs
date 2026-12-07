@@ -48,6 +48,6 @@ pub fn list_files(folder: String) -> Result<Vec<FileEntry>, String> {
         });
     }
 
-    files.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    files.sort_by_key(|entry| entry.name.to_lowercase());
     Ok(files)
 }
