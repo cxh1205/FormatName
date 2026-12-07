@@ -1,0 +1,50 @@
+{
+  "block": {
+    "NO_ROSTER": "還沒有名單",
+    "NO_KEYWORD": "還沒有選擇關鍵詞",
+    "NO_FORMAT_FIELD": "命名格式裡還沒有欄位",
+    "NO_FILES": "還沒有檔案來源",
+    "UNMAPPED_FILES": "還有 {count} 個檔案沒有對應到名單列"
+  },
+  "reason": {
+    "RECOMMENDED": "依推薦順序",
+    "FALLBACK_UNIQUE": "沒有命中的推薦類別，取第一列可用欄位",
+    "NONE": "沒有可推薦的關鍵詞欄位"
+  },
+  "skip": {
+    "SERIAL": "序號類欄位",
+    "SHORT_NUMERIC": "純數字且不超過 {digits} 位",
+    "DATE": "日期或時間類欄位",
+    "LONG_TEXT": "最長值超過 {limit} 個字元",
+    "EMPTY": "整列為空"
+  },
+  "problem": {
+    "UNMAPPED": "檔案沒有對應到名單列",
+    "EMPTY_TARGET": "產生不出目標檔名",
+    "CONFLICT_SKIPPED": "目標名 {target} 與其它檔案衝突，已略過",
+    "CONFLICT_BLOCKED": "目標名 {target} 與其它檔案衝突，操作已中止"
+  },
+  "failure": {
+    "SOURCE_NOT_FOUND": "來源檔案不存在：{source}",
+    "TARGET_EXISTS": "目標已存在：{target}",
+    "PERMISSION_DENIED": "沒有權限：{path}",
+    "INVALID_NAME": "檔名不合法：{name}",
+    "IO_ERROR": "讀寫失敗：{path}"
+  },
+  "error": {
+    "UNSUPPORTED": "目前環境不支援該操作",
+    "INVALID_INPUT": "輸入不合法",
+    "PARSE_FAILED": "無法解析輸入",
+    "NOT_FOUND": "找不到目標",
+    "CONFLICT": "狀態衝突，請重新載入",
+    "LOCKED": "狀態被佔用，請稍後再試",
+    "IO": "讀寫失敗",
+    "INTERNAL": "內部錯誤",
+    "BLOCKED": "目前狀態未就緒",
+    "USAGE": "用法錯誤",
+    "PLAN_PROBLEMS": "計畫裡有 {count} 個問題",
+    "PARTIAL_FAILURE": "有 {count} 項執行失敗",
+    "TARGET_MISSING": "找不到目標：{target}",
+    "STATE_CONFLICT": "狀態已被其它程序修改，請重新載入"
+  }
+}

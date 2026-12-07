@@ -1,0 +1,160 @@
+{
+  "version": "3.1.1",
+  "note": "产物命名的唯一来源。scripts/release-assets.mjs、scripts/release-notes.mjs、crates/platform 的 release_assets() 与 README 下载表全部读这一份。{version} 是版本号占位符。",
+  "web": {
+    "id": "web",
+    "kind": "web",
+    "file": "formatname-web-{version}.zip",
+    "url": "https://cxh1205.github.io/FormatName/",
+    "label": { "zh-CN": "网页版", "en": "Web version" },
+    "note": { "zh-CN": "无需安装，输出终端命令", "en": "No installation; outputs terminal commands" }
+  },
+  "assets": [
+    {
+      "id": "desktop-windows-installer",
+      "kind": "desktop-installer",
+      "target": "windows-x86_64",
+      "platform": "windows",
+      "arch": "x86_64",
+      "file": "FormatName_{version}_x64-setup.exe",
+      "from": "bundle/nsis/FormatName_{version}_x64-setup.exe",
+      "label": { "zh-CN": "Windows 10 / 11（64 位）", "en": "Windows 10 / 11 (64-bit)" },
+      "note": { "zh-CN": "安装版（NSIS）", "en": "Installer (NSIS)" }
+    },
+    {
+      "id": "desktop-windows-portable",
+      "kind": "desktop-portable",
+      "target": "windows-x86_64",
+      "platform": "windows",
+      "arch": "x86_64",
+      "file": "FormatName_{version}_x64-portable.exe",
+      "from": "release/FormatName.exe",
+      "label": { "zh-CN": "Windows 10 / 11（64 位）", "en": "Windows 10 / 11 (64-bit)" },
+      "note": { "zh-CN": "免安装版，数据写在同目录 data/", "en": "Portable; data is written to data/ next to the executable" }
+    },
+    {
+      "id": "desktop-macos-aarch64-installer",
+      "kind": "desktop-installer",
+      "target": "macos-aarch64",
+      "platform": "macos",
+      "arch": "aarch64",
+      "file": "FormatName_{version}_aarch64.dmg",
+      "from": "bundle/dmg/FormatName_{version}_aarch64.dmg",
+      "label": { "zh-CN": "macOS，Apple Silicon / M 系列芯片", "en": "macOS, Apple Silicon" },
+      "note": { "zh-CN": "安装版，磁盘映像", "en": "Installer (disk image)" }
+    },
+    {
+      "id": "desktop-macos-aarch64-portable",
+      "kind": "desktop-portable",
+      "target": "macos-aarch64",
+      "platform": "macos",
+      "arch": "aarch64",
+      "file": "FormatName_{version}_aarch64-portable.zip",
+      "from": "bundle/macos/FormatName.app",
+      "zip": true,
+      "label": { "zh-CN": "macOS，Apple Silicon / M 系列芯片", "en": "macOS, Apple Silicon" },
+      "note": { "zh-CN": "免安装版，解压后运行 FormatName.app", "en": "Portable; run FormatName.app after extracting" }
+    },
+    {
+      "id": "desktop-macos-x86_64-installer",
+      "kind": "desktop-installer",
+      "target": "macos-x86_64",
+      "platform": "macos",
+      "arch": "x86_64",
+      "file": "FormatName_{version}_x86_64.dmg",
+      "from": "bundle/dmg/FormatName_{version}_x86_64.dmg",
+      "label": { "zh-CN": "macOS，Intel", "en": "macOS, Intel" },
+      "note": { "zh-CN": "安装版，磁盘映像", "en": "Installer (disk image)" }
+    },
+    {
+      "id": "desktop-macos-x86_64-portable",
+      "kind": "desktop-portable",
+      "target": "macos-x86_64",
+      "platform": "macos",
+      "arch": "x86_64",
+      "file": "FormatName_{version}_x86_64-portable.zip",
+      "from": "bundle/macos/FormatName.app",
+      "zip": true,
+      "label": { "zh-CN": "macOS，Intel", "en": "macOS, Intel" },
+      "note": { "zh-CN": "免安装版，解压后运行 FormatName.app", "en": "Portable; run FormatName.app after extracting" }
+    },
+    {
+      "id": "desktop-linux-installer",
+      "kind": "desktop-installer",
+      "target": "linux-x86_64",
+      "platform": "linux",
+      "arch": "x86_64",
+      "file": "FormatName_{version}_amd64.deb",
+      "from": "bundle/deb/formatname_{version}_amd64.deb",
+      "label": { "zh-CN": "Linux（x86_64）", "en": "Linux (x86_64)" },
+      "note": { "zh-CN": "安装版（Debian / Ubuntu）", "en": "Installer (Debian / Ubuntu)" }
+    },
+    {
+      "id": "desktop-linux-portable-appimage",
+      "kind": "desktop-portable",
+      "target": "linux-x86_64",
+      "platform": "linux",
+      "arch": "x86_64",
+      "file": "FormatName_{version}_amd64.AppImage",
+      "from": "bundle/appimage/formatname_{version}_amd64.AppImage",
+      "label": { "zh-CN": "Linux（x86_64）", "en": "Linux (x86_64)" },
+      "note": { "zh-CN": "免安装版，下载后 chmod +x", "en": "Portable; chmod +x after downloading" }
+    },
+    {
+      "id": "desktop-linux-portable-targz",
+      "kind": "desktop-portable",
+      "target": "linux-x86_64",
+      "platform": "linux",
+      "arch": "x86_64",
+      "file": "FormatName_{version}_amd64-portable.tar.gz",
+      "from": "release/FormatName",
+      "tar": true,
+      "label": { "zh-CN": "Linux（x86_64）", "en": "Linux (x86_64)" },
+      "note": { "zh-CN": "免安装版（需系统 WebKitGTK）", "en": "Portable (requires system WebKitGTK)" }
+    },
+    {
+      "id": "cli-windows",
+      "kind": "cli",
+      "target": "windows-x86_64",
+      "platform": "windows",
+      "arch": "x86_64",
+      "file": "fmn-{version}-windows-x86_64.exe",
+      "from": "release/fmn.exe",
+      "label": { "zh-CN": "命令行 fmn · Windows", "en": "Command line fmn · Windows" },
+      "note": { "zh-CN": "独立 CLI，无需安装", "en": "Standalone CLI, no installation needed" }
+    },
+    {
+      "id": "cli-macos-aarch64",
+      "kind": "cli",
+      "target": "macos-aarch64",
+      "platform": "macos",
+      "arch": "aarch64",
+      "file": "fmn-{version}-macos-aarch64",
+      "from": "release/fmn",
+      "label": { "zh-CN": "命令行 fmn · macOS（Apple Silicon）", "en": "Command line fmn · macOS (Apple Silicon)" },
+      "note": { "zh-CN": "独立 CLI", "en": "Standalone CLI" }
+    },
+    {
+      "id": "cli-macos-x86_64",
+      "kind": "cli",
+      "target": "macos-x86_64",
+      "platform": "macos",
+      "arch": "x86_64",
+      "file": "fmn-{version}-macos-x86_64",
+      "from": "release/fmn",
+      "label": { "zh-CN": "命令行 fmn · macOS（Intel）", "en": "Command line fmn · macOS (Intel)" },
+      "note": { "zh-CN": "独立 CLI", "en": "Standalone CLI" }
+    },
+    {
+      "id": "cli-linux-x86_64",
+      "kind": "cli",
+      "target": "linux-x86_64",
+      "platform": "linux",
+      "arch": "x86_64",
+      "file": "fmn-{version}-linux-x86_64",
+      "from": "release/fmn",
+      "label": { "zh-CN": "命令行 fmn · Linux（x86_64）", "en": "Command line fmn · Linux (x86_64)" },
+      "note": { "zh-CN": "独立 CLI", "en": "Standalone CLI" }
+    }
+  ]
+}

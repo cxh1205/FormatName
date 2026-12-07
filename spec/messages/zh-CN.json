@@ -1,0 +1,50 @@
+{
+  "block": {
+    "NO_ROSTER": "还没有花名册",
+    "NO_KEYWORD": "还没有选择关键词",
+    "NO_FORMAT_FIELD": "命名格式里还没有字段",
+    "NO_FILES": "还没有文件来源",
+    "UNMAPPED_FILES": "还有 {count} 个文件没有对应到花名册行"
+  },
+  "reason": {
+    "RECOMMENDED": "按推荐顺序",
+    "FALLBACK_UNIQUE": "没有命中的推荐类别，取第一列可用列",
+    "NONE": "没有可推荐的关键词列"
+  },
+  "skip": {
+    "SERIAL": "序号类列",
+    "SHORT_NUMERIC": "纯数字且不超过 {digits} 位",
+    "DATE": "日期或时间类列",
+    "LONG_TEXT": "最长值超过 {limit} 个字符",
+    "EMPTY": "整列为空"
+  },
+  "problem": {
+    "UNMAPPED": "文件没有对应到花名册行",
+    "EMPTY_TARGET": "生成不出目标文件名",
+    "CONFLICT_SKIPPED": "目标名 {target} 与其它文件冲突，已跳过",
+    "CONFLICT_BLOCKED": "目标名 {target} 与其它文件冲突，操作已中止"
+  },
+  "failure": {
+    "SOURCE_NOT_FOUND": "源文件不存在：{source}",
+    "TARGET_EXISTS": "目标已存在：{target}",
+    "PERMISSION_DENIED": "没有权限：{path}",
+    "INVALID_NAME": "文件名不合法：{name}",
+    "IO_ERROR": "读写失败：{path}"
+  },
+  "error": {
+    "UNSUPPORTED": "当前环境不支持该操作",
+    "INVALID_INPUT": "输入不合法",
+    "PARSE_FAILED": "无法解析输入",
+    "NOT_FOUND": "找不到目标",
+    "CONFLICT": "状态冲突，请重新载入",
+    "LOCKED": "状态被占用，请稍后重试",
+    "IO": "读写失败",
+    "INTERNAL": "内部错误",
+    "BLOCKED": "当前状态未就绪",
+    "USAGE": "用法错误",
+    "PLAN_PROBLEMS": "计划里有 {count} 个问题",
+    "PARTIAL_FAILURE": "有 {count} 项执行失败",
+    "TARGET_MISSING": "找不到目标：{target}",
+    "STATE_CONFLICT": "状态已被其它进程修改，请重新载入"
+  }
+}

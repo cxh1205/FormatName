@@ -1,0 +1,50 @@
+{
+  "block": {
+    "NO_ROSTER": "No roster yet",
+    "NO_KEYWORD": "No keyword selected",
+    "NO_FORMAT_FIELD": "The name format has no fields",
+    "NO_FILES": "No file source yet",
+    "UNMAPPED_FILES": "{count} files are still not mapped to a roster row"
+  },
+  "reason": {
+    "RECOMMENDED": "Recommended order",
+    "FALLBACK_UNIQUE": "No category matched; using the first usable column",
+    "NONE": "No column can be recommended"
+  },
+  "skip": {
+    "SERIAL": "Serial-number column",
+    "SHORT_NUMERIC": "Digits only, at most {digits} digits",
+    "DATE": "Date or time column",
+    "LONG_TEXT": "Longest value exceeds {limit} characters",
+    "EMPTY": "Column is empty"
+  },
+  "problem": {
+    "UNMAPPED": "File is not mapped to a roster row",
+    "EMPTY_TARGET": "Cannot produce a target file name",
+    "CONFLICT_SKIPPED": "Target name {target} conflicts with another file; skipped",
+    "CONFLICT_BLOCKED": "Target name {target} conflicts with another file; aborted"
+  },
+  "failure": {
+    "SOURCE_NOT_FOUND": "Source file not found: {source}",
+    "TARGET_EXISTS": "Target already exists: {target}",
+    "PERMISSION_DENIED": "Permission denied: {path}",
+    "INVALID_NAME": "Invalid file name: {name}",
+    "IO_ERROR": "I/O failure: {path}"
+  },
+  "error": {
+    "UNSUPPORTED": "Not supported in this environment",
+    "INVALID_INPUT": "Invalid input",
+    "PARSE_FAILED": "Cannot parse the input",
+    "NOT_FOUND": "Target not found",
+    "CONFLICT": "State conflict; reload and try again",
+    "LOCKED": "State is locked; try again later",
+    "IO": "I/O failure",
+    "INTERNAL": "Internal error",
+    "BLOCKED": "The current state is not ready",
+    "USAGE": "Usage error",
+    "PLAN_PROBLEMS": "The plan has {count} problems",
+    "PARTIAL_FAILURE": "{count} operations failed",
+    "TARGET_MISSING": "Target not found: {target}",
+    "STATE_CONFLICT": "State was changed by another process; reload and try again"
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "version": "3.1.1",
+  "note": "fmn 命令面的唯一来源。crates/cli 的命令表、skills/fmn/SKILL.md 与 README 都以此为准；scripts/check-skill.mjs 与 scripts/check-docs.mjs 校验一致性。",
+  "globalOptions": [
+    "--json",
+    "--quiet",
+    "--no-color",
+    "--lang zh-CN|zh-TW|en",
+    "--data-dir <dir>",
+    "--isolated",
+    "--app-state",
+    "--config <path>"
+  ],
+  "commands": [
+    {
+      "name": "status",
+      "summary": { "zh-CN": "查看当前进度、阻塞原因、状态来源与安装版信息", "en": "Show progress, blocking reason, state source and detected desktop app" }
+    },
+    {
+      "name": "doctor",
+      "summary": { "zh-CN": "自检版本、数据目录、状态文件、锁、安装版探测、PATH 与 skill", "en": "Check version, data directory, state file, lock, app detection, PATH and skill" }
+    },
+    {
+      "name": "app",
+      "summary": { "zh-CN": "显示安装版路径、版本、数据目录与探测来源", "en": "Show desktop app path, version, data directory and detection source" }
+    },
+    {
+      "name": "config",
+      "summary": { "zh-CN": "显示数据目录与状态文件路径，或输出完整状态 JSON", "en": "Show data directory and state file paths, or print the full state JSON" },
+      "subcommands": ["path", "show"]
+    },
+    {
+      "name": "roster",
+      "summary": { "zh-CN": "导入花名册（xlsx / xls / csv / tsv）", "en": "Import a roster (xlsx / xls / csv / tsv)" },
+      "options": ["--sheet <name|index>", "--delimiter <char>", "--no-header"]
+    },
+    {
+      "name": "keywords",
+      "summary": { "zh-CN": "查看或设置参与匹配的关键词列", "en": "List or set the keyword columns used for matching" },
+      "options": ["--list", "--suggest", "--explain", "--set <a,b>", "--policy k=v,..."]
+    },
+    {
+      "name": "format",
+      "summary": { "zh-CN": "查看或设置命名格式", "en": "List or set the name format" },
+      "options": ["--list", "--preset <id>", "--custom <template>"]
+    },
+    {
+      "name": "files",
+      "summary": { "zh-CN": "列出待重命名的文件", "en": "List the files to rename" },
+      "options": ["--folder <dir>", "--recursive", "--include <glob>", "--exclude <glob>", "--sort natural|name|mtime|size", "--paste-file <file>", "--stdin"]
+    },
+    {
+      "name": "map",
+      "summary": { "zh-CN": "把文件对应到花名册行", "en": "Map files to roster rows" },
+      "options": ["--auto", "--strategy strict|balanced", "--set <file>=<row>", "--custom <file>=<name>", "--unmap <file>", "--clear", "--list"]
+    },
+    {
+      "name": "plan",
+      "summary": { "zh-CN": "生成重命名计划但不执行", "en": "Generate the rename plan without executing it" },
+      "options": ["--on-conflict suffix|skip|fail", "--report <file>"]
+    },
+    {
+      "name": "run",
+      "summary": { "zh-CN": "执行重命名（默认演练，需 --yes 才真正改盘）", "en": "Run the rename (dry-run by default, --yes to apply)" },
+      "options": ["--dry-run", "--yes", "--on-conflict suffix|skip|fail", "--report <file>"]
+    },
+    {
+      "name": "undo",
+      "summary": { "zh-CN": "依据 manifest 撤销上一次重命名", "en": "Undo the last rename using its manifest" },
+      "options": ["--manifest <path>", "--dry-run", "--yes"]
+    },
+    {
+      "name": "verify",
+      "summary": { "zh-CN": "校验当前状态与磁盘是否一致", "en": "Check that the current state matches the disk" }
+    },
+    {
+      "name": "skill",
+      "summary": { "zh-CN": "查看、安装或校验 fmn skill", "en": "Show, install or validate the fmn skill" },
+      "subcommands": ["show", "print", "path", "install", "doctor"],
+      "options": ["--agent claude|codex|generic", "--dest <dir>", "--project", "--force"]
+    },
+    {
+      "name": "completion",
+      "summary": { "zh-CN": "输出 shell 补全脚本", "en": "Print the shell completion script" },
+      "subcommands": ["bash", "zsh", "fish", "powershell"]
+    },
+    {
+      "name": "uninstall",
+      "summary": { "zh-CN": "移除 fmn 自身安装的文件与状态（默认演练）", "en": "Remove files and state installed by fmn (dry-run by default)" },
+      "options": ["--dry-run", "--yes"]
+    }
+  ]
+}
