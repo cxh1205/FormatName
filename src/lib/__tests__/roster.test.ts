@@ -5,13 +5,13 @@ import {
   detectDelimiter,
   normalizeTable,
   parseDelimitedText,
-  parseHtmlTable,
   rosterFileKind,
   rosterSourceOf,
   rosterToTable,
   splitNonEmptyLines,
   tableToRoster,
 } from '../roster'
+import { parseHtmlTable } from '../../engine/shared/htmlTable'
 import { parseXlsxArrayBuffer } from '../xlsx'
 
 describe('splitNonEmptyLines', () => {

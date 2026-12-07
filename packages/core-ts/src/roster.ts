@@ -1,31 +1,49 @@
 /**
- * 花名册解析的纯逻辑。
+ * 花名册解析的纯逻辑（规范见 spec/roster-normalization.md）。
  *
  * 三条输入路径最终都归一成一张二维字符串表，再交给 tableToRoster：
- * - 文件：csv / txt 直接读文本，xlsx 用 SheetJS 读第一个工作表；
- * - 粘贴 CSV：按分隔符拆行；
- * - 粘贴 Excel：优先读 text/html，用 DOMParser 还原行列（合并单元格会被展开填充）。
+ * - 分隔文本：csv / tsv / 粘贴纯文本；
+ * - 工作簿：xlsx / xls（见 ./xlsx.ts）；
+ * - 矩阵：剪贴板 HTML 展平后的结果或外部直接传入。
+ *
+ * 跨语言约束：本文件的空白集、清洗顺序、日期与数值换算都必须与 crates/core 逐字一致，
+ * 详情以 spec/roster-normalization.md 为准。
  */
 
 import Papa from 'papaparse'
+import { WHITESPACE_CHARS, trimWhitespace } from './text'
 import type { RosterData, RosterSource } from './types'
 
 /** 可参与猜测的分隔符。制表符优先，避免 CSV 里的逗号误判。 */
-const DELIMITER_CANDIDATES = ['\t', ',', ';', '|']
+const DELIMITER_CANDIDATES = ['\t', ',', ';', '|'] as const
 
-/** 零宽字符与不换行空格会污染取值，先清掉。 */
-function cleanCell(value: unknown): string {
+/** 零宽字符会污染取值，先清掉。 */
+const ZERO_WIDTH_PATTERN = /[\u200B\u200C\u200D\uFEFF]/g
+
+/** 首尾空白（显式空白集，两端一致）。 */
+const WHITESPACE_PATTERN = new RegExp(
+  `^[${WHITESPACE_CHARS}]+|[${WHITESPACE_CHARS}]+$`,
+  'g',
+)
+
+export { trimWhitespace }
+
+/**
+ * 单元格清洗：删除零宽字符 → 不换行空格转普通空格 → CRLF/CR 转 LF → 去首尾空白。
+ * 顺序固定，与 spec/roster-normalization.md §3 一致。
+ */
+export function cleanCell(value: unknown): string {
   return String(value ?? '')
-    .replace(/[\u200b\u200c\u200d\ufeff]/g, '')
-    .replace(/\u00a0/g, ' ')
+    .replace(ZERO_WIDTH_PATTERN, '')
+    .replace(/\u00A0/g, ' ')
     .replace(/\r\n?/g, '\n')
-    .trim()
+    .replace(WHITESPACE_PATTERN, '')
 }
 
-/** 猜测分隔符：看首个非空行里哪个候选出现次数最多。 */
+/** 猜测分隔符：看首个非空行里哪个候选出现次数最多（并列取候选顺序靠前的）。 */
 export function detectDelimiter(text: string): string {
-  const firstLine = text.split(/\r?\n/).find((line) => line.trim() !== '') ?? ''
-  let best = '\t'
+  const firstLine = text.split(/\r?\n/).find((line) => trimWhitespace(line) !== '') ?? ''
+  let best: string = DELIMITER_CANDIDATES[0]
   let bestCount = 0
   for (const candidate of DELIMITER_CANDIDATES) {
     const count = firstLine.split(candidate).length - 1
@@ -41,7 +59,7 @@ export function detectDelimiter(text: string): string {
 export function splitNonEmptyLines(text: string): string[] {
   return text
     .split(/\r?\n/)
-    .map((line) => line.trim())
+    .map((line) => trimWhitespace(line))
     .filter((line) => line !== '')
 }
 
@@ -49,49 +67,13 @@ export function splitNonEmptyLines(text: string): string[] {
  * 解析分隔文本（CSV / TSV / 分号分隔）。支持引号包裹与字段内换行。
  */
 export function parseDelimitedText(text: string, delimiter = detectDelimiter(text)): string[][] {
-  const parsed = Papa.parse<string[]>(text, {
+  const withoutBom = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text
+  const parsed = Papa.parse<string[]>(withoutBom, {
     delimiter,
     skipEmptyLines: 'greedy',
     newline: undefined,
   })
   return (parsed.data as unknown as unknown[][]).map((row) => row.map(cleanCell))
-}
-
-/** 从 Excel 复制出来的 HTML 表格还原为二维表，合并单元格按展开后填充。 */
-export function parseHtmlTable(html: string): string[][] {
-  if (typeof DOMParser === 'undefined') return []
-  const doc = new DOMParser().parseFromString(html, 'text/html')
-  const table = doc.querySelector('table')
-  if (!table) return []
-
-  const matrix: string[][] = []
-  const ensureRow = (index: number): string[] => {
-    while (matrix.length <= index) matrix.push([])
-    return matrix[index]
-  }
-
-  const rows = Array.from(table.querySelectorAll('tr'))
-  rows.forEach((row, rowIndex) => {
-    const cells = Array.from(row.querySelectorAll('th, td'))
-    let column = 0
-    for (const cell of cells) {
-      const target = ensureRow(rowIndex)
-      // 跳过被上方 rowspan 占用的位置
-      while (target[column] !== undefined) column += 1
-      const text = cleanCell(cell.textContent)
-      const colspan = Math.max(1, Math.min(Number(cell.getAttribute('colspan') ?? 1) || 1, 64))
-      const rowspan = Math.max(1, Math.min(Number(cell.getAttribute('rowspan') ?? 1) || 1, 256))
-      for (let dr = 0; dr < rowspan; dr += 1) {
-        const targetRow = ensureRow(rowIndex + dr)
-        for (let dc = 0; dc < colspan; dc += 1) {
-          targetRow[column + dc] = text
-        }
-      }
-      column += colspan
-    }
-  })
-
-  return matrix
 }
 
 /**
@@ -122,7 +104,7 @@ export function normalizeTable(matrix: string[][]): string[][] {
 export function dedupeHeaders(headers: string[]): string[] {
   const seen = new Map<string, number>()
   return headers.map((header, index) => {
-    const base = header.trim() === '' ? `第 ${index + 1} 列` : header.trim()
+    const base = trimWhitespace(header) === '' ? `第 ${index + 1} 列` : trimWhitespace(header)
     const count = seen.get(base) ?? 0
     seen.set(base, count + 1)
     return count === 0 ? base : `${base} (${count + 1})`
@@ -151,6 +133,24 @@ export function tableToRoster(
     rows: dataRows,
     source,
   }
+}
+
+/** 分隔文本 → RosterData（一步到位）。 */
+export function rosterFromText(
+  text: string,
+  options: { delimiter?: string | null; hasHeader: boolean; source?: RosterSource },
+): RosterData | null {
+  const delimiter = options.delimiter ?? detectDelimiter(text)
+  return tableToRoster(parseDelimitedText(text, delimiter), options.hasHeader, options.source ?? 'clipboard-text')
+}
+
+/** 二维表 → RosterData（与 tableToRoster 等价，语义更直白）。 */
+export function rosterFromMatrix(
+  matrix: string[][],
+  hasHeader: boolean,
+  source: RosterSource,
+): RosterData | null {
+  return tableToRoster(matrix, hasHeader, source)
 }
 
 /** 花名册文件的解析方式。注意：这是「输入格式分派」，与内容识别的扩展名硬编码无关。 */

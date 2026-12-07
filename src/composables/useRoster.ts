@@ -2,12 +2,12 @@ import { computed, ref } from 'vue'
 import {
   normalizeTable,
   parseDelimitedText,
-  parseHtmlTable,
   rosterFileKind,
   rosterSourceOf,
   rosterToTable,
   tableToRoster,
 } from '../lib/roster'
+import { parseHtmlTable } from '../engine/shared/htmlTable'
 import type { RosterData, RosterSource } from '../lib/types'
 import { useWorkflow } from './useWorkflow'
 
