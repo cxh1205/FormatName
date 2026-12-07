@@ -1,6 +1,6 @@
 [package]
 name = "app"
-version = "0.1.0"
+version = "3.1.1"
 description = "FormatName 桌面端外壳（薄命令层）"
 authors = ["cxh1205"]
 license = ""
