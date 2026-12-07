@@ -125,7 +125,7 @@ fn temp_data_dir() -> Option<PathBuf> {
     dirs::data_dir()
         .or_else(dirs::home_dir)
         .map(|dir| dir.join(".formatname"))
-        .or_else(|| env::temp_dir().map(|dir| dir.join("formatname")))
+        .or_else(|| Some(env::temp_dir().join("formatname")))
 }
 
 /// macOS 的 `.app` 包：可执行文件在 `Foo.app/Contents/MacOS/` 里时，
@@ -173,22 +173,22 @@ pub fn resolve_data_dir(options: &DataDirOptions) -> DataDir {
         };
     }
 
-    if let Some(env_dir) = &options.env_dir {
-        if is_writable(env_dir) {
-            return DataDir {
-                path: env_dir.clone(),
-                source: DataDirSource::Env,
-            };
-        }
+    if let Some(env_dir) = &options.env_dir
+        && is_writable(env_dir)
+    {
+        return DataDir {
+            path: env_dir.clone(),
+            source: DataDirSource::Env,
+        };
     }
 
-    if !options.isolated {
-        if let Some(app_dir) = &options.app_data_dir {
-            return DataDir {
-                path: app_dir.clone(),
-                source: DataDirSource::App,
-            };
-        }
+    if !options.isolated
+        && let Some(app_dir) = &options.app_data_dir
+    {
+        return DataDir {
+            path: app_dir.clone(),
+            source: DataDirSource::App,
+        };
     }
 
     let exe = options
@@ -203,13 +203,11 @@ pub fn resolve_data_dir(options: &DataDirOptions) -> DataDir {
             .file_name()
             .map(|name| name.to_string_lossy().to_lowercase().ends_with(".appimage"))
             .unwrap_or(false);
-        if is_appimage {
-            if let Some(parent) = exe.parent() {
-                return DataDir {
-                    path: parent.join("data"),
-                    source: DataDirSource::AppImage,
-                };
-            }
+        if is_appimage && let Some(parent) = exe.parent() {
+            return DataDir {
+                path: parent.join("data"),
+                source: DataDirSource::AppImage,
+            };
         }
 
         // macOS 的 .app 包：数据写在包旁边的 data/。
@@ -263,7 +261,7 @@ pub fn data_dir() -> DataDir {
 pub fn isolated_data_dir() -> DataDir {
     let base = dirs::data_dir()
         .map(|dir| dir.join("fmn"))
-        .or_else(|| env::temp_dir().map(|dir| dir.join("fmn")));
+        .or_else(|| Some(env::temp_dir().join("fmn")));
     DataDir {
         path: base.unwrap_or_else(|| env::temp_dir().join("fmn")),
         source: DataDirSource::Explicit,

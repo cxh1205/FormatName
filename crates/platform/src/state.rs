@@ -159,10 +159,10 @@ pub fn save_state(
     let _lock = StateLock::acquire(data_dir)?;
 
     let current = current_revision(path);
-    if let Some(expected) = expected_revision {
-        if current > expected {
-            return Err(StateError::Conflict { current, expected });
-        }
+    if let Some(expected) = expected_revision
+        && current > expected
+    {
+        return Err(StateError::Conflict { current, expected });
     }
 
     let mut next = state.clone();
@@ -178,7 +178,8 @@ pub fn save_state(
         let mut file = File::create(&temp).map_err(|error| StateError::Io(error.to_string()))?;
         file.write_all(text.as_bytes())
             .map_err(|error| StateError::Io(error.to_string()))?;
-        file.sync_all().map_err(|error| StateError::Io(error.to_string()))?;
+        file.sync_all()
+            .map_err(|error| StateError::Io(error.to_string()))?;
     }
     fs::rename(&temp, path).map_err(|error| StateError::Io(error.to_string()))?;
 

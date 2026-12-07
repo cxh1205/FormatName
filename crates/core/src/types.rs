@@ -82,6 +82,17 @@ pub struct FileSourceState {
     pub entries: Vec<String>,
 }
 
+/// 第 4 步的文件项（列目录的返回项）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FileEntry {
+    /// 文件名（不含路径）。
+    pub name: String,
+    /// 字节数；拿不到时为 `None`。
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub size: Option<u64>,
+}
+
 /// 一条映射。`row_index` 为 -1 表示自定义名称。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

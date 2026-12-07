@@ -10,15 +10,17 @@
 
 pub mod data_dir;
 pub mod discovery;
+pub mod error;
 pub mod listing;
 pub mod release_assets;
 pub mod rename;
 pub mod settings;
 pub mod state;
 
-pub use data_dir::{data_dir, DataDirSource};
-pub use discovery::{detect_app, DetectedApp};
-pub use listing::{list_folder, ListOptions, SortOrder};
-pub use rename::{rename_files, undo_rename, RenameOutcome};
-pub use settings::{load_settings, save_settings, Settings};
-pub use state::{load_state, save_state, StateError, StateSource};
+pub use data_dir::{DataDirSource, data_dir};
+pub use discovery::{DetectedApp, detect_app};
+pub use error::PlatformError;
+pub use listing::{ListOptions, SortOrder, list_folder};
+pub use rename::{RenameOutcome, rename_files, undo_rename};
+pub use settings::{Settings, load_settings, save_settings};
+pub use state::{StateError, StateSource, load_state, save_state};
