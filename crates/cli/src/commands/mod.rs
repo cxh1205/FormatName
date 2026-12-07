@@ -104,7 +104,13 @@ pub fn dispatch(cli: &Cli, ctx: &mut Context) -> CmdResult {
             yes,
             on_conflict,
             report,
-        } => run::run(ctx, *dry_run, *yes, on_conflict.as_deref(), report.as_deref()),
+        } => run::run(
+            ctx,
+            *dry_run,
+            *yes,
+            on_conflict.as_deref(),
+            report.as_deref(),
+        ),
         Command::Undo {
             manifest,
             dry_run,

@@ -17,4 +17,3 @@ formatname-platform = { path = "../platform" }
 clap = { version = "4", features = ["derive"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
-base64 = "0.22"

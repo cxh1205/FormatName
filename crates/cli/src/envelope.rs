@@ -6,7 +6,7 @@
 //! - 退出码：0 成功、1 一般错误、2 用法错误、3 状态未就绪、4 计划含问题、
 //!   5 执行部分失败、6 锁或权限、7 目标不存在、8 状态冲突。
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 /// 退出码。
 pub mod exit {

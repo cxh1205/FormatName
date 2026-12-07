@@ -86,7 +86,13 @@ impl Context {
             .data_dir
             .clone()
             .or_else(|| cli.config.clone())
-            .map(|path| if path.is_dir() { path } else { path.parent().map(PathBuf::from).unwrap_or(path) });
+            .map(|path| {
+                if path.is_dir() {
+                    path
+                } else {
+                    path.parent().map(PathBuf::from).unwrap_or(path)
+                }
+            });
 
         let app = detect_app();
         let app_data_dir = app.as_ref().and_then(|found| found.data_dir.clone());
@@ -136,7 +142,7 @@ impl Context {
 
     /// 当前状态（未载入时返回空状态）。
     pub fn state_or_empty(&self) -> WorkflowState {
-        self.state.clone().unwrap_or_else(|| empty_state())
+        self.state.clone().unwrap_or_else(empty_state)
     }
 
     /// 写回状态（取锁 + revision 校验）。

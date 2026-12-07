@@ -6,7 +6,12 @@ use clap::{Parser, Subcommand};
 
 /// FormatName 命令行工具：与桌面端共享同一套领域规则（六步批量重命名）。
 #[derive(Debug, Parser)]
-#[command(name = "fmn", version, about = "FormatName 命令行工具（六步批量重命名）", disable_help_subcommand = true)]
+#[command(
+    name = "fmn",
+    version,
+    about = "FormatName 命令行工具（六步批量重命名）",
+    disable_help_subcommand = true
+)]
 pub struct Cli {
     /// 以 JSON 输出（供脚本与 AI 消费）。
     #[arg(long, global = true)]

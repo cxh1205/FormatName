@@ -37,9 +37,13 @@ fn table(lang: Lang) -> &'static Value {
     static EN_TABLE: OnceLock<Value> = OnceLock::new();
 
     match lang {
-        Lang::ZhCn => ZH_CN_TABLE.get_or_init(|| serde_json::from_str(ZH_CN).expect("内置码表应当是合法 JSON")),
-        Lang::ZhTw => ZH_TW_TABLE.get_or_init(|| serde_json::from_str(ZH_TW).expect("内置码表应当是合法 JSON")),
-        Lang::En => EN_TABLE.get_or_init(|| serde_json::from_str(EN).expect("内置码表应当是合法 JSON")),
+        Lang::ZhCn => ZH_CN_TABLE
+            .get_or_init(|| serde_json::from_str(ZH_CN).expect("内置码表应当是合法 JSON")),
+        Lang::ZhTw => ZH_TW_TABLE
+            .get_or_init(|| serde_json::from_str(ZH_TW).expect("内置码表应当是合法 JSON")),
+        Lang::En => {
+            EN_TABLE.get_or_init(|| serde_json::from_str(EN).expect("内置码表应当是合法 JSON"))
+        }
     }
 }
 
