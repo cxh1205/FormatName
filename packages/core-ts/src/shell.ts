@@ -1,5 +1,5 @@
 /**
- * 命令生成与终端引导。
+ * shell 命令生成与终端引导。
  *
  * Web 端不能直接改文件，只能让用户复制命令。不同系统、不同终端对引号的处理
  * 完全不同，这里把五种 shell 分开定义：
@@ -8,10 +8,15 @@
  * - linux: Linux Bash
  *
  * 界面只展示「当前系统默认 shell + 用户额外选择的 shell」，其余收进尾随菜单。
+ *
+ * 命令生成的规则以 `spec/shell-commands.md` 为唯一权威（逐字节的引用规则、LF 连接、
+ * 末尾不追加换行、回退 = from/to 互换），对应夹具 `spec/conformance/shell-commands.json`。
+ *
+ * 说明：`terminalGuide` / `shellGroups` / shell 标签属于前端文案，按 spec §8 应移出 core；
+ * 但迁移期 `src/` 与 `cli/` 仍在引用本文件的导出，暂留原位。
  */
 
-import type { OSKind } from './platform'
-import type { RenamePlan } from './types'
+import type { OSKind, RenamePair, RenamePlan } from './types'
 
 export type ShellKind = 'powershell' | 'cmd' | 'git-bash' | 'macos-bash' | 'linux-bash'
 
@@ -70,40 +75,118 @@ export function shellGroups(): ShellGroup[] {
   ]
 }
 
-/** PowerShell 单引号字符串：内部的单引号写成两个。 */
+/**
+ * PowerShell 单引号字符串（spec §4.1）：名字里的每一个单引号写成两个，
+ * 其它字符一个字节都不改（`$` 反引号 `"` `\` 都按字面量处理）。
+ *
+ * 逐字符单趟处理，与 spec §9.1 的伪码一致。
+ */
 function quotePowerShell(value: string): string {
-  return `'${value.replace(/'/g, "''")}'`
+  let out = "'"
+  for (const ch of value) {
+    if (ch === "'") out += "''"
+    else out += ch
+  }
+  return `${out}'`
 }
 
-/** CMD 双引号字符串：文件名本身不允许双引号，这里兜底剔除。 */
+/**
+ * CMD 双引号字符串（spec §4.2）：文件名本身不允许双引号，这里兜底剔除。
+ * 其余字符原样保留（`%` `!` `^` `&` `|` 等元字符不转义）。
+ *
+ * 逐字符单趟处理，与 spec §9.1 的伪码一致。
+ */
 function quoteCmd(value: string): string {
-  return `"${value.replace(/"/g, '')}"`
+  let out = '"'
+  for (const ch of value) {
+    if (ch !== '"') out += ch
+  }
+  return `${out}"`
 }
 
-/** POSIX 双引号：转义 \ " $ 与反引号，避免命令替换。 */
+/**
+ * POSIX 双引号（spec §4.3）：`"` `\` `$` 与反引号各前置一个反斜杠，其余字符原样保留。
+ *
+ * **单趟**处理：从左到右遍历一次，插入的反斜杠不再参与转义。
+ * 不能用「先替换 `\` 再替换其它」的多次替换写法，否则新插入的反斜杠会被二次转义。
+ */
 function quotePosix(value: string): string {
-  return `"${value.replace(/(["\\$`])/g, '\\$1')}"`
+  let out = '"'
+  for (const ch of value) {
+    if (ch === '"' || ch === '\\' || ch === '$' || ch === '`') out += '\\'
+    out += ch
+  }
+  return `${out}"`
 }
 
-/** 按 shell 生成一条重命名命令。 */
+/** 未知 shell：按 spec §2 一律视为非法输入，不静默降级到某个默认 shell。 */
+function unknownShell(shell: unknown): Error {
+  return new Error(`UNKNOWN_SHELL: ${String(shell)}`)
+}
+
+/** 按 shell 生成一条重命名命令（spec §4）。 */
 function renameCommandFor(from: string, to: string, shell: ShellKind): string {
   switch (shell) {
     case 'powershell':
       return `Rename-Item -LiteralPath ${quotePowerShell(from)} -NewName ${quotePowerShell(to)}`
     case 'cmd':
       return `ren ${quoteCmd(from)} ${quoteCmd(to)}`
-    default:
+    case 'git-bash':
+    case 'macos-bash':
+    case 'linux-bash':
+      // 三种 POSIX shell 的重命名命令逐字节相同（`--` 用来终止选项解析）
       return `mv -- ${quotePosix(from)} ${quotePosix(to)}`
+    default:
+      throw unknownShell(shell)
   }
 }
 
 /**
- * 生成重命名命令。
- * 空计划返回空串；每条一行，整段可直接粘进终端。
+ * 重命名命令的输入形态。
+ *
+ * spec §5 的签名是 `generateRenameCommands(pairs, shell)`；
+ * 迁移期前端还在传带 `pairs` 字段的计划对象，两种都接受。
  */
-export function generateRenameCommands(plan: RenamePlan, shell: ShellKind): string {
-  if (plan.pairs.length === 0) return ''
-  return plan.pairs.map((pair) => renameCommandFor(pair.from, pair.to, shell)).join('\n')
+export type RenameCommandInput =
+  | readonly RenamePair[]
+  | RenamePlan
+  | { readonly pairs: readonly RenamePair[] }
+
+/** 判断输入是不是「直接给 pairs 数组」的形态。 */
+function isPairsArray(input: RenameCommandInput): input is readonly RenamePair[] {
+  return Array.isArray(input)
+}
+
+/** 从输入里取改名对。 */
+function toPairs(input: RenameCommandInput): readonly RenamePair[] {
+  if (isPairsArray(input)) return input
+  return input.pairs
+}
+
+/**
+ * 生成重命名命令（spec §5）。
+ *
+ * - 空计划返回空串（长度 0）；
+ * - 按输入顺序逐条生成，不排序、不去重；
+ * - 条与条之间用一个 LF（U+000A）连接，末尾不追加换行，结果不含 CR。
+ */
+export function generateRenameCommands(input: RenameCommandInput, shell: ShellKind): string {
+  const pairs = toPairs(input)
+  if (pairs.length === 0) return ''
+  return pairs.map((pair) => renameCommandFor(pair.from, pair.to, shell)).join('\n')
+}
+
+/**
+ * 生成回退命令（spec §7）。
+ *
+ * 不另写一套生成器：把计划的 `from` / `to` 逐条互换后，交给同一个 `generateRenameCommands`。
+ * 顺序不变，被转义的是互换后的 `from` / `to`。
+ */
+export function generateRollbackCommands(pairs: readonly RenamePair[], shell: ShellKind): string {
+  return generateRenameCommands(
+    pairs.map((pair) => ({ from: pair.to, to: pair.from })),
+    shell,
+  )
 }
 
 export interface ListCommandOptions {
@@ -111,45 +194,61 @@ export interface ListCommandOptions {
   clipboard?: boolean
 }
 
-/** 单纯的列文件名命令。 */
+/** 单纯的列文件名命令（spec §6.1，逐字固定）。 */
 function plainListCommand(shell: ShellKind): string {
   switch (shell) {
     case 'powershell':
       return 'Get-ChildItem -File -Name'
     case 'cmd':
       return 'dir /b /a-d'
-    default:
+    case 'git-bash':
+    case 'macos-bash':
+    case 'linux-bash':
       // -p 给目录加 /，再过滤掉目录行，只留文件名
       return "ls -1p | grep -v '/$'"
+    default:
+      throw unknownShell(shell)
   }
 }
 
-/**
- * 生成「列出当前文件夹所有文件名」的命令。
- *
- * 默认只打印；传 `clipboard: true` 时在打印的同时写入系统剪贴板，
- * 用户回到第 4 步直接 Ctrl / Cmd + V 即可，不需要手动选中复制。
- */
-export function generateListCommands(shell: ShellKind, options: ListCommandOptions = {}): string {
-  const plain = plainListCommand(shell)
-  if (!options.clipboard) return plain
-
+/** 打印的同时写入剪贴板的列文件名命令（spec §6.2，逐字固定）。 */
+function clipboardListCommand(shell: ShellKind): string {
   switch (shell) {
     case 'powershell':
-      // 先打印变量内容，再把同一份内容写进剪贴板
+      // 先给变量赋值、再打印、最后写剪贴板
       return '$f = Get-ChildItem -File -Name; $f; $f | Set-Clipboard'
     case 'cmd':
       // 第一条负责打印，第二条负责复制
       return 'dir /b /a-d & dir /b /a-d | clip'
     case 'git-bash':
       // tee 同时写 stdout 和进程替换里的 clip.exe
-      return `${plain} | tee >(clip.exe)`
+      return "ls -1p | grep -v '/$' | tee >(clip.exe)"
     case 'macos-bash':
-      return `${plain} | tee >(pbcopy)`
-    default:
+      return "ls -1p | grep -v '/$' | tee >(pbcopy)"
+    case 'linux-bash':
       // Linux 需要 xclip 或 wl-copy；装哪个都行
-      return `${plain} | tee >(xclip -selection clipboard)`
+      return "ls -1p | grep -v '/$' | tee >(xclip -selection clipboard)"
+    default:
+      throw unknownShell(shell)
   }
+}
+
+/**
+ * 生成「列出当前文件夹所有文件名」的命令（spec §6）。
+ *
+ * 默认只打印；`clipboard` 为 true 时在打印的同时写入系统剪贴板，
+ * 用户回到第 4 步直接 Ctrl / Cmd + V 即可，不需要手动选中复制。
+ *
+ * 结果只有一行，不含 LF，末尾不追加换行。
+ * 第二个参数既接受布尔值（spec 签名），也接受迁移期前端在用的 `{ clipboard }` 对象。
+ */
+export function generateListCommands(
+  shell: ShellKind,
+  clipboard: boolean | ListCommandOptions = {},
+): string {
+  const wantClipboard = typeof clipboard === 'boolean' ? clipboard : clipboard.clipboard === true
+  if (!wantClipboard) return plainListCommand(shell)
+  return clipboardListCommand(shell)
 }
 
 export interface TerminalGuide {
