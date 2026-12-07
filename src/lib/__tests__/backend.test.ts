@@ -17,7 +17,7 @@ import {
   renameCommand,
   resetPlatformCache,
 } from '../platform'
-import { WORKFLOW_VERSION } from '../types'
+import { STATE_SCHEMA_VERSION } from '../types'
 
 describe('backend 适配层', () => {
   it('jsdom 环境下判定为 Web 端', () => {
@@ -70,7 +70,7 @@ describe('backend 适配层', () => {
     expect(state.step).toBe(1)
     expect(state.roster).toBeNull()
     expect(state.fileSource.entries).toEqual([])
-    expect(state.version).toBe(WORKFLOW_VERSION)
+    expect(state.version).toBe(STATE_SCHEMA_VERSION)
   })
 
   it('Web 端不执行重命名', async () => {

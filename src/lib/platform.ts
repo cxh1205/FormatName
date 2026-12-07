@@ -6,7 +6,8 @@
  * 这样 platform.ts 保持纯函数，可在 Vitest 中直接测。
  */
 
-export type OSKind = 'windows' | 'macos' | 'linux'
+export type { OSKind }
+import type { OSKind } from '@formatname/core-ts/types'
 
 let cachedOS: OSKind | null = null
 

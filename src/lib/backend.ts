@@ -13,7 +13,7 @@ import type {
   RenameReport,
   WorkflowState,
 } from './types'
-import { WORKFLOW_VERSION } from './types'
+import { STATE_SCHEMA_VERSION } from './types'
 import { applyPlatformString, detectOS, type OSKind } from './platform'
 import { generateRenameCommands } from './shell'
 
@@ -162,6 +162,8 @@ export function createEmptyWorkflow(): WorkflowState {
     formatSegments: [],
     fileSource: { mode: 'pasted-list', entries: [] },
     mappings: [],
-    version: WORKFLOW_VERSION,
+    version: STATE_SCHEMA_VERSION,
+    revision: 0,
+    updatedAt: '',
   }
 }

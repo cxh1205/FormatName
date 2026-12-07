@@ -1,18 +1,66 @@
 /**
- * 六步状态机的纯规则：能不能进入下一步、下一步是哪一步。
+ * 六步状态机的纯规则：当前步骤能不能前进、数据能支撑到第几步、改了上游数据后怎么回退。
  *
- * 不依赖 Vue，也不依赖任何平台 API，便于 Vitest 直接覆盖。
- * 递进重置规则（第 5.3 节）也放在这里，与推进规则同源，避免两处判断打架。
+ * 契约：spec/workflow-rules.md（唯一权威）、spec/state-schema.md §7（指纹）。
+ * 夹具：spec/conformance/workflow-rules.json。
+ *
+ * 约束（AGENTS.md §1.8）：
+ * - 核心只返回**码**（blockReason），不产出任何文案；文案由外壳按 spec/messages/*.json 映射。
+ * - 纯函数：不修改入参、不读文件、不依赖 DOM / 平台 API / 网络。
  */
 
-import type { StepIndex, WorkflowState, RosterData, FileSourceState } from './types'
+import { rosterFingerprint } from './fingerprint'
+import type {
+  FileSourceState,
+  FormatSegment,
+  MappingPair,
+  RosterData,
+  StepIndex,
+  WorkflowState,
+} from './types'
 
-/** 花名册是否算“有效”：至少有一行数据。 */
+/**
+ * 花名册指纹（FNV-1a 32 位，按 UTF-8 字节；输出 `<hex>:<数据行数>`）。
+ *
+ * 实现集中在 `packages/core-ts/src/fingerprint.ts`（spec/state-schema.md §7）；
+ * 这里原样转出，外壳仍可从 `core-ts/workflowRules` 取到同一个 binding。
+ */
+export { rosterFingerprint } from './fingerprint'
+
+/**
+ * 阻塞原因码。
+ *
+ * core 只给码：第 4 步无文件时 `pasted-list` 与 `folder` 返回**同一个**码 `NO_FILES`，
+ * 「请选择作业文件夹」与「请粘贴文件名列表」两条细分文案由**外壳**按 `fileSource.mode` 决定。
+ */
+export type BlockReason =
+  | 'NO_ROSTER'
+  | 'NO_KEYWORD'
+  | 'NO_FORMAT_FIELD'
+  | 'NO_FILES'
+  | 'UNMAPPED_FILES'
+
+/**
+ * 一次规则求值的结果（引擎契约 `engine.evaluate(state)`）。
+ *
+ * - `blockReason`：当前步骤不能前进的原因码；能前进或已在第 6 步时为 `null`。
+ * - `canAdvance`：**存在**可前进的下一步且没有阻塞（第 6 步恒为 `false`）。
+ * - `furthestReachable`：数据能连续推进到的最远步骤，**不会低于当前步骤**。
+ * - `clampedStep`：启动恢复时应把步骤钳制到哪一步，**只降不升**。
+ */
+export interface WorkflowEvaluation {
+  blockReason: BlockReason | null
+  canAdvance: boolean
+  furthestReachable: StepIndex
+  clampedStep: StepIndex
+}
+
+/** 花名册是否算“有效”：至少有一行数据（有表头没数据行也算没有）。 */
 export function hasRoster(state: WorkflowState): boolean {
   return !!state.roster && state.roster.rows.length > 0
 }
 
-/** 全部文件是否都已映射（自定义名称也算已映射）。 */
+/** 全部文件是否都已映射（自定义名称 rowIndex = -1 也算已映射）。 */
 export function allFilesMapped(state: WorkflowState): boolean {
   const entries = state.fileSource.entries
   if (entries.length === 0) return false
@@ -26,28 +74,30 @@ export function hasFormatField(state: WorkflowState): boolean {
 }
 
 /**
- * 从第 from 步前进到 from + 1 的阻塞原因；返回 null 表示可以前进。
- * 第 6 步没有下一步，恒为 null。
+ * 从第 from 步前进到 from + 1 的阻塞原因**码**；返回 null 表示可以前进。
+ *
+ * 每一步只检查自己的那一个条件，不连带检查前序步骤；前序缺数据由
+ * `furthestReachableStep` / `clampStepToData` 表达。第 6 步没有下一步，恒为 null。
  */
-export function advanceBlockReason(state: WorkflowState, from: StepIndex): string | null {
+export function advanceBlockReason(state: WorkflowState, from: StepIndex): BlockReason | null {
   switch (from) {
     case 1:
-      return hasRoster(state) ? null : '请先解析花名册'
+      return hasRoster(state) ? null : 'NO_ROSTER'
     case 2:
-      return state.selectedKeywords.length > 0 ? null : '至少勾选一个关键词列'
+      return state.selectedKeywords.length > 0 ? null : 'NO_KEYWORD'
     case 3:
-      return hasFormatField(state) ? null : '命名格式中至少需要一个字段'
+      return hasFormatField(state) ? null : 'NO_FORMAT_FIELD'
     case 4:
-      if (state.fileSource.entries.length > 0) return null
-      return state.fileSource.mode === 'folder' ? '请先选择作业文件夹' : '请粘贴文件名列表'
+      return state.fileSource.entries.length > 0 ? null : 'NO_FILES'
     case 5:
-      return allFilesMapped(state) ? null : '还有文件未映射到学生'
+      return allFilesMapped(state) ? null : 'UNMAPPED_FILES'
     default:
+      // 第 6 步恒为 null；非 1–6 的入参同样没有阻塞可言。
       return null
   }
 }
 
-/** 便捷判断：第 from 步能否前进。 */
+/** 便捷判断：第 from 步能否前进（只问这一步自己的条件）。 */
 export function canAdvance(state: WorkflowState, from: StepIndex): boolean {
   return advanceBlockReason(state, from) === null
 }
@@ -59,38 +109,70 @@ export function nextStepOf(from: StepIndex): StepIndex | null {
 
 /**
  * 数据最多能连续推进到第几步。
- * 顶部导航据此决定「可以直接点过去」的范围：前序步骤没改过数据时，
- * 用户可以一步跳回最新进度，而不必逐步点击。
+ *
+ * 顶部导航据此决定「可以直接点过去」的范围：前序步骤没缺数据时，
+ * 用户可以一步跳到最新进度，而不必逐步点击。
+ *
+ * **不会把当前步骤压低**：返回 `max(cursor, state.step)`。
  */
 export function furthestReachableStep(state: WorkflowState): StepIndex {
   let cursor: StepIndex = 1
   while (cursor < 6) {
-    if (!canAdvance(state, cursor)) break
+    if (advanceBlockReason(state, cursor) !== null) break
     cursor = nextStepOf(cursor) as StepIndex
   }
   return cursor > state.step ? cursor : state.step
 }
 
-/** 花名册指纹：用表头与全部单元格内容做稳定哈希（FNV-1a，够用且无依赖）。 */
-export function rosterFingerprint(roster: RosterData): string {
-  const payload = [roster.headers.join('\u001f'), ...roster.rows.map((row) => row.join('\u001f'))].join('\u001e')
-  let hash = 0x811c9dc5
-  for (let i = 0; i < payload.length; i++) {
-    hash ^= payload.charCodeAt(i)
-    hash = Math.imul(hash, 0x01000193) >>> 0
+/**
+ * 一次算完四个派生字段：不修改 `state`，也不写回任何字段。
+ *
+ * 第 6 步 `blockReason === null` 只表示「没有阻塞」，**不表示**「可以前进」：
+ * 第 6 步的 `canAdvance` 恒为 `false`。
+ */
+export function evaluate(state: WorkflowState): WorkflowEvaluation {
+  const blockReason = advanceBlockReason(state, state.step)
+  return {
+    blockReason,
+    canAdvance: state.step < 6 && blockReason === null,
+    furthestReachable: furthestReachableStep(state),
+    clampedStep: clampStepToData(state),
   }
-  // 只哈希内容本身：同一份数据从 CSV 还是粘贴进来，不应被当成「换了一份花名册」。
-  return `${hash.toString(16)}:${roster.rows.length}`
 }
 
 /**
  * 回到前面的步骤并替换了数据时，把步骤退回到该步骤；
  * 如果用户本来就停在这个步骤，则保持不动，避免编辑中途被弹走。
  *
- * 这是 AGENTS 5.3 的落地解释：重置只回退、不自动前进；需要前进时由调用方显式 goTo / next。
+ * 重置**只回退、不自动前进**：回退目标一律用 `min(state.step, target)`。
  */
 function resetStep(state: WorkflowState, target: StepIndex): StepIndex {
   return state.step > target ? target : state.step
+}
+
+/** 复制文件来源：数组逐项复制，不与入参共享引用。 */
+function copyFileSource(source: FileSourceState): FileSourceState {
+  return { ...source, entries: [...source.entries] }
+}
+
+/** 复制格式段：逐项复制，不与入参共享引用。 */
+function copySegments(segments: FormatSegment[]): FormatSegment[] {
+  return segments.map((segment) => ({ ...segment }))
+}
+
+/** 复制映射：逐项复制，不与入参共享引用。 */
+function copyMappings(mappings: MappingPair[]): MappingPair[] {
+  return mappings.map((pair) => ({ ...pair }))
+}
+
+/** 复制花名册：表头与每行都复制，不与入参共享引用。 */
+function copyRoster(roster: RosterData | null): RosterData | null {
+  if (!roster) return null
+  return {
+    ...roster,
+    headers: [...roster.headers],
+    rows: roster.rows.map((row) => [...row]),
+  }
 }
 
 /**
@@ -98,6 +180,9 @@ function resetStep(state: WorkflowState, target: StepIndex): StepIndex {
  *
  * 状态文件可能被手改、可能是旧版本残留：step 为 5 但花名册是空的就是坏状态。
  * 这里保证恢复后不会停在一个没有数据支撑的步骤上。
+ *
+ * **第一个缺口即返回**；`cap(target) = min(state.step, target)`，只降不升；
+ * 没有花名册时无条件回到第 1 步。
  */
 export function clampStepToData(state: WorkflowState): StepIndex {
   const cap = (target: StepIndex): StepIndex => (state.step > target ? target : state.step)
@@ -110,9 +195,11 @@ export function clampStepToData(state: WorkflowState): StepIndex {
 }
 
 /**
- * 第 1 步替换花名册后要清空的状态。指纹相同则什么也不做，返回 null。
- * 符合 5.3 第 2 条：清空第 2–6 步的派生状态并把步骤落到第 2 步。
- * 文件清单保留——它不属于花名册派生数据，与第 6 条一致。
+ * 第 1 步替换花名册：清空第 2–6 步的派生状态，步骤落到第 2 步。
+ *
+ * 指纹相同 → 返回 `null`，调用方据此判断「没换花名册」，**不得**当成失败。
+ * 文件清单保留——它不属于花名册的派生数据。
+ * 「只回退、不自动前进」的唯一例外就是这里：确认新花名册后落到第 2 步。
  */
 export function resetAfterRosterChange(state: WorkflowState, next: RosterData): WorkflowState | null {
   const fingerprint = rosterFingerprint(next)
@@ -120,45 +207,63 @@ export function resetAfterRosterChange(state: WorkflowState, next: RosterData): 
   return {
     ...state,
     step: 2,
-    roster: next,
+    roster: copyRoster(next),
     rosterFingerprint: fingerprint,
     selectedKeywords: [],
     formatSegments: [],
     mappings: [],
+    fileSource: copyFileSource(state.fileSource),
   }
 }
 
 /**
- * 第 2 步改关键词：清空第 3–4 步的派生状态（格式）。
- * **映射保留**：按 5.3 第 6 条，映射只在花名册被替换或文件来源被更换时清空。
+ * 第 2 步改关键词：清空第 3 步的格式（格式里引用的列可能已被取消勾选）。
+ *
+ * **映射保留**：映射只在花名册被替换或文件来源被更换时清空（spec/workflow-rules.md §7.6）。
  */
 export function resetAfterKeywordChange(state: WorkflowState, keywords: string[]): WorkflowState {
   return {
     ...state,
     step: resetStep(state, 3),
+    roster: copyRoster(state.roster),
     selectedKeywords: [...keywords],
     formatSegments: [],
+    mappings: copyMappings(state.mappings),
+    fileSource: copyFileSource(state.fileSource),
   }
 }
 
 /**
- * 第 3 步改格式：第 4 步的文件列表保留，第 5 步的映射也保留（同第 6 条）。
- * 新文件名会按新格式重算，映射关系（文件名 → 花名册行）本身没有失效。
+ * 第 3 步改格式：只替换格式段，其余全部保留。
+ *
+ * 新文件名会按新格式重算，「文件名 → 花名册行」的映射关系本身没有失效，
+ * 所以文件清单与映射都保留。
  */
-export function resetAfterFormatChange(state: WorkflowState, segments: WorkflowState['formatSegments']): WorkflowState {
+export function resetAfterFormatChange(state: WorkflowState, segments: FormatSegment[]): WorkflowState {
   return {
     ...state,
     step: resetStep(state, 4),
-    formatSegments: segments.map((segment) => ({ ...segment })),
+    roster: copyRoster(state.roster),
+    selectedKeywords: [...state.selectedKeywords],
+    formatSegments: copySegments(segments),
+    mappings: copyMappings(state.mappings),
+    fileSource: copyFileSource(state.fileSource),
   }
 }
 
-/** 第 4 步更换文件来源：清空第 5–6 步的映射（文件都换了，旧的对应关系必然失效）。 */
+/**
+ * 第 4 步更换文件来源：清空第 5 步的映射（文件都换了，旧的对应关系必然失效）。
+ *
+ * 关键词与格式保留：它们与文件名无关。
+ */
 export function resetAfterFileSourceChange(state: WorkflowState, fileSource: FileSourceState): WorkflowState {
   return {
     ...state,
     step: resetStep(state, 5),
-    fileSource: { ...fileSource, entries: [...fileSource.entries] },
+    roster: copyRoster(state.roster),
+    selectedKeywords: [...state.selectedKeywords],
+    formatSegments: copySegments(state.formatSegments),
+    fileSource: copyFileSource(fileSource),
     mappings: [],
   }
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { isReactive, reactive } from 'vue'
 import { sanitizeWorkflowState, snapshotWorkflowState } from '../persistence'
-import { WORKFLOW_VERSION, type WorkflowState } from '../types'
+import { STATE_SCHEMA_VERSION, type WorkflowState } from '../types'
 
 function validState(): WorkflowState {
   return {
@@ -12,7 +12,9 @@ function validState(): WorkflowState {
     formatSegments: [{ id: 'a', kind: 'field', value: '姓名' }],
     fileSource: { mode: 'pasted-list', pastedText: '张三.docx', entries: ['张三.docx'] },
     mappings: [{ fileName: '张三.docx', rowIndex: 0 }],
-    version: WORKFLOW_VERSION,
+    version: STATE_SCHEMA_VERSION,
+    revision: 0,
+    updatedAt: '',
   }
 }
 
@@ -44,7 +46,9 @@ describe('持久化状态净化', () => {
 
   it('非法字段回退到安全默认值', () => {
     const clean = sanitizeWorkflowState({
-      version: WORKFLOW_VERSION,
+      version: STATE_SCHEMA_VERSION,
+      revision: 0,
+      updatedAt: '',
       step: 9,
       selectedKeywords: ['姓名', 42],
       formatSegments: [{ kind: 'field', value: '姓名' }, { kind: 'bogus', value: 'x' }],

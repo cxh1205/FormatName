@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createEmptyWorkflow, saveWorkflowState } from '../../lib/backend'
 import { rosterFingerprint } from '../../lib/workflowRules'
-import { WORKFLOW_VERSION, type RosterData, type WorkflowState } from '../../lib/types'
+import { STATE_SCHEMA_VERSION, type RosterData, type WorkflowState } from '../../lib/types'
 import { initializeWorkflow, resetWorkflow, useWorkflow } from '../useWorkflow'
 
 const roster: RosterData = {
@@ -48,7 +48,7 @@ describe('六步走通', () => {
     // 没有勾选关键词，第 2 步不放行
     flow.next()
     expect(flow.state.step).toBe(2)
-    expect(flow.blockReason.value).toBe('至少勾选一个关键词列')
+    expect(flow.blockReason.value).toBe('NO_KEYWORD')
   })
 
   it('第 3 步改格式保留文件清单与映射', () => {
@@ -91,7 +91,9 @@ describe('启动恢复', () => {
       formatSegments: [{ id: 'f1', kind: 'field', value: '姓名' }],
       fileSource: { mode: 'pasted-list', pastedText: '张三的作业.docx', entries: ['张三的作业.docx'] },
       mappings: [],
-      version: WORKFLOW_VERSION,
+      version: STATE_SCHEMA_VERSION,
+      revision: 0,
+      updatedAt: '',
     }
     await saveWorkflowState(saved)
 

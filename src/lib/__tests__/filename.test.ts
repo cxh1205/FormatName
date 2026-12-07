@@ -44,8 +44,6 @@ describe('findColumnIssues', () => {
     const remark = issues.get('备注')
     expect(remark?.invalidCells).toBe(2)
     expect(remark?.chars).toEqual(['/', '*'])
-    expect(remark?.message).toContain('2 个单元格')
-    expect(remark?.message).toContain('/')
   })
 
   it('空花名册没有 issue', () => {

@@ -66,7 +66,12 @@ describe('assignTargetNames', () => {
       segments,
     )
     expect(targets[0].target).toBe('张三_01(1).docx')
-    expect(targets[1]).toEqual({ fileName: '张三_01.docx', target: '', duplicateIndex: 0 })
+    expect(targets[1]).toEqual({
+      fileName: '张三_01.docx',
+      target: '',
+      rawTarget: '',
+      duplicateIndex: 0,
+    })
   })
 
   it('自定义名称相同也会自动编号', () => {
@@ -98,7 +103,7 @@ describe('buildRenamePlan', () => {
   it('没有映射的文件进入问题列表', () => {
     const plan = buildRenamePlan(['a.docx'], [], roster, segments)
     expect(plan.pairs).toEqual([])
-    expect(plan.problems[0]).toEqual({ fileName: 'a.docx', reason: '还没有映射到学生' })
+    expect(plan.problems[0]).toEqual({ code: 'UNMAPPED', fileName: 'a.docx' })
   })
 
   it('新名字与原名相同则不算改动', () => {
@@ -136,7 +141,7 @@ describe('buildRenamePlan', () => {
     )
     expect(plan.pairs).toEqual([{ from: '张三a.docx', to: '张三_01(1).docx' }])
     // 没有映射的那个文件仍然进入问题列表
-    expect(plan.problems).toEqual([{ fileName: '张三_01.docx', reason: '还没有映射到学生' }])
+    expect(plan.problems).toEqual([{ code: 'UNMAPPED', fileName: '张三_01.docx' }])
     expect(plan.duplicateCount).toBe(1)
   })
 
@@ -168,6 +173,6 @@ describe('buildRenamePlan', () => {
 
   it('生成不出名字时给出原因', () => {
     const plan = buildRenamePlan(['a.docx'], [mapping('a.docx', -1)], roster, segments)
-    expect(plan.problems[0].reason).toContain('生成不出新文件名')
+    expect(plan.problems[0].code).toBe('EMPTY_TARGET')
   })
 })

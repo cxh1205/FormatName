@@ -14,7 +14,7 @@ import {
   resetAfterRosterChange,
   rosterFingerprint,
 } from '../workflowRules'
-import { WORKFLOW_VERSION, type FileSourceState, type RosterData, type WorkflowState } from '../types'
+import { STATE_SCHEMA_VERSION, type FileSourceState, type RosterData, type WorkflowState } from '../types'
 
 const roster: RosterData = {
   headers: ['姓名', '学号'],
@@ -37,7 +37,9 @@ function baseState(overrides: Partial<WorkflowState> = {}): WorkflowState {
       { fileName: '张三.docx', rowIndex: 0 },
       { fileName: '李四.docx', rowIndex: 1 },
     ],
-    version: WORKFLOW_VERSION,
+    version: STATE_SCHEMA_VERSION,
+    revision: 0,
+    updatedAt: '',
     ...overrides,
   }
 }
@@ -47,12 +49,12 @@ describe('推进校验', () => {
     expect(hasRoster(baseState())).toBe(true)
     expect(advanceBlockReason(baseState(), 1)).toBeNull()
     expect(advanceBlockReason(baseState({ roster: { headers: [], rows: [], source: 'csv' } }), 1)).toBe(
-      '请先解析花名册',
+      'NO_ROSTER',
     )
   })
 
   it('第 2 步要求至少一个关键词', () => {
-    expect(advanceBlockReason(baseState({ selectedKeywords: [] }), 2)).toBe('至少勾选一个关键词列')
+    expect(advanceBlockReason(baseState({ selectedKeywords: [] }), 2)).toBe('NO_KEYWORD')
     expect(canAdvance(baseState(), 2)).toBe(true)
   })
 
@@ -60,22 +62,22 @@ describe('推进校验', () => {
     expect(hasFormatField(baseState())).toBe(true)
     expect(
       advanceBlockReason(baseState({ formatSegments: [{ id: 's1', kind: 'separator', value: '-' }] }), 3),
-    ).toBe('命名格式中至少需要一个字段')
+    ).toBe('NO_FORMAT_FIELD')
   })
 
   it('第 4 步要求文件清单非空，并按平台给出不同提示', () => {
     expect(advanceBlockReason(baseState({ fileSource: { mode: 'folder', entries: [] } }), 4)).toBe(
-      '请先选择作业文件夹',
+      'NO_FILES',
     )
     expect(advanceBlockReason(baseState({ fileSource: { mode: 'pasted-list', entries: [] } }), 4)).toBe(
-      '请粘贴文件名列表',
+      'NO_FILES',
     )
   })
 
   it('第 5 步要求所有文件都完成映射', () => {
     expect(allFilesMapped(baseState())).toBe(true)
     expect(canAdvance(baseState({ mappings: [{ fileName: '张三.docx', rowIndex: 0 }] }), 5)).toBe(false)
-    expect(advanceBlockReason(baseState({ mappings: [] }), 5)).toBe('还有文件未映射到学生')
+    expect(advanceBlockReason(baseState({ mappings: [] }), 5)).toBe('UNMAPPED_FILES')
   })
 
   it('第 6 步没有下一步', () => {
