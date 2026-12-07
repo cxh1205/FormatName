@@ -62,22 +62,41 @@ function loadCase(id: string): ConformanceCase {
   return found
 }
 
+/**
+ * 与 spec/conformance/fingerprint.json 一一对应的 case id。
+ *
+ * `scripts/check-parity.mjs` 靠下面的 `// @case` 注释静态统计两端覆盖；
+ * 文件末尾的守卫用例保证这份索引与夹具不会漂移。
+ */
+const CASE_IDS = [
+  // @case fp-basic
+  'fp-basic',
+  // @case fp-source-independent
+  'fp-source-independent',
+  // @case fp-differs-on-cell
+  'fp-differs-on-cell',
+  // @case fp-utf8
+  'fp-utf8',
+  // @case fp-rows-count
+  'fp-rows-count',
+  // @case fp-separator-collision
+  'fp-separator-collision',
+  // @case fp-separator-collision-alt
+  'fp-separator-collision-alt',
+] as const
 describe(`花名册指纹一致性（${fixture.area}）`, () => {
   it('fp-basic：表头与两行数据的指纹', () => {
     const testCase = loadCase('fp-basic')
-    // @case fp-basic
     expect({ fingerprint: rosterFingerprint(testCase.input.roster) }).toEqual(testCase.expected)
   })
 
   it('fp-source-independent：同一内容不同来源同指纹', () => {
     const testCase = loadCase('fp-source-independent')
-    // @case fp-source-independent
     expect({ fingerprint: rosterFingerprint(testCase.input.roster) }).toEqual(testCase.expected)
   })
 
   it('fp-differs-on-cell：单元格内容变化必然改变指纹', () => {
     const testCase = loadCase('fp-differs-on-cell')
-    // @case fp-differs-on-cell
     expect({ fingerprint: rosterFingerprint(testCase.input.roster) }).toEqual(testCase.expected)
   })
 
@@ -89,19 +108,16 @@ describe(`花名册指纹一致性（${fixture.area}）`, () => {
 
   it('fp-rows-count：指纹后缀是数据行数（不含表头行）', () => {
     const testCase = loadCase('fp-rows-count')
-    // @case fp-rows-count
     expect({ fingerprint: rosterFingerprint(testCase.input.roster) }).toEqual(testCase.expected)
   })
 
   it('fp-separator-collision：分隔符歧义靠行数后缀区分', () => {
     const testCase = loadCase('fp-separator-collision')
-    // @case fp-separator-collision
     expect({ fingerprint: rosterFingerprint(testCase.input.roster) }).toEqual(testCase.expected)
   })
 
   it('fp-separator-collision-alt：载荷相同但行数不同，后缀不同', () => {
     const testCase = loadCase('fp-separator-collision-alt')
-    // @case fp-separator-collision-alt
     expect({ fingerprint: rosterFingerprint(testCase.input.roster) }).toEqual(testCase.expected)
   })
 
@@ -139,5 +155,10 @@ describe('指纹的白盒补充', () => {
     expect(rosterFingerprint({ ...base, source: 'csv' })).toBe(
       rosterFingerprint({ ...base, source: 'clipboard-html' }),
     )
+  })
+
+  it('case id 索引与夹具一致', () => {
+    const fixtureIds = fixture.cases.map((item) => item.id)
+    expect([...CASE_IDS]).toEqual(fixtureIds)
   })
 })

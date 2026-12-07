@@ -30,6 +30,26 @@ const fixture = JSON.parse(
   readFileSync(join(process.cwd(), 'spec/conformance/keywords-stats.json'), 'utf8'),
 ) as { area: string; cases: KeywordsStatsCase[] }
 
+/**
+ * 与 spec/conformance/keywords-stats.json 一一对应的 case id。
+ *
+ * `scripts/check-parity.mjs` 靠下面的 `// @case` 注释静态统计两端覆盖；
+ * 文件末尾的守卫用例保证这份索引与夹具不会漂移。
+ */
+const CASE_IDS = [
+  // @case stats-basic
+  'stats-basic',
+  // @case stats-empty-column
+  'stats-empty-column',
+  // @case stats-numeric
+  'stats-numeric',
+  // @case stats-mixed-numeric
+  'stats-mixed-numeric',
+  // @case stats-maxlength-codepoints
+  'stats-maxlength-codepoints',
+  // @case stats-whitespace-only
+  'stats-whitespace-only',
+] as const
 describe('keywords-stats', () => {
   for (const testCase of fixture.cases) {
     it(testCase.id, () => {
@@ -39,8 +59,12 @@ describe('keywords-stats', () => {
         source: 'csv',
       }
       const actual = columnStats(roster)
-      // @case keywords-stats
       expect(actual).toEqual(testCase.expected)
     })
   }
+
+  it('case id 索引与夹具一致', () => {
+    const fixtureIds = fixture.cases.map((item) => item.id)
+    expect([...CASE_IDS]).toEqual(fixtureIds)
+  })
 })

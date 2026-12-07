@@ -94,10 +94,57 @@ function pairsOf(testCase: ConformanceCase): RenamePair[] {
   return testCase.input.pairs
 }
 
+/**
+ * 与 spec/conformance/shell-commands.json 一一对应的 case id。
+ *
+ * `scripts/check-parity.mjs` 靠下面的 `// @case` 注释静态统计两端覆盖；
+ * 文件末尾的守卫用例保证这份索引与夹具不会漂移。
+ */
+const CASE_IDS = [
+  // @case shell-powershell-basic
+  'shell-powershell-basic',
+  // @case shell-powershell-quote
+  'shell-powershell-quote',
+  // @case shell-cmd-basic
+  'shell-cmd-basic',
+  // @case shell-cmd-quote
+  'shell-cmd-quote',
+  // @case shell-posix-basic
+  'shell-posix-basic',
+  // @case shell-posix-escape
+  'shell-posix-escape',
+  // @case shell-empty-plan
+  'shell-empty-plan',
+  // @case shell-cjk-emoji
+  'shell-cjk-emoji',
+  // @case shell-newline-join
+  'shell-newline-join',
+  // @case list-plain-powershell
+  'list-plain-powershell',
+  // @case list-plain-cmd
+  'list-plain-cmd',
+  // @case list-plain-git-bash
+  'list-plain-git-bash',
+  // @case list-plain-macos-bash
+  'list-plain-macos-bash',
+  // @case list-plain-linux-bash
+  'list-plain-linux-bash',
+  // @case list-clipboard-powershell
+  'list-clipboard-powershell',
+  // @case list-clipboard-cmd
+  'list-clipboard-cmd',
+  // @case list-clipboard-git-bash
+  'list-clipboard-git-bash',
+  // @case list-clipboard-macos-bash
+  'list-clipboard-macos-bash',
+  // @case list-clipboard-linux-bash
+  'list-clipboard-linux-bash',
+  // @case rollback-commands
+  'rollback-commands',
+] as const
 describe(`shell 命令生成一致性（${fixture.area}）`, () => {
   it('shell-powershell-basic：PowerShell 用 Rename-Item -LiteralPath，源名与目标名各自包在单引号里', () => {
     const testCase = loadCase('shell-powershell-basic')
-    // @case shell-powershell-basic
     expect(generateRenameCommands(pairsOf(testCase), testCase.input.shell)).toEqual(
       testCase.expected.command,
     )
@@ -105,7 +152,6 @@ describe(`shell 命令生成一致性（${fixture.area}）`, () => {
 
   it('shell-powershell-quote：PowerShell 单引号翻倍，$ 反引号 双引号 原样保留', () => {
     const testCase = loadCase('shell-powershell-quote')
-    // @case shell-powershell-quote
     expect(generateRenameCommands(pairsOf(testCase), testCase.input.shell)).toEqual(
       testCase.expected.command,
     )
@@ -113,7 +159,6 @@ describe(`shell 命令生成一致性（${fixture.area}）`, () => {
 
   it('shell-cmd-basic：CMD 用 ren，源名与目标名各自包在双引号里', () => {
     const testCase = loadCase('shell-cmd-basic')
-    // @case shell-cmd-basic
     expect(generateRenameCommands(pairsOf(testCase), testCase.input.shell)).toEqual(
       testCase.expected.command,
     )
@@ -121,7 +166,6 @@ describe(`shell 命令生成一致性（${fixture.area}）`, () => {
 
   it('shell-cmd-quote：CMD 剔除双引号，% & ^ 不转义', () => {
     const testCase = loadCase('shell-cmd-quote')
-    // @case shell-cmd-quote
     expect(generateRenameCommands(pairsOf(testCase), testCase.input.shell)).toEqual(
       testCase.expected.command,
     )
@@ -129,7 +173,6 @@ describe(`shell 命令生成一致性（${fixture.area}）`, () => {
 
   it('shell-posix-basic：POSIX 三种 bash 同为 mv --，源名与目标名各自包在双引号里', () => {
     const testCase = loadCase('shell-posix-basic')
-    // @case shell-posix-basic
     expect(generateRenameCommands(pairsOf(testCase), testCase.input.shell)).toEqual(
       testCase.expected.command,
     )
@@ -137,7 +180,6 @@ describe(`shell 命令生成一致性（${fixture.area}）`, () => {
 
   it('shell-posix-escape：POSIX 对双引号、反斜杠、美元号、反引号各加一个反斜杠', () => {
     const testCase = loadCase('shell-posix-escape')
-    // @case shell-posix-escape
     expect(generateRenameCommands(pairsOf(testCase), testCase.input.shell)).toEqual(
       testCase.expected.command,
     )
@@ -145,7 +187,6 @@ describe(`shell 命令生成一致性（${fixture.area}）`, () => {
 
   it('shell-empty-plan：空计划返回空串', () => {
     const testCase = loadCase('shell-empty-plan')
-    // @case shell-empty-plan
     expect(generateRenameCommands(pairsOf(testCase), testCase.input.shell)).toEqual(
       testCase.expected.command,
     )
@@ -153,7 +194,6 @@ describe(`shell 命令生成一致性（${fixture.area}）`, () => {
 
   it('shell-cjk-emoji：中文与 emoji 原样透传，不做 Unicode 归一化', () => {
     const testCase = loadCase('shell-cjk-emoji')
-    // @case shell-cjk-emoji
     expect(generateRenameCommands(pairsOf(testCase), testCase.input.shell)).toEqual(
       testCase.expected.command,
     )
@@ -161,7 +201,6 @@ describe(`shell 命令生成一致性（${fixture.area}）`, () => {
 
   it('shell-newline-join：多条命令每条一行、用 LF 连接、末尾不追加换行', () => {
     const testCase = loadCase('shell-newline-join')
-    // @case shell-newline-join
     expect(generateRenameCommands(pairsOf(testCase), testCase.input.shell)).toEqual(
       testCase.expected.command,
     )
@@ -169,7 +208,6 @@ describe(`shell 命令生成一致性（${fixture.area}）`, () => {
 
   it('list-plain-powershell：PowerShell 只打印文件名', () => {
     const testCase = loadCase('list-plain-powershell')
-    // @case list-plain-powershell
     expect(generateListCommands(testCase.input.shell, testCase.input.clipboard === true)).toEqual(
       testCase.expected.command,
     )
@@ -177,7 +215,6 @@ describe(`shell 命令生成一致性（${fixture.area}）`, () => {
 
   it('list-plain-cmd：CMD 只打印文件名', () => {
     const testCase = loadCase('list-plain-cmd')
-    // @case list-plain-cmd
     expect(generateListCommands(testCase.input.shell, testCase.input.clipboard === true)).toEqual(
       testCase.expected.command,
     )
@@ -185,7 +222,6 @@ describe(`shell 命令生成一致性（${fixture.area}）`, () => {
 
   it('list-plain-git-bash：Git Bash 只打印文件名', () => {
     const testCase = loadCase('list-plain-git-bash')
-    // @case list-plain-git-bash
     expect(generateListCommands(testCase.input.shell, testCase.input.clipboard === true)).toEqual(
       testCase.expected.command,
     )
@@ -193,7 +229,6 @@ describe(`shell 命令生成一致性（${fixture.area}）`, () => {
 
   it('list-plain-macos-bash：macOS Bash 只打印文件名', () => {
     const testCase = loadCase('list-plain-macos-bash')
-    // @case list-plain-macos-bash
     expect(generateListCommands(testCase.input.shell, testCase.input.clipboard === true)).toEqual(
       testCase.expected.command,
     )
@@ -201,7 +236,6 @@ describe(`shell 命令生成一致性（${fixture.area}）`, () => {
 
   it('list-plain-linux-bash：Linux Bash 只打印文件名', () => {
     const testCase = loadCase('list-plain-linux-bash')
-    // @case list-plain-linux-bash
     expect(generateListCommands(testCase.input.shell, testCase.input.clipboard === true)).toEqual(
       testCase.expected.command,
     )
@@ -209,7 +243,6 @@ describe(`shell 命令生成一致性（${fixture.area}）`, () => {
 
   it('list-clipboard-powershell：PowerShell 打印的同时写入剪贴板', () => {
     const testCase = loadCase('list-clipboard-powershell')
-    // @case list-clipboard-powershell
     expect(generateListCommands(testCase.input.shell, testCase.input.clipboard === true)).toEqual(
       testCase.expected.command,
     )
@@ -217,7 +250,6 @@ describe(`shell 命令生成一致性（${fixture.area}）`, () => {
 
   it('list-clipboard-cmd：CMD 打印的同时写入剪贴板', () => {
     const testCase = loadCase('list-clipboard-cmd')
-    // @case list-clipboard-cmd
     expect(generateListCommands(testCase.input.shell, testCase.input.clipboard === true)).toEqual(
       testCase.expected.command,
     )
@@ -225,7 +257,6 @@ describe(`shell 命令生成一致性（${fixture.area}）`, () => {
 
   it('list-clipboard-git-bash：Git Bash 打印的同时写入剪贴板（clip.exe）', () => {
     const testCase = loadCase('list-clipboard-git-bash')
-    // @case list-clipboard-git-bash
     expect(generateListCommands(testCase.input.shell, testCase.input.clipboard === true)).toEqual(
       testCase.expected.command,
     )
@@ -233,7 +264,6 @@ describe(`shell 命令生成一致性（${fixture.area}）`, () => {
 
   it('list-clipboard-macos-bash：macOS Bash 打印的同时写入剪贴板（pbcopy）', () => {
     const testCase = loadCase('list-clipboard-macos-bash')
-    // @case list-clipboard-macos-bash
     expect(generateListCommands(testCase.input.shell, testCase.input.clipboard === true)).toEqual(
       testCase.expected.command,
     )
@@ -241,7 +271,6 @@ describe(`shell 命令生成一致性（${fixture.area}）`, () => {
 
   it('list-clipboard-linux-bash：Linux Bash 打印的同时写入剪贴板（xclip -selection clipboard）', () => {
     const testCase = loadCase('list-clipboard-linux-bash')
-    // @case list-clipboard-linux-bash
     expect(generateListCommands(testCase.input.shell, testCase.input.clipboard === true)).toEqual(
       testCase.expected.command,
     )
@@ -249,7 +278,6 @@ describe(`shell 命令生成一致性（${fixture.area}）`, () => {
 
   it('rollback-commands：回退命令 = 把 from/to 互换后走同一个生成器', () => {
     const testCase = loadCase('rollback-commands')
-    // @case rollback-commands
     expect(generateRollbackCommands(pairsOf(testCase), testCase.input.shell)).toEqual(
       testCase.expected.command,
     )
@@ -259,5 +287,10 @@ describe(`shell 命令生成一致性（${fixture.area}）`, () => {
     expect([...fixture.cases.map((item) => item.id)].sort()).toEqual(
       [...COVERED_CASE_IDS].sort(),
     )
+  })
+
+  it('case id 索引与夹具一致', () => {
+    const fixtureIds = fixture.cases.map((item) => item.id)
+    expect([...CASE_IDS]).toEqual(fixtureIds)
   })
 })

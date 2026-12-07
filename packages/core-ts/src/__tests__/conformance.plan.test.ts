@@ -30,6 +30,56 @@ const fixture = JSON.parse(
   readFileSync(join(process.cwd(), 'spec/conformance/plan.json'), 'utf8'),
 ) as { area: string; cases: PlanCase[] }
 
+/**
+ * 与 spec/conformance/plan.json 一一对应的 case id。
+ *
+ * `scripts/check-parity.mjs` 靠下面的 `// @case` 注释静态统计两端覆盖；
+ * 文件末尾的守卫用例保证这份索引与夹具不会漂移。
+ */
+const CASE_IDS = [
+  // @case plan-basic
+  'plan-basic',
+  // @case plan-unmapped
+  'plan-unmapped',
+  // @case plan-empty-target
+  'plan-empty-target',
+  // @case plan-same-name
+  'plan-same-name',
+  // @case plan-duplicate-suffix
+  'plan-duplicate-suffix',
+  // @case plan-suffix-with-extension
+  'plan-suffix-with-extension',
+  // @case plan-suffix-no-extension
+  'plan-suffix-no-extension',
+  // @case plan-case-insensitive-collision
+  'plan-case-insensitive-collision',
+  // @case plan-collision-with-unchanged-file
+  'plan-collision-with-unchanged-file',
+  // @case plan-swap
+  'plan-swap',
+  // @case plan-custom-name
+  'plan-custom-name',
+  // @case plan-custom-illegal
+  'plan-custom-illegal',
+  // @case plan-long-base
+  'plan-long-base',
+  // @case plan-order
+  'plan-order',
+  // @case plan-conflict-skip
+  'plan-conflict-skip',
+  // @case plan-conflict-fail
+  'plan-conflict-fail',
+  // @case plan-duplicate-count
+  'plan-duplicate-count',
+  // @case plan-default-conflict-suffix
+  'plan-default-conflict-suffix',
+  // @case plan-custom-priority
+  'plan-custom-priority',
+  // @case plan-mixed-problems
+  'plan-mixed-problems',
+  // @case plan-skip-unchanged-collision
+  'plan-skip-unchanged-collision',
+] as const
 describe('plan', () => {
   for (const testCase of fixture.cases) {
     it(testCase.id, () => {
@@ -45,8 +95,12 @@ describe('plan', () => {
         problems: result.problems,
         duplicateCount: result.duplicateCount,
       }
-      // @case plan
       expect(actual).toEqual(testCase.expected)
     })
   }
+
+  it('case id 索引与夹具一致', () => {
+    const fixtureIds = fixture.cases.map((item) => item.id)
+    expect([...CASE_IDS]).toEqual(fixtureIds)
+  })
 })

@@ -90,6 +90,50 @@ function loadCase(id: string): ConformanceCase {
   return found
 }
 
+/**
+ * 与 spec/conformance/workflow-rules.json 一一对应的 case id。
+ *
+ * `scripts/check-parity.mjs` 靠下面的 `// @case` 注释静态统计两端覆盖；
+ * 文件末尾的守卫用例保证这份索引与夹具不会漂移。
+ */
+const CASE_IDS = [
+  // @case eval-step1-no-roster
+  'eval-step1-no-roster',
+  // @case eval-step2-no-keyword
+  'eval-step2-no-keyword',
+  // @case eval-step3-no-field
+  'eval-step3-no-field',
+  // @case eval-step4-no-files-folder
+  'eval-step4-no-files-folder',
+  // @case eval-step4-no-files-pasted
+  'eval-step4-no-files-pasted',
+  // @case eval-step5-unmapped
+  'eval-step5-unmapped',
+  // @case eval-step6-always-null
+  'eval-step6-always-null',
+  // @case eval-furthest-reachable
+  'eval-furthest-reachable',
+  // @case eval-clamp
+  'eval-clamp',
+  // @case reset-roster-changed
+  'reset-roster-changed',
+  // @case reset-roster-same-fingerprint
+  'reset-roster-same-fingerprint',
+  // @case reset-roster-keeps-filesource
+  'reset-roster-keeps-filesource',
+  // @case reset-keyword-clears-format-keeps-mappings
+  'reset-keyword-clears-format-keeps-mappings',
+  // @case reset-format-keeps-files-and-mappings
+  'reset-format-keeps-files-and-mappings',
+  // @case reset-filesource-clears-mappings
+  'reset-filesource-clears-mappings',
+  // @case reset-no-forward
+  'reset-no-forward',
+  // @case rules-all-mapped-custom-name
+  'rules-all-mapped-custom-name',
+  // @case reset-roster-from-step1-goes-step2
+  'reset-roster-from-step1-goes-step2',
+] as const
 describe(`工作流规则一致性（${fixture.area}）`, () => {
   it('eval-step1-no-roster：没有花名册时阻塞前进，码为 NO_ROSTER', () => {
     const testCase = loadCase('eval-step1-no-roster')
@@ -135,19 +179,16 @@ describe(`工作流规则一致性（${fixture.area}）`, () => {
 
   it('eval-furthest-reachable：数据齐全时最远可达第 6 步，钳制结果仍是当前步骤', () => {
     const testCase = loadCase('eval-furthest-reachable')
-    // @case eval-furthest-reachable
     expect(evaluate(testCase.input.state)).toEqual(testCase.expected)
   })
 
   it('eval-clamp：停在第 6 步但关键词被清空时钳制回第 2 步，最远可达不压低当前步骤', () => {
     const testCase = loadCase('eval-clamp')
-    // @case eval-clamp
     expect(evaluate(testCase.input.state)).toEqual(testCase.expected)
   })
 
   it('reset-roster-changed：指纹变化时落到第 2 步，清空关键词 / 格式 / 映射', () => {
     const testCase = loadCase('reset-roster-changed')
-    // @case reset-roster-changed
     expect(resetAfterRosterChange(testCase.input.state, testCase.input.nextRoster!)).toEqual(
       testCase.expected,
     )
@@ -155,7 +196,6 @@ describe(`工作流规则一致性（${fixture.area}）`, () => {
 
   it('reset-roster-same-fingerprint：指纹相同（内容相同、来源不同）时返回 null', () => {
     const testCase = loadCase('reset-roster-same-fingerprint')
-    // @case reset-roster-same-fingerprint
     expect(resetAfterRosterChange(testCase.input.state, testCase.input.nextRoster!)).toEqual(
       testCase.expected,
     )
@@ -163,7 +203,6 @@ describe(`工作流规则一致性（${fixture.area}）`, () => {
 
   it('reset-roster-keeps-filesource：替换花名册保留第 4 步的文件来源', () => {
     const testCase = loadCase('reset-roster-keeps-filesource')
-    // @case reset-roster-keeps-filesource
     expect(resetAfterRosterChange(testCase.input.state, testCase.input.nextRoster!)).toEqual(
       testCase.expected,
     )
@@ -171,7 +210,6 @@ describe(`工作流规则一致性（${fixture.area}）`, () => {
 
   it('reset-keyword-clears-format-keeps-mappings：改关键词退到第 3 步，清空格式、保留映射', () => {
     const testCase = loadCase('reset-keyword-clears-format-keeps-mappings')
-    // @case reset-keyword-clears-format-keeps-mappings
     expect(resetAfterKeywordChange(testCase.input.state, testCase.input.keywords!)).toEqual(
       testCase.expected,
     )
@@ -179,7 +217,6 @@ describe(`工作流规则一致性（${fixture.area}）`, () => {
 
   it('reset-format-keeps-files-and-mappings：改格式退到第 4 步，文件清单与映射都保留', () => {
     const testCase = loadCase('reset-format-keeps-files-and-mappings')
-    // @case reset-format-keeps-files-and-mappings
     expect(resetAfterFormatChange(testCase.input.state, testCase.input.segments!)).toEqual(
       testCase.expected,
     )
@@ -187,7 +224,6 @@ describe(`工作流规则一致性（${fixture.area}）`, () => {
 
   it('reset-filesource-clears-mappings：更换文件来源退到第 5 步，清空映射、保留关键词与格式', () => {
     const testCase = loadCase('reset-filesource-clears-mappings')
-    // @case reset-filesource-clears-mappings
     expect(resetAfterFileSourceChange(testCase.input.state, testCase.input.fileSource!)).toEqual(
       testCase.expected,
     )
@@ -195,7 +231,6 @@ describe(`工作流规则一致性（${fixture.area}）`, () => {
 
   it('reset-no-forward：重置只回退、不自动前进，停在第 2 步改关键词仍是第 2 步', () => {
     const testCase = loadCase('reset-no-forward')
-    // @case reset-no-forward
     expect(resetAfterKeywordChange(testCase.input.state, testCase.input.keywords!)).toEqual(
       testCase.expected,
     )
@@ -203,7 +238,6 @@ describe(`工作流规则一致性（${fixture.area}）`, () => {
 
   it('rules-all-mapped-custom-name：自定义名称（rowIndex = -1）也算已映射', () => {
     const testCase = loadCase('rules-all-mapped-custom-name')
-    // @case rules-all-mapped-custom-name
     expect(evaluate(testCase.input.state)).toEqual(testCase.expected)
   })
 
@@ -233,9 +267,12 @@ describe('工作流规则：单个原语与 spec 一致', () => {
 
   it('furthestReachableStep 与 clampStepToData 各自独立表达「能到哪」与「该停哪」', () => {
     const testCase = loadCase('eval-clamp')
-    // @case eval-clamp
     expect(furthestReachableStep(testCase.input.state)).toBe(6)
-    // @case eval-clamp
     expect(clampStepToData(testCase.input.state)).toBe(2)
+  })
+
+  it('case id 索引与夹具一致', () => {
+    const fixtureIds = fixture.cases.map((item) => item.id)
+    expect([...CASE_IDS]).toEqual(fixtureIds)
   })
 })

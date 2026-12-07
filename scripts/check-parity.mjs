@@ -55,7 +55,10 @@ function collect(ids, dir, pattern) {
   const files = walkFiles(dir, { extensions: ['.ts', '.rs'] }).filter((file) => pattern.test(relative(dir, file).replace(/\\/g, '/')))
   for (const file of files) {
     const text = readText(file) || ''
-    const patterns = [/\/\/\s*@case\s+([A-Za-z0-9._-]+)/g, /#\[case\(\s*"([^"]+)"\s*\)\]/g]
+    const patterns = [
+      /\/\/\s*@case\s+([A-Za-z0-9._-]+)/g,
+      /#\[case\(\s*"([^"]+)"\s*\)\]/g,
+    ]
     for (const regex of patterns) {
       let match
       while ((match = regex.exec(text)) !== null) found.add(match[1])

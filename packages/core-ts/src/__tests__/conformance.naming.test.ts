@@ -26,6 +26,36 @@ const fixture = JSON.parse(
   readFileSync(join(process.cwd(), 'spec/conformance/naming.json'), 'utf8'),
 ) as { area: string; cases: NamingCase[] }
 
+/**
+ * 与 spec/conformance/naming.json 一一对应的 case id。
+ *
+ * `scripts/check-parity.mjs` 靠下面的 `// @case` 注释静态统计两端覆盖；
+ * 文件末尾的守卫用例保证这份索引与夹具不会漂移。
+ */
+const CASE_IDS = [
+  // @case name-basic
+  'name-basic',
+  // @case name-trailing-separator
+  'name-trailing-separator',
+  // @case name-missing-field
+  'name-missing-field',
+  // @case name-illegal-chars
+  'name-illegal-chars',
+  // @case name-whitespace-collapse
+  'name-whitespace-collapse',
+  // @case name-trim-dots
+  'name-trim-dots',
+  // @case name-truncate-120-codepoints
+  'name-truncate-120-codepoints',
+  // @case name-empty-result
+  'name-empty-result',
+  // @case name-preview-duplicates
+  'name-preview-duplicates',
+  // @case name-field-trim
+  'name-field-trim',
+  // @case name-no-segments
+  'name-no-segments',
+] as const
 describe('naming', () => {
   for (const testCase of fixture.cases) {
     it(testCase.id, () => {
@@ -44,8 +74,12 @@ describe('naming', () => {
       } else {
         actual = { newName: buildNewName(input.segments ?? [], input.values ?? {}) }
       }
-      // @case naming
       expect(actual).toEqual(testCase.expected)
     })
   }
+
+  it('case id 索引与夹具一致', () => {
+    const fixtureIds = fixture.cases.map((item) => item.id)
+    expect([...CASE_IDS]).toEqual(fixtureIds)
+  })
 })

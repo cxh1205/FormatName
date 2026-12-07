@@ -70,11 +70,12 @@ for (const file of walkFiles(join(root, 'src'), { extensions: ['.ts', '.vue', '.
   }
 }
 
-// packages/core-ts 是纯逻辑
+// packages/core-ts 是纯逻辑（测试目录允许读夹具文件）
 const coreTs = join(root, 'packages', 'core-ts')
 if (existsSync(coreTs)) {
   for (const file of walkFiles(coreTs, { extensions: ['.ts', '.tsx'] })) {
     const rel = relative(root, file).replace(/\\/g, '/')
+    if (rel.includes('/__tests__/')) continue
     const raw = readText(file) || ''
     const text = stripComments(raw)
     for (const spec of importSpecifiers(text)) {
@@ -91,10 +92,10 @@ if (existsSync(coreTs)) {
   }
 }
 
-// crates/core 不允许出现 cfg(target_os)
-const cratesCore = join(root, 'crates', 'core')
-if (existsSync(cratesCore)) {
-  for (const file of walkFiles(cratesCore, { extensions: ['.rs'] })) {
+// crates/core 不允许出现 cfg(target_os)（只检查 src/，测试允许读夹具文件）
+const cratesCoreSrc = join(root, 'crates', 'core', 'src')
+if (existsSync(cratesCoreSrc)) {
+  for (const file of walkFiles(cratesCoreSrc, { extensions: ['.rs'] })) {
     const rel = relative(root, file).replace(/\\/g, '/')
     const text = readText(file) || ''
     if (/cfg\s*\(\s*target_os/.test(text)) {

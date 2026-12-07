@@ -70,58 +70,89 @@ function loadCase(id: string): ConformanceCase {
   return found
 }
 
+/**
+ * 与 spec/conformance/state-schema.json 一一对应的 case id。
+ *
+ * `scripts/check-parity.mjs` 靠下面的 `// @case` 注释静态统计两端覆盖；
+ * 文件末尾的守卫用例保证这份索引与夹具不会漂移。
+ */
+const CASE_IDS = [
+  // @case sanitize-ok
+  'sanitize-ok',
+  // @case sanitize-version-mismatch
+  'sanitize-version-mismatch',
+  // @case sanitize-not-object
+  'sanitize-not-object',
+  // @case sanitize-bad-step
+  'sanitize-bad-step',
+  // @case sanitize-roster-row-width
+  'sanitize-roster-row-width',
+  // @case sanitize-roster-source-unknown
+  'sanitize-roster-source-unknown',
+  // @case sanitize-segments
+  'sanitize-segments',
+  // @case sanitize-filesource
+  'sanitize-filesource',
+  // @case sanitize-mappings
+  'sanitize-mappings',
+  // @case migrate-v1-to-v2
+  'migrate-v1-to-v2',
+  // @case revision-increment
+  'revision-increment',
+  // @case conflict-detected
+  'conflict-detected',
+  // @case sanitize-version-missing-null
+  'sanitize-version-missing-null',
+  // @case sanitize-revision-invalid
+  'sanitize-revision-invalid',
+  // @case sanitize-updated-at-invalid
+  'sanitize-updated-at-invalid',
+  // @case sanitize-roster-invalid
+  'sanitize-roster-invalid',
+] as const
 describe(`状态净化 / 迁移一致性（${fixture.area}）`, () => {
   it('sanitize-ok：v2 合法状态逐字段原样保留', () => {
     const testCase = loadCase('sanitize-ok')
-    // @case sanitize-ok
     expect(sanitizeState(testCase.input.state)).toEqual(testCase.expected)
   })
 
   it('sanitize-version-mismatch：版本 99 属未知版本，整份丢弃为 null', () => {
     const testCase = loadCase('sanitize-version-mismatch')
-    // @case sanitize-version-mismatch
     expect(sanitizeState(testCase.input.state)).toEqual(testCase.expected)
   })
 
   it('sanitize-not-object：输入不是普通对象时返回 null', () => {
     const testCase = loadCase('sanitize-not-object')
-    // @case sanitize-not-object
     expect(sanitizeState(testCase.input.state)).toEqual(testCase.expected)
   })
 
   it('sanitize-bad-step：step 越界回退为 1', () => {
     const testCase = loadCase('sanitize-bad-step')
-    // @case sanitize-bad-step
     expect(sanitizeState(testCase.input.state)).toEqual(testCase.expected)
   })
 
   it('sanitize-roster-row-width：行宽按表头宽度补齐 / 截断', () => {
     const testCase = loadCase('sanitize-roster-row-width')
-    // @case sanitize-roster-row-width
     expect(sanitizeState(testCase.input.state)).toEqual(testCase.expected)
   })
 
   it('sanitize-roster-source-unknown：未知 source 回退 clipboard-text', () => {
     const testCase = loadCase('sanitize-roster-source-unknown')
-    // @case sanitize-roster-source-unknown
     expect(sanitizeState(testCase.input.state)).toEqual(testCase.expected)
   })
 
   it('sanitize-segments：非法段丢弃，缺 id 时按 kind-原始下标确定性补齐', () => {
     const testCase = loadCase('sanitize-segments')
-    // @case sanitize-segments
     expect(sanitizeState(testCase.input.state)).toEqual(testCase.expected)
   })
 
   it('sanitize-filesource：mode 回退、entries 过滤空串、可选键不写', () => {
     const testCase = loadCase('sanitize-filesource')
-    // @case sanitize-filesource
     expect(sanitizeState(testCase.input.state)).toEqual(testCase.expected)
   })
 
   it('sanitize-mappings：fileName 非空、rowIndex 有限数、customName 非空才保留', () => {
     const testCase = loadCase('sanitize-mappings')
-    // @case sanitize-mappings
     expect(sanitizeState(testCase.input.state)).toEqual(testCase.expected)
   })
 
@@ -133,37 +164,31 @@ describe(`状态净化 / 迁移一致性（${fixture.area}）`, () => {
 
   it('revision-increment：净化不改写 revision 与 updatedAt', () => {
     const testCase = loadCase('revision-increment')
-    // @case revision-increment
     expect(sanitizeState(testCase.input.state)).toEqual(testCase.expected)
   })
 
   it('conflict-detected：净化保留磁盘上的 revision（9），不得改小', () => {
     const testCase = loadCase('conflict-detected')
-    // @case conflict-detected
     expect(sanitizeState(testCase.input.state)).toEqual(testCase.expected)
   })
 
   it('sanitize-version-missing-null：缺 version 字段按未知版本丢弃为 null', () => {
     const testCase = loadCase('sanitize-version-missing-null')
-    // @case sanitize-version-missing-null
     expect(sanitizeState(testCase.input.state)).toEqual(testCase.expected)
   })
 
   it('sanitize-revision-invalid：revision 非法回退 0，updatedAt 非字符串回退空串', () => {
     const testCase = loadCase('sanitize-revision-invalid')
-    // @case sanitize-revision-invalid
     expect(sanitizeState(testCase.input.state)).toEqual(testCase.expected)
   })
 
   it('sanitize-updated-at-invalid：updatedAt 形状不合法回退空串', () => {
     const testCase = loadCase('sanitize-updated-at-invalid')
-    // @case sanitize-updated-at-invalid
     expect(sanitizeState(testCase.input.state)).toEqual(testCase.expected)
   })
 
   it('sanitize-roster-invalid：花名册非法时整份丢弃为 null（不是回退成空表）', () => {
     const testCase = loadCase('sanitize-roster-invalid')
-    // @case sanitize-roster-invalid
     expect(sanitizeState(testCase.input.state)).toEqual(testCase.expected)
   })
 
@@ -253,5 +278,10 @@ describe('状态净化的白盒补充', () => {
     expect(next.updatedAt).toBe('2026-02-04T00:00:00.000Z')
     expect(next.step).toBe(state.step)
     expect(state.revision).toBe(7)
+  })
+
+  it('case id 索引与夹具一致', () => {
+    const fixtureIds = fixture.cases.map((item) => item.id)
+    expect([...CASE_IDS]).toEqual(fixtureIds)
   })
 })

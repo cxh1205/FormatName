@@ -69,12 +69,126 @@ function run(testCase: FileListCase): unknown {
   throw new Error(`夹具 ${testCase.id} 的输入形状无法识别`)
 }
 
+/**
+ * 与 spec/conformance/file-list.json 一一对应的 case id。
+ *
+ * `scripts/check-parity.mjs` 靠下面的 `// @case` 注释静态统计两端覆盖；
+ * 文件末尾的守卫用例保证这份索引与夹具不会漂移。
+ */
+const CASE_IDS = [
+  // @case filelist-split-and-trim
+  'filelist-split-and-trim',
+  // @case filelist-blank-lines
+  'filelist-blank-lines',
+  // @case filelist-crlf
+  'filelist-crlf',
+  // @case filelist-cr-only
+  'filelist-cr-only',
+  // @case filelist-path-prefix
+  'filelist-path-prefix',
+  // @case filelist-dedupe
+  'filelist-dedupe',
+  // @case filelist-empty-input
+  'filelist-empty-input',
+  // @case filelist-basename-posix
+  'filelist-basename-posix',
+  // @case filelist-basename-windows
+  'filelist-basename-windows',
+  // @case filelist-basename-plain
+  'filelist-basename-plain',
+  // @case filelist-basename-blank
+  'filelist-basename-blank',
+  // @case filelist-basename-trailing-separator
+  'filelist-basename-trailing-separator',
+  // @case filelist-extension
+  'filelist-extension',
+  // @case filelist-extension-no-dot
+  'filelist-extension-no-dot',
+  // @case filelist-extension-leading-dot
+  'filelist-extension-leading-dot',
+  // @case filelist-extension-trailing-dot
+  'filelist-extension-trailing-dot',
+  // @case filelist-extension-multi-dot
+  'filelist-extension-multi-dot',
+  // @case filelist-strip-extension
+  'filelist-strip-extension',
+  // @case filelist-strip-extension-multi-dot
+  'filelist-strip-extension-multi-dot',
+  // @case filelist-strip-extension-no-dot
+  'filelist-strip-extension-no-dot',
+  // @case filelist-strip-extension-leading-dot
+  'filelist-strip-extension-leading-dot',
+  // @case filelist-strip-extension-trailing-dot
+  'filelist-strip-extension-trailing-dot',
+  // @case filelist-format-bytes
+  'filelist-format-bytes',
+  // @case filelist-format-bytes-kb
+  'filelist-format-bytes-kb',
+  // @case filelist-format-bytes-mb
+  'filelist-format-bytes-mb',
+  // @case filelist-format-bytes-unknown
+  'filelist-format-bytes-unknown',
+  // @case naturalsort-basic
+  'naturalsort-basic',
+  // @case naturalsort-numeric-in-cjk
+  'naturalsort-numeric-in-cjk',
+  // @case naturalsort-number-before-text
+  'naturalsort-number-before-text',
+  // @case naturalsort-leading-zeros
+  'naturalsort-leading-zeros',
+  // @case naturalsort-case
+  'naturalsort-case',
+  // @case naturalsort-case-order
+  'naturalsort-case-order',
+  // @case naturalsort-cjk
+  'naturalsort-cjk',
+  // @case naturalsort-stability
+  'naturalsort-stability',
+  // @case naturalsort-sort-by-field
+  'naturalsort-sort-by-field',
+  // @case naturalsort-chunk-count
+  'naturalsort-chunk-count',
+  // @case naturalsort-equal
+  'naturalsort-equal',
+  // @case filename-illegal-chars
+  'filename-illegal-chars',
+  // @case filename-illegal-chars-all
+  'filename-illegal-chars-all',
+  // @case filename-illegal-chars-mixed
+  'filename-illegal-chars-mixed',
+  // @case filename-illegal-chars-none
+  'filename-illegal-chars-none',
+  // @case filename-control-chars
+  'filename-control-chars',
+  // @case filename-display-char
+  'filename-display-char',
+  // @case filename-illegal-chars-label
+  'filename-illegal-chars-label',
+  // @case filename-has-illegal-chars
+  'filename-has-illegal-chars',
+  // @case filename-has-illegal-chars-false
+  'filename-has-illegal-chars-false',
+  // @case filename-column-issues
+  'filename-column-issues',
+  // @case filename-column-issues-empty
+  'filename-column-issues-empty',
+  // @case filename-column-issues-no-rows
+  'filename-column-issues-no-rows',
+  // @case filename-column-issues-missing-cell
+  'filename-column-issues-missing-cell',
+  // @case filename-column-issues-duplicate-header
+  'filename-column-issues-duplicate-header',
+] as const
 describe('file-list', () => {
   for (const testCase of fixture.cases) {
     it(testCase.id, () => {
       const actual = run(testCase)
-      // @case file-list
       expect(actual).toEqual(testCase.expected)
     })
   }
+
+  it('case id 索引与夹具一致', () => {
+    const fixtureIds = fixture.cases.map((item) => item.id)
+    expect([...CASE_IDS]).toEqual(fixtureIds)
+  })
 })

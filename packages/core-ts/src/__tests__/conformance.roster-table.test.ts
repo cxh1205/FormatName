@@ -20,6 +20,28 @@ const fixture = JSON.parse(
   readFileSync(join(process.cwd(), 'spec/conformance/roster-table.json'), 'utf8'),
 ) as { area: string; cases: RosterTableCase[] }
 
+/**
+ * 与 spec/conformance/roster-table.json 一一对应的 case id。
+ *
+ * `scripts/check-parity.mjs` 靠下面的 `// @case` 注释静态统计两端覆盖；
+ * 文件末尾的守卫用例保证这份索引与夹具不会漂移。
+ */
+const CASE_IDS = [
+  // @case table-basic
+  'table-basic',
+  // @case table-no-header
+  'table-no-header',
+  // @case table-ragged
+  'table-ragged',
+  // @case table-trailing-empty
+  'table-trailing-empty',
+  // @case table-all-empty
+  'table-all-empty',
+  // @case table-dup-headers
+  'table-dup-headers',
+  // @case table-header-only
+  'table-header-only',
+] as const
 describe('roster-table', () => {
   for (const testCase of fixture.cases) {
     it(testCase.id, () => {
@@ -28,8 +50,12 @@ describe('roster-table', () => {
         testCase.input.hasHeader,
         testCase.input.source,
       )
-      // @case roster-table
       expect(actual).toEqual(testCase.expected)
     })
   }
+
+  it('case id 索引与夹具一致', () => {
+    const fixtureIds = fixture.cases.map((item) => item.id)
+    expect([...CASE_IDS]).toEqual(fixtureIds)
+  })
 })
