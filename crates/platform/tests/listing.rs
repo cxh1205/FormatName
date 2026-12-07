@@ -221,3 +221,13 @@ fn 目录不存在时报错() {
     assert_eq!(error.code(), "NOT_FOUND");
     fs::remove_dir_all(&dir).ok();
 }
+
+#[test]
+fn 探测已安装桌面版不会崩溃() {
+    // 没装过就是 None；装过则字段要完整。
+    if let Some(app) = formatname_platform::discovery::detect_app() {
+        assert_eq!(app.name, "FormatName");
+        assert!(!app.exe.as_os_str().is_empty());
+        assert!(!app.source.is_empty());
+    }
+}

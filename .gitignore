@@ -10,8 +10,6 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
-cli/dist
-cli/.build
 *.local
 
 # 本地升级手册（一次性迁移计划，不纳入版本库）

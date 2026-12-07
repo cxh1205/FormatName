@@ -6,8 +6,6 @@
     "scripts": {
         "dev": "vite",
         "build": "vue-tsc -b && vite build",
-        "build:cli": "node cli/build.mjs",
-        "typecheck:cli": "tsc -p cli/tsconfig.json",
         "preview": "vite preview",
         "test": "vitest",
         "test:run": "vitest run",
@@ -32,13 +30,12 @@
     },
     "devDependencies": {
         "@tauri-apps/cli": "^2.13.0",
-        "@types/node": "^26.6.6",
+        "@types/node": "^26.6.11",
         "@types/papaparse": "^5.5.2",
         "@vitejs/plugin-vue": "^6.0.11",
         "@vue/test-utils": "^2.6.0",
         "@vue/tsconfig": "^0.9.1",
         "jsdom": "^31.0.1",
-        "postject": "1.0.0-alpha.6",
         "typescript": "~6.0.3",
         "vite": "^8.4.0",
         "vitest": "^5.1.2",
