@@ -10,7 +10,14 @@
         "typecheck:cli": "tsc -p cli/tsconfig.json",
         "preview": "vite preview",
         "test": "vitest",
-        "test:run": "vitest run"
+        "test:run": "vitest run",
+        "parity": "node scripts/run-parity.mjs",
+        "check:boundaries": "node scripts/check-boundaries.mjs",
+        "check:version": "node scripts/check-version.mjs",
+        "check:parity": "node scripts/check-parity.mjs",
+        "check:skill": "node scripts/check-skill.mjs",
+        "check:docs": "node scripts/check-docs.mjs",
+        "check:size": "node scripts/check-size.mjs"
     },
     "dependencies": {
         "@tauri-apps/api": "^2.13.0",

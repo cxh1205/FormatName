@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: [master, dev3]
+  pull_request:
+    branches: [master, dev3]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: 校验（Node + Rust）
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: 安装 Rust 工具链
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: 缓存 Rust 构建
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './ -> target'
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 架构边界检查
+        run: node scripts/check-boundaries.mjs --warn
+
+      - name: 版本一致性检查
+        run: node scripts/check-version.mjs --warn
+
+      - name: 一致性夹具覆盖检查
+        run: node scripts/check-parity.mjs --warn
+
+      - name: skill 规范检查
+        run: node scripts/check-skill.mjs --warn
+
+      - name: 文档一致性检查
+        run: node scripts/check-docs.mjs --warn --no-terminology
+
+      - name: 代码格式检查
+        run: cargo fmt --all --check
+
+      - name: 静态检查
+        run: cargo clippy --workspace -- -D warnings
+
+      - name: Rust 测试
+        run: cargo test --workspace
+
+      - name: 前端测试
+        run: pnpm test:run
+
+      - name: 前端构建
+        run: pnpm build
