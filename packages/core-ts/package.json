@@ -1,0 +1,16 @@
+{
+  "name": "@formatname/core-ts",
+  "version": "3.1.1",
+  "private": true,
+  "type": "module",
+  "description": "FormatName 网页端引擎的纯逻辑实现：零 DOM、零平台 API、零文案，与 crates/core 同构",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "types": "./src/index.ts",
+  "dependencies": {
+    "papaparse": "^5.7.1",
+    "xlsx": "^0.18.5"
+  }
+}

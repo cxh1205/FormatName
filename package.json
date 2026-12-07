@@ -20,6 +20,7 @@
         "check:size": "node scripts/check-size.mjs"
     },
     "dependencies": {
+        "@formatname/core-ts": "workspace:*",
         "@tauri-apps/api": "^2.13.0",
         "@tauri-apps/plugin-dialog": "2.9.0",
         "@tauri-apps/plugin-os": "^2.4.0",

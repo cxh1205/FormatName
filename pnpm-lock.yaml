@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@formatname/core-ts':
+        specifier: workspace:*
+        version: link:packages/core-ts
       '@tauri-apps/api':
         specifier: ^2.13.0
         version: 2.13.0
@@ -69,6 +72,15 @@ importers:
       vue-tsc:
         specifier: ^3.3.14
         version: 3.3.14(typescript@6.0.3)
+
+  packages/core-ts:
+    dependencies:
+      papaparse:
+        specifier: ^5.7.1
+        version: 5.7.1
+      xlsx:
+        specifier: ^0.18.5
+        version: 0.18.5
 
 packages:
 
