@@ -97,7 +97,7 @@ if (cliSpec && Array.isArray(cliSpec.commands)) {
   problems.push('缺少 spec/cli-commands.json，无法校验命令名')
 }
 
-const bodies = [text]
+const bodies = [frontmatterMatch ? text.slice(frontmatterMatch[0].length) : text]
 for (const name of referenceFiles) bodies.push(readText(join(referencesDir, name)) || '')
 for (const body of bodies) {
   const stripped = body.replace(/```[\s\S]*?```/g, ' ').replace(/`[^`]*`/g, ' ')

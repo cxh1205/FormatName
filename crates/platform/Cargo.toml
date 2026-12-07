@@ -1,0 +1,24 @@
+[package]
+name = "formatname-platform"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "FormatName 的平台层：数据目录、状态文件、列目录、重命名、安装版探测与产物链接"
+
+[lib]
+name = "formatname_platform"
+path = "src/lib.rs"
+
+[dependencies]
+formatname-core = { path = "../core" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+walkdir = "2"
+globset = "0.4"
+dirs = "7"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56"

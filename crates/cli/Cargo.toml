@@ -1,0 +1,20 @@
+[package]
+name = "fmn"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "FormatName 命令行工具：与桌面端共享同一套领域规则"
+
+[[bin]]
+name = "fmn"
+path = "src/main.rs"
+
+[dependencies]
+formatname-core = { path = "../core" }
+formatname-platform = { path = "../platform" }
+clap = { version = "4", features = ["derive"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+base64 = "0.22"
