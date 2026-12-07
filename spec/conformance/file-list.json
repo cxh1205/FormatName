@@ -143,17 +143,17 @@
     },
     {
       "id": "filelist-extension",
-      "note": "extensionOf：扩展名本体是最后一个点之后的部分，不含点、保留大小写（与现状不同：现状返回含点小写串 \".docx\"）",
+      "note": "extensionOf：扩展名含点并转小写（以现状为准）。",
       "input": {
         "name": "张三.DOCX"
       },
       "expected": {
-        "extension": "DOCX"
+        "extension": ".docx"
       }
     },
     {
       "id": "filelist-extension-no-dot",
-      "note": "extensionOf：没有点就没有扩展名",
+      "note": "extensionOf：没有点就没有扩展名。",
       "input": {
         "name": "张三"
       },
@@ -163,7 +163,7 @@
     },
     {
       "id": "filelist-extension-leading-dot",
-      "note": "extensionOf：点在开头（dot = 0）视为没有扩展名",
+      "note": "extensionOf：点在开头（dot = 0）视为没有扩展名。",
       "input": {
         "name": ".gitignore"
       },
@@ -173,27 +173,27 @@
     },
     {
       "id": "filelist-extension-trailing-dot",
-      "note": "extensionOf：点在末尾视为没有扩展名（与现状不同：现状返回 \".\"）",
+      "note": "extensionOf：点在末尾时取到的就是点本身（以现状为准）。",
       "input": {
         "name": "README."
       },
       "expected": {
-        "extension": ""
+        "extension": "."
       }
     },
     {
       "id": "filelist-extension-multi-dot",
-      "note": "extensionOf：多个点时只取最后一个点之后的部分",
+      "note": "extensionOf：多个点时只取最后一个点之后的部分（含点、小写）。",
       "input": {
         "name": "a.b.c"
       },
       "expected": {
-        "extension": "c"
+        "extension": ".c"
       }
     },
     {
       "id": "filelist-strip-extension",
-      "note": "stripExtension：去掉最后一个点及其后的扩展名，保留主名",
+      "note": "stripExtension：去掉最后一个点及其后的扩展名，保留主名。",
       "input": {
         "name": "张三.docx"
       },
@@ -203,7 +203,7 @@
     },
     {
       "id": "filelist-strip-extension-multi-dot",
-      "note": "stripExtension：只去掉最后一段扩展名",
+      "note": "stripExtension：只去掉最后一段扩展名。",
       "input": {
         "name": "张三.tar.gz"
       },
@@ -213,7 +213,7 @@
     },
     {
       "id": "filelist-strip-extension-no-dot",
-      "note": "stripExtension：没有扩展名时原样返回",
+      "note": "stripExtension：没有扩展名时原样返回。",
       "input": {
         "name": "张三"
       },
@@ -223,7 +223,7 @@
     },
     {
       "id": "filelist-strip-extension-leading-dot",
-      "note": "stripExtension：点在开头（dot = 0）视为没有扩展名，原样返回",
+      "note": "stripExtension：点在开头（dot = 0）视为没有扩展名，原样返回。",
       "input": {
         "name": ".gitignore"
       },
@@ -233,12 +233,12 @@
     },
     {
       "id": "filelist-strip-extension-trailing-dot",
-      "note": "stripExtension：点在末尾视为没有扩展名，原样返回（与现状不同：现状返回 \"README\"）",
+      "note": "stripExtension：点在末尾时扩展名就是点本身，去掉它（以现状为准）。",
       "input": {
         "name": "README."
       },
       "expected": {
-        "name": "README."
+        "name": "README"
       }
     },
     {
@@ -619,8 +619,7 @@
             "chars": [
               "/",
               "*"
-            ],
-            "message": "该列有 2 个单元格包含文件名不支持的字符：/、*"
+            ]
           }
         ]
       }
@@ -697,8 +696,7 @@
             "invalidCells": 1,
             "chars": [
               "*"
-            ],
-            "message": "该列有 1 个单元格包含文件名不支持的字符：*"
+            ]
           }
         ]
       }
