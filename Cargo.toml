@@ -1,0 +1,28 @@
+[workspace]
+resolver = "2"
+members = ["crates/core", "src-tauri"]
+
+[workspace.package]
+version = "3.1.1"
+edition = "2024"
+rust-version = "1.92"
+license = "MIT"
+repository = "https://github.com/cxh1205/FormatName"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+calamine = "0.31"
+csv = "1"
+regex = "1"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = true
+opt-level = "s"
+
+[profile.preview]
+inherits = "release"
+lto = "thin"
+codegen-units = 16

@@ -1,8 +1,8 @@
 [package]
 name = "app"
 version = "0.1.0"
-description = "A Tauri App"
-authors = ["you"]
+description = "FormatName 桌面端外壳（薄命令层）"
+authors = ["cxh1205"]
 license = ""
 repository = ""
 edition = "2024"
@@ -25,8 +25,3 @@ tauri = { version = "2.13.0", features = [] }
 tauri-plugin-log = "2"
 tauri-plugin-os = "2"
 tauri-plugin-dialog = "2"
-
-[profile.preview]
-inherits = "release"
-lto = "thin"          # 比 fat LTO 快很多
-codegen-units = 16    # 允许更多并行代码生成

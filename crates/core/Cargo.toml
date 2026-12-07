@@ -1,0 +1,19 @@
+[package]
+name = "formatname-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "FormatName 的纯领域逻辑：花名册规范化、关键词推荐、匹配、命名、计划、shell 命令与工作流规则"
+
+[lib]
+name = "formatname_core"
+path = "src/lib.rs"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+calamine = { workspace = true }
+csv = { workspace = true }
+regex = { workspace = true }
