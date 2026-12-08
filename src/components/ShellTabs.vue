@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { onClickOutside } from '@vueuse/core'
-import { shellGroups, shellLabel, type ShellKind } from '../lib/shell'
+import { shellGroups, shellLabel, type ShellKind } from '../lib/ui/shell'
 import { useShell } from '../composables/useShell'
 import { t } from '../i18n'
 

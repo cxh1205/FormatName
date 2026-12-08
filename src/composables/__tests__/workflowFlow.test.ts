@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { createEmptyWorkflow, saveWorkflowState } from '../../lib/backend'
-import { rosterFingerprint } from '../../lib/workflowRules'
-import { STATE_SCHEMA_VERSION, type RosterData, type WorkflowState } from '../../lib/types'
+import { engine } from '../../engine'
+import { STATE_SCHEMA_VERSION, type RosterData, type WorkflowState } from '../../engine/contract'
 import { initializeWorkflow, resetWorkflow, useWorkflow } from '../useWorkflow'
 
 const roster: RosterData = {
@@ -83,10 +82,9 @@ describe('六步走通', () => {
 describe('启动恢复', () => {
   it('恢复上次进度，并把没有数据支撑的步骤钳制回来', async () => {
     const saved: WorkflowState = {
-      ...createEmptyWorkflow(),
       step: 6,
       roster,
-      rosterFingerprint: rosterFingerprint(roster),
+      rosterFingerprint: await engine.rosterFingerprint(roster),
       selectedKeywords: ['姓名'],
       formatSegments: [{ id: 'f1', kind: 'field', value: '姓名' }],
       fileSource: { mode: 'pasted-list', pastedText: '张三的作业.docx', entries: ['张三的作业.docx'] },
@@ -95,7 +93,7 @@ describe('启动恢复', () => {
       revision: 0,
       updatedAt: '',
     }
-    await saveWorkflowState(saved)
+    await engine.saveState(saved)
 
     await initializeWorkflow()
     const flow = useWorkflow()

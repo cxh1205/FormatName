@@ -1,7 +1,7 @@
 import { computed } from 'vue'
 import { useStorage } from '@vueuse/core'
-import { detectOS, type OSKind } from '../lib/platform'
-import { defaultShellFor, isShellKind, type ShellKind } from '../lib/shell'
+import { detectOS, type OSKind } from '../engine/shared/platform'
+import { defaultShellFor, isShellKind, type ShellKind } from '../lib/ui/shell'
 
 /** 当前生效的 shell。 */
 const activeStored = useStorage<string>('formatname.shell', defaultShellFor(detectOS()))

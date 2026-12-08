@@ -14,7 +14,8 @@ use crate::text;
 use crate::types::{RosterColumnStats, RosterData};
 
 /// 单列里重复出现的取值及次数。
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct DuplicateValueGroup {
     /// 取值原文（已裁掉首尾空白）。
     pub value: String,

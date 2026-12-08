@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { VueDraggable } from 'vue-draggable-plus'
 import FormatDraggable from '../FormatDraggable.vue'
-import type { FormatSegment } from '../../lib/types'
+import type { FormatSegment } from '../../engine/contract'
 
 const segments: FormatSegment[] = [
   { id: 'f1', kind: 'field', value: '姓名' },

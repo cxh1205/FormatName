@@ -4,7 +4,7 @@ import StepPanel from '../StepPanel.vue'
 import CommandPanel from '../CommandPanel.vue'
 import { useExecution } from '../../composables/useExecution'
 import { useFileSource } from '../../composables/useFileSource'
-import { copyText } from '../../lib/clipboard'
+import { copyText } from '../../engine/shared/clipboard'
 import { useI18n } from '../../i18n'
 import { messageOf } from '../../i18n/messages'
 

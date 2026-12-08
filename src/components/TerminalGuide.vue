@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { OSKind } from '../lib/platform'
-import { terminalGuide } from '../lib/shell'
+import type { OSKind } from '../engine/shared/platform'
+import { terminalGuide } from '../lib/ui/shell'
 import { t } from '../i18n'
 
 const props = defineProps<{ os: OSKind }>()

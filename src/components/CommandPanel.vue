@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { copyText } from '../lib/clipboard'
+import { copyText } from '../engine/shared/clipboard'
 import { useShell } from '../composables/useShell'
 import ShellTabs from './ShellTabs.vue'
 import TerminalGuide from './TerminalGuide.vue'

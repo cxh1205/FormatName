@@ -10,9 +10,9 @@ import {
   rosterToTable,
   splitNonEmptyLines,
   tableToRoster,
-} from '../roster'
-import { parseHtmlTable } from '../../engine/shared/htmlTable'
-import { parseXlsxArrayBuffer } from '../xlsx'
+} from '@formatname/core-ts/roster'
+import { parseHtmlTable } from '../htmlTable'
+import { parseXlsxArrayBuffer } from '@formatname/core-ts/xlsx'
 
 describe('splitNonEmptyLines', () => {
   it('按行拆分并去掉空行与首尾空白', () => {

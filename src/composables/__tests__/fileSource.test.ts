@@ -1,32 +1,44 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { listFiles } from '../../lib/backend'
 import { useFileSource } from '../useFileSource'
 import { resetWorkflow } from '../useWorkflow'
 
-vi.mock('../../lib/backend', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../lib/backend')>()
-  return { ...actual, listFiles: vi.fn() }
-})
+// 网页端引擎不支持列目录；这里用一个 fake engine 覆盖「桌面端读目录」这条路径。
+const listFolder = vi.fn()
 
-const mockedListFiles = vi.mocked(listFiles)
+vi.mock('../../engine', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../engine')>()
+  const base = actual.createWebEngine()
+  const fake = new Proxy(base, {
+    get(target, property) {
+      if (property === 'capabilities') {
+        return { ...target.capabilities, listFolder: true }
+      }
+      if (property === 'listFolder') return listFolder
+      const value = Reflect.get(target, property)
+      return typeof value === 'function' ? value.bind(target) : value
+    },
+  })
+  return { ...actual, engine: fake }
+})
 
 beforeEach(async () => {
   await resetWorkflow()
-  mockedListFiles.mockReset()
+  listFolder.mockReset()
 })
 
 describe('useFileSource.applyFolderPath', () => {
   it('路径有效时读取文件清单', async () => {
-    mockedListFiles.mockResolvedValue([{ name: '张三.docx', size: 12 }])
+    listFolder.mockResolvedValue([{ name: '张三.docx', size: 12 }])
     const source = useFileSource()
 
     await expect(source.applyFolderPath('D:\\作业')).resolves.toBe(true)
     expect(source.entries.value).toEqual(['张三.docx'])
     expect(source.error.value).toBeNull()
+    expect(listFolder).toHaveBeenCalledWith('D:\\作业')
   })
 
   it('路径不存在或不是文件夹时报错并保留提示', async () => {
-    mockedListFiles.mockRejectedValue(new Error('目录不存在或不可读：D:\\不存在'))
+    listFolder.mockRejectedValue(new Error('目录不存在或不可读：D:\\不存在'))
     const source = useFileSource()
 
     await expect(source.applyFolderPath('D:\\不存在')).resolves.toBe(false)
@@ -39,6 +51,6 @@ describe('useFileSource.applyFolderPath', () => {
     const source = useFileSource()
     await expect(source.applyFolderPath('   ')).resolves.toBe(false)
     expect(source.error.value).toBe('请输入文件夹路径')
-    expect(mockedListFiles).not.toHaveBeenCalled()
+    expect(listFolder).not.toHaveBeenCalled()
   })
 })

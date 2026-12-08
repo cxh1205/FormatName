@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import StepIndicator from '../StepIndicator.vue'
-import { STEPS } from '../../lib/types'
+import { STEPS } from '../../engine/contract'
 
 describe('StepIndicator', () => {
   it('渲染六个步骤圆点', () => {

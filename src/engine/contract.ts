@@ -14,6 +14,7 @@
 import type {
   ConflictPolicy,
   FileEntry,
+  FileSourceMode,
   FileSourceState,
   FormatSegment,
   KeywordPolicy,
@@ -32,11 +33,12 @@ import type {
   WorkflowState,
 } from '@formatname/core-ts/types'
 import type { ShellKind } from '@formatname/core-ts/shell'
-import { STEPS } from '@formatname/core-ts/types'
+import { STEPS, STATE_SCHEMA_VERSION } from '@formatname/core-ts/types'
 
 export type {
   ConflictPolicy,
   FileEntry,
+  FileSourceMode,
   FileSourceState,
   FormatSegment,
   KeywordPolicy,
@@ -56,7 +58,7 @@ export type {
   WorkflowState,
 }
 
-export { STEPS }
+export { STEPS, STATE_SCHEMA_VERSION }
 
 /** 操作系统类型。 */
 export type OSKind = 'windows' | 'macos' | 'linux'
@@ -130,6 +132,19 @@ export interface EngineRenamePlan {
   pairs: RenamePair[]
   problems: EnginePlanProblem[]
   duplicateCount: number
+  /** 与 entries 一一对应的目标名分配结果（供界面展示，不参与一致性断言）。 */
+  targets: EngineAssignedTarget[]
+}
+
+/** 一个文件的目标名分配结果。 */
+export interface EngineAssignedTarget {
+  fileName: string
+  /** 最终目标名；不改名时为空串或与原名相同。 */
+  target: string
+  /** 未编号前的原始目标名。 */
+  rawTarget: string
+  /** 因重名被编号时的编号；0 表示没有编号。 */
+  duplicateIndex: number
 }
 
 /** 重命名执行报告。 */
@@ -178,6 +193,10 @@ export interface Engine {
     stats: readonly RosterColumnStats[],
     policy?: Partial<KeywordPolicy>,
   ): Promise<KeywordRecommendation>
+  duplicateValueGroups(
+    roster: RosterData,
+    index: number,
+  ): Promise<Array<{ value: string; count: number }>>
 
   /* 第 3 步 */
   defaultFormatSegments(keywords: readonly string[]): Promise<FormatSegment[]>

@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import StepPanel from '../StepPanel.vue'
 import { useRoster } from '../../composables/useRoster'
 import { resetWorkflow } from '../../composables/useWorkflow'
-import { findColumnIssues, illegalCharsIn, illegalCharsLabel } from '../../lib/filename'
+import { findColumnIssues, illegalCharsIn, illegalCharsLabel } from '../../lib/ui/filename'
 import { useI18n } from '../../i18n'
 
 const { t } = useI18n()

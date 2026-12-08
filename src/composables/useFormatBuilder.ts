@@ -1,14 +1,8 @@
-import { computed } from 'vue'
-import { findColumnIssues, illegalCharsLabel } from '../lib/filename'
-import {
-  buildNamePreviews,
-  defaultFormatSegments,
-  describeFormat,
-  hasFieldSegment,
-  newSegmentId,
-  SEPARATOR_PRESETS,
-} from '../lib/naming'
-import type { FormatSegment } from '../lib/types'
+import { computed, ref, watch } from 'vue'
+import { findColumnIssues, illegalCharsLabel } from '../lib/ui/filename'
+import { newSegmentId, SEPARATOR_PRESETS } from '../lib/ui/text'
+import { engine } from '../engine'
+import type { FormatSegment } from '../engine/contract'
 import { useWorkflow } from './useWorkflow'
 
 /** 预览表中的一行。 */
@@ -24,6 +18,8 @@ const PREVIEW_LIMIT = 8
 /**
  * 第 3 步：格式编排。
  * 字段与分隔符都是列表里的独立元素，顺序可拖拽，分隔符可以重复出现。
+ *
+ * 预览与默认格式由**引擎**算（桌面端走 Rust，网页端走 TypeScript）。
  */
 export function useFormatBuilder() {
   const { state, setFormatSegments } = useWorkflow()
@@ -50,18 +46,19 @@ export function useFormatBuilder() {
 
   const segments = computed<FormatSegment[]>(() => state.formatSegments)
 
-  const formatLabel = computed(() => describeFormat(segments.value))
+  /** 格式的可读描述（引擎算）。 */
+  const formatLabel = ref('')
 
-  const hasField = computed(() => hasFieldSegment(segments.value))
+  /** 格式里是否至少有一个字段（引擎算）。 */
+  const hasField = ref(false)
 
   const separators = SEPARATOR_PRESETS
 
   /** 按当前格式给花名册前几行生成新名字，并标出重名。 */
-  const previewData = computed(() =>
-    state.roster
-      ? buildNamePreviews(state.roster, state.formatSegments, PREVIEW_LIMIT)
-      : { rows: [], duplicateGroups: 0 },
-  )
+  const previewData = ref<{
+    rows: Array<{ rowIndex: number; newName: string; duplicate: boolean }>
+    duplicateGroups: number
+  }>({ rows: [], duplicateGroups: 0 })
 
   const previews = computed<FormatPreviewRow[]>(() =>
     previewData.value.rows.map((row) => ({
@@ -74,24 +71,46 @@ export function useFormatBuilder() {
   /** 全部行里的重名组数（含预览之外的行）。 */
   const duplicateCount = computed(() => previewData.value.duplicateGroups)
 
-  /** 进入第 3 步时补一份默认格式，不改变步骤。 */
-  function ensureDefaults(): void {
-    if (!hasField.value && fields.value.length > 0) {
-      setFormatSegments(defaultFormatSegments(fields.value), { keepStep: true })
+  /** 重新计算描述、字段检查与预览。 */
+  async function refresh(): Promise<void> {
+    formatLabel.value = await engine.describeFormat(segments.value)
+    hasField.value = segments.value.some(
+      (segment) => segment.kind === 'field' && segment.value.trim() !== '',
+    )
+    if (state.roster) {
+      previewData.value = await engine.buildNamePreviews(
+        state.roster,
+        segments.value,
+        PREVIEW_LIMIT,
+      )
+    } else {
+      previewData.value = { rows: [], duplicateGroups: 0 }
     }
   }
 
-  function addField(header: string): void {
-    insertSegment('field', header, segments.value.length)
+  /** 进入第 3 步时补一份默认格式，不改变步骤。 */
+  async function ensureDefaults(): Promise<void> {
+    if (!hasField.value && fields.value.length > 0) {
+      const defaults = await engine.defaultFormatSegments(fields.value)
+      await setFormatSegments(defaults, { keepStep: true })
+    }
   }
 
-  function addSeparator(value: string): void {
+  async function addField(header: string): Promise<void> {
+    await insertSegment('field', header, segments.value.length)
+  }
+
+  async function addSeparator(value: string): Promise<void> {
     if (value === '') return
-    insertSegment('separator', value, segments.value.length)
+    await insertSegment('separator', value, segments.value.length)
   }
 
   /** 在指定位置插入一个段。调色板拖拽与点击都走这里。 */
-  function insertSegment(kind: 'field' | 'separator', value: string, index: number): void {
+  async function insertSegment(
+    kind: 'field' | 'separator',
+    value: string,
+    index: number,
+  ): Promise<void> {
     if (value.trim() === '' && kind === 'field') return
     const next = [...segments.value]
     const at = Math.max(0, Math.min(index, next.length))
@@ -100,38 +119,46 @@ export function useFormatBuilder() {
       kind,
       value,
     })
-    setFormatSegments(next)
+    await setFormatSegments(next)
   }
 
-  function removeSegment(id: string): void {
-    setFormatSegments(segments.value.filter((segment) => segment.id !== id))
+  async function removeSegment(id: string): Promise<void> {
+    await setFormatSegments(segments.value.filter((segment) => segment.id !== id))
   }
 
   /** 拖拽结束后提交新顺序。 */
-  function reorder(next: readonly FormatSegment[]): void {
-    setFormatSegments([...next])
+  async function reorder(next: readonly FormatSegment[]): Promise<void> {
+    await setFormatSegments([...next])
   }
 
-  function resetToDefault(): void {
-    setFormatSegments(defaultFormatSegments(fields.value))
+  async function resetToDefault(): Promise<void> {
+    const defaults = await engine.defaultFormatSegments(fields.value)
+    await setFormatSegments(defaults)
   }
 
-  function clearAll(): void {
-    setFormatSegments([])
+  async function clearAll(): Promise<void> {
+    await setFormatSegments([])
   }
+
+  // 格式或花名册变化时重算。
+  watch(
+    () => [state.formatSegments, state.roster],
+    () => void refresh(),
+    { deep: true, immediate: true },
+  )
 
   return {
     fields,
     paletteFields,
-    columnIssues,
     columnIssueList,
     fieldIssueMessages,
     segments,
-    separators,
     formatLabel,
     hasField,
+    separators,
     previews,
     duplicateCount,
+    refresh,
     ensureDefaults,
     addField,
     addSeparator,

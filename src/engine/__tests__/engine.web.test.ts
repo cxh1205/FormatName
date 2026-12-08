@@ -91,7 +91,7 @@ describe('网页端引擎：不支持的能力', () => {
 
   it('renameFiles 抛 UNSUPPORTED', async () => {
     const error = await captureError(() =>
-      engine.renameFiles('C:\\作业', { pairs: [], problems: [], duplicateCount: 0 }),
+      engine.renameFiles('C:\\作业', { pairs: [], problems: [], duplicateCount: 0, targets: [] }),
     )
     expect(error).toBeInstanceOf(EngineError)
     expect(error.code).toBe('UNSUPPORTED')

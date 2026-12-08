@@ -156,6 +156,16 @@ export const desktopEngine: Engine = {
     })
   },
 
+  async duplicateValueGroups(
+    roster: RosterData,
+    index: number,
+  ): Promise<Array<{ value: string; count: number }>> {
+    return call<Array<{ value: string; count: number }>>('duplicate_value_groups', {
+      roster,
+      index,
+    })
+  },
+
   /* 第 3 步 */
   async defaultFormatSegments(keywords: readonly string[]): Promise<FormatSegment[]> {
     return call<FormatSegment[]>('default_format_segments', { keywords: [...keywords] })

@@ -20,7 +20,12 @@ export function useExecution() {
   const folderPath = computed(() => state.fileSource.folderPath ?? '')
 
   /** 重命名计划（引擎算）。 */
-  const planResult = ref<EngineRenamePlan>({ pairs: [], problems: [], duplicateCount: 0 })
+  const planResult = ref<EngineRenamePlan>({
+    pairs: [],
+    problems: [],
+    duplicateCount: 0,
+    targets: [],
+  })
 
   const pairs = computed(() => planResult.value.pairs)
   const problems = computed(() => planResult.value.problems)

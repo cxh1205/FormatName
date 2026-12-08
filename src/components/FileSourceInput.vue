@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import CommandPanel from './CommandPanel.vue'
-import { generateListCommands } from '../lib/shell'
+import { generateListCommands } from '../lib/ui/shell'
 import { useShell } from '../composables/useShell'
 import { useFileSource } from '../composables/useFileSource'
 import { t } from '../i18n'

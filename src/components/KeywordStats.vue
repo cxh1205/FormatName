@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { formatRate } from '../lib/keywords'
-import type { RosterColumnStats } from '../lib/types'
+import { formatRate } from '../lib/ui/text'
+import type { RosterColumnStats } from '../engine/contract'
 import { t } from '../i18n'
 
 const props = defineProps<{

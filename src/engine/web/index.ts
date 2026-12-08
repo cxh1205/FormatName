@@ -13,7 +13,7 @@
  * 这一条纯计算链路跑完，最后把命令交给用户去终端执行。
  */
 
-import { columnStats } from '@formatname/core-ts/keywords'
+import { columnStats, duplicateValueGroups } from '@formatname/core-ts/keywords'
 import { recommendKeywords } from '@formatname/core-ts/keywordPolicy'
 import { matchFiles } from '@formatname/core-ts/matching'
 import { buildNamePreviews, defaultFormatSegments, describeFormat } from '@formatname/core-ts/naming'
@@ -47,7 +47,7 @@ import type {
 import packageJson from '../../../package.json'
 import releaseSpec from '../../../spec/release-assets.json'
 
-import { detectOS } from '../../lib/platform'
+import { detectOS } from '../../engine/shared/platform'
 import {
   EngineError,
   type CliStatus,
@@ -229,6 +229,13 @@ export class WebEngine implements Engine {
     return recommendKeywords(stats, policy)
   }
 
+  async duplicateValueGroups(
+    roster: RosterData,
+    index: number,
+  ): Promise<Array<{ value: string; count: number }>> {
+    return duplicateValueGroups(roster, index)
+  }
+
   /* ------------------------------------------------------------------ *
    * 第 3 步：命名格式
    * ------------------------------------------------------------------ */
@@ -297,6 +304,12 @@ export class WebEngine implements Engine {
       pairs: result.pairs,
       problems: result.problems,
       duplicateCount: result.duplicateCount,
+      targets: result.targets.map((item) => ({
+        fileName: item.fileName,
+        target: item.target,
+        rawTarget: item.rawTarget,
+        duplicateIndex: item.duplicateIndex,
+      })),
     }
   }
 

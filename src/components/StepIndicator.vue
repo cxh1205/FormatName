@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { STEPS, type StepIndex } from '../lib/types'
+import { STEPS, type StepIndex } from '../engine/contract'
 import { t } from '../i18n'
 
 const props = defineProps<{

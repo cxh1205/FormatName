@@ -1,7 +1,7 @@
 import { computed, ref, watch } from 'vue'
 
 import { engine } from '../engine'
-import { duplicateValueGroups, moveItem } from '../lib/keywords'
+import { moveItem } from '../lib/ui/text'
 import { messageOf } from '../i18n/messages'
 import type {
   KeywordRecommendation,
@@ -37,6 +37,13 @@ export function useKeywords() {
     }
     stats.value = await engine.columnStats(state.roster)
     recommendation.value = await engine.recommendKeywords(stats.value)
+
+    // 已选列里的重复取值：界面用它们提示「哪些名字会撞车」。
+    const groups: Record<string, Array<{ value: string; count: number }>> = {}
+    for (const column of stats.value) {
+      groups[column.header] = await engine.duplicateValueGroups(state.roster, column.index)
+    }
+    duplicateGroups.value = groups
   }
 
   /** 已选关键词，顺序即优先级。 */
@@ -57,13 +64,15 @@ export function useKeywords() {
       : '',
   )
 
+  /** 某一列里重复出现的取值（引擎算）。 */
+  const duplicateGroups = ref<Record<string, Array<{ value: string; count: number }>>>({})
+
   /** 按优先级列出已选列里的重复值，最多保留前 6 条。 */
   const duplicates = computed<DuplicatePreview[]>(() => {
     const roster = state.roster
     if (!roster) return []
     return selected.value.map((header) => {
-      const column = stats.value.find((item) => item.header === header)
-      const values = column ? duplicateValueGroups(roster, column.index).slice(0, 6) : []
+      const values = (duplicateGroups.value[header] ?? []).slice(0, 6)
       return { header, values }
     })
   })

@@ -1,8 +1,17 @@
-import { computed } from 'vue'
-import { matchFiles, rowLabel } from '../lib/matching'
-import { buildNewName, rowValues } from '../lib/naming'
-import { assignTargetNames, type AssignedTarget } from '../lib/renamePlan'
-import type { MappingPair, MatchResult } from '../lib/types'
+/**
+ * 第 5 步：文件名匹配与映射队列。
+ *
+ * 匹配、目标名分配都走**引擎**（桌面端由 Rust 算，网页端由 TypeScript 算）；
+ * 这里只做展示拼装与用户动作。
+ *
+ * 自动匹配只给出建议；真正写进 state.mappings 的是本模块的 assign 系列动作。
+ */
+
+import { computed, ref, watch } from 'vue'
+
+import { engine } from '../engine'
+import type { MappingPair, MatchResult } from '../engine/contract'
+import { rowLabel } from '../lib/ui/text'
 import { useWorkflow } from './useWorkflow'
 
 /** 队列里一个文件的状态：已映射 / 需要裁决 / 未命中。 */
@@ -37,9 +46,6 @@ export interface RosterRow {
 
 /**
  * 第 5 步：文件名匹配与映射队列。
- *
- * 自动匹配只给出建议；真正写进 state.mappings 的是本模块的 assign 系列动作。
- * 3.0 不调用 pluginHost.run()，这里只有文件名。
  */
 export function useAnalysis() {
   const { state, setMappings } = useWorkflow()
@@ -47,9 +53,17 @@ export function useAnalysis() {
   const roster = computed(() => state.roster)
   const keywords = computed<string[]>(() => state.selectedKeywords)
 
-  const suggestions = computed(() =>
-    matchFiles(state.fileSource.entries, state.roster, state.selectedKeywords, state.formatSegments),
-  )
+  /** 匹配结果（引擎算）。 */
+  const suggestions = ref<MatchResult[]>([])
+
+  /** 目标名分配（引擎算，与第 6 步执行计划同源）。 */
+  const targets = ref<Array<{ fileName: string; target: string; duplicateIndex: number }>>([])
+
+  /** 学生的展示名（按关键字拼出）。 */
+  const rosterLabels = ref<string[]>([])
+
+  /** 每个学生按当前格式算出的新名字（不含扩展名）。 */
+  const previewNames = ref<string[]>([])
 
   const mappingMap = computed(() => {
     const map = new Map<string, MappingPair>()
@@ -57,19 +71,9 @@ export function useAnalysis() {
     return map
   })
 
-  /** 目标名分配：重名会自动追加 (2)、(3)，与第 6 步执行计划同源。 */
-  const assignments = computed(() =>
-    assignTargetNames(
-      state.fileSource.entries,
-      state.mappings,
-      state.roster,
-      state.formatSegments,
-    ),
-  )
-
   const assignmentMap = computed(() => {
-    const map = new Map<string, AssignedTarget>()
-    for (const item of assignments.value) map.set(item.fileName, item)
+    const map = new Map<string, { fileName: string; target: string; duplicateIndex: number }>()
+    for (const item of targets.value) map.set(item.fileName, item)
     return map
   })
 
@@ -94,9 +98,7 @@ export function useAnalysis() {
           ? 'duplicate'
           : 'unmatched'
       const rowIndex = mapping ? mapping.rowIndex : (suggestion?.rowIndex ?? -1)
-      const newName = mapping
-        ? (assignment?.target ?? '')
-        : (suggestion?.newName ?? '')
+      const newName = mapping ? (assignment?.target ?? '') : (suggestion?.newName ?? '')
       const duplicateStudent =
         mapping !== undefined &&
         mapping.rowIndex >= 0 &&
@@ -130,7 +132,7 @@ export function useAnalysis() {
     duplicates: queue.value.filter((entry) => entry.status === 'duplicate').length,
     unmatched: queue.value.filter((entry) => entry.status === 'unmatched').length,
     /** 因重名被自动编号的文件数。 */
-    autoNumbered: assignments.value.filter((item) => item.duplicateIndex > 0).length,
+    autoNumbered: targets.value.filter((item) => item.duplicateIndex > 0).length,
     /** 重复映射到同一个学生的组数。 */
     duplicateMappings: duplicateMappingGroups.value,
   }))
@@ -146,16 +148,53 @@ export function useAnalysis() {
       list.push(mapping.fileName)
       used.set(mapping.rowIndex, list)
     }
-    return data.rows.map((row, rowIndex) => ({
+    return data.rows.map((_row, rowIndex) => ({
       rowIndex,
-      label: rowLabel(data, rowIndex, state.selectedKeywords),
-      // 选择时展示重命名后的名字，用户才能按最终文件名做决定
-      newName: buildNewName(state.formatSegments, rowValues(data.headers, row)),
+      label: rosterLabels.value[rowIndex] ?? '',
+      newName: previewNames.value[rowIndex] ?? '',
       takenBy: used.get(rowIndex) ?? [],
     }))
   })
 
-  function assign(fileName: string, rowIndex: number, customName?: string): void {
+  /** 重新计算匹配与目标名分配。 */
+  async function refresh(): Promise<void> {
+    suggestions.value = await engine.matchFiles({
+      entries: state.fileSource.entries,
+      roster: state.roster,
+      keywords: state.selectedKeywords,
+      segments: state.formatSegments,
+    })
+
+    const plan = await engine.buildRenamePlan({
+      entries: state.fileSource.entries,
+      mappings: state.mappings,
+      roster: state.roster,
+      segments: state.formatSegments,
+    })
+    targets.value = plan.targets.map((item) => ({
+      fileName: item.fileName,
+      target: item.target,
+      duplicateIndex: item.duplicateIndex,
+    }))
+
+    if (state.roster) {
+      const previews = await engine.buildNamePreviews(
+        state.roster,
+        state.formatSegments,
+        state.roster.rows.length,
+      )
+      previewNames.value = previews.rows.map((row) => row.newName)
+    } else {
+      previewNames.value = []
+    }
+    rosterLabels.value = state.roster
+      ? state.roster.rows.map((_row, rowIndex) =>
+          rowLabel(state.roster as NonNullable<typeof state.roster>, rowIndex, state.selectedKeywords),
+        )
+      : []
+  }
+
+  async function assign(fileName: string, rowIndex: number, customName?: string): Promise<void> {
     const rest = state.mappings.filter((mapping) => mapping.fileName !== fileName)
     const pair: MappingPair = { fileName, rowIndex }
     if (customName !== undefined && customName.trim() !== '') {
@@ -163,22 +202,22 @@ export function useAnalysis() {
       pair.rowIndex = -1
     }
     rest.push(pair)
-    setMappings(rest)
+    await setMappings(rest)
   }
 
-  function unassign(fileName: string): void {
-    setMappings(state.mappings.filter((mapping) => mapping.fileName !== fileName))
+  async function unassign(fileName: string): Promise<void> {
+    await setMappings(state.mappings.filter((mapping) => mapping.fileName !== fileName))
   }
 
-  /** 采用自动匹配的建议（只对非 duplicate 的建议有效）。 */
-  function acceptSuggestion(fileName: string): void {
+  /** 采用自动匹配的建议（只对可信的建议有效）。 */
+  async function acceptSuggestion(fileName: string): Promise<void> {
     const entry = queue.value.find((item) => item.fileName === fileName)
     if (!entry?.suggestion || entry.suggestion.status !== 'matched') return
-    assign(fileName, entry.suggestion.rowIndex)
+    await assign(fileName, entry.suggestion.rowIndex)
   }
 
   /** 一键采用所有可信的自动匹配建议，返回新增数量。 */
-  function autoAssign(): number {
+  async function autoAssign(): Promise<number> {
     const mapped = new Set(state.mappings.map((mapping) => mapping.fileName))
     const next = [...state.mappings]
     let added = 0
@@ -191,13 +230,20 @@ export function useAnalysis() {
         added += 1
       }
     }
-    if (added > 0) setMappings(next)
+    if (added > 0) await setMappings(next)
     return added
   }
 
-  function resetMappings(): void {
-    setMappings([])
+  async function resetMappings(): Promise<void> {
+    await setMappings([])
   }
+
+  // 文件清单、映射、格式变化时重新计算。
+  watch(
+    () => [state.fileSource.entries, state.mappings, state.formatSegments, state.roster],
+    () => void refresh(),
+    { deep: true, immediate: true },
+  )
 
   return {
     roster,
@@ -207,6 +253,7 @@ export function useAnalysis() {
     pending,
     stats,
     rosterRows,
+    refresh,
     assign,
     unassign,
     acceptSuggestion,

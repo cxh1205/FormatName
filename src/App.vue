@@ -11,9 +11,14 @@ import Step4Files from './components/steps/Step4Files.vue'
 import Step5Mapping from './components/steps/Step5Mapping.vue'
 import Step6Execute from './components/steps/Step6Execute.vue'
 import { useWorkflow } from './composables/useWorkflow'
-import { closeWindow, minimizeWindow, toggleMaximizeWindow, windowChrome } from './lib/backend'
+import {
+  closeWindow,
+  minimizeWindow,
+  toggleMaximizeWindow,
+  windowChrome,
+} from './engine/desktop/window'
 import { t } from './i18n'
-import type { StepIndex } from './lib/types'
+import type { StepIndex } from './engine/contract'
 
 const {
   step,

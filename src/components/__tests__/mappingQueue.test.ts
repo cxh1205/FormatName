@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import Step5Mapping from '../steps/Step5Mapping.vue'
 import { resetWorkflow, useWorkflow } from '../../composables/useWorkflow'
 
@@ -32,6 +32,7 @@ describe('Step5Mapping', () => {
     const wrapper = mount(Step5Mapping)
     await nextTick()
     // onMounted 会自动采用可信匹配：李四.docx 已映射，两个张三文件是重复候选
+    await flushPromises()
     await nextTick()
 
     const names = wrapper.findAll('.old-name').map((node) => node.text())
@@ -61,6 +62,8 @@ describe('Step5Mapping', () => {
     ])
 
     const wrapper = mount(Step5Mapping)
+    await nextTick()
+    await flushPromises()
     await nextTick()
 
     expect(wrapper.findAll('.new-name').map((node) => node.text())).toEqual([

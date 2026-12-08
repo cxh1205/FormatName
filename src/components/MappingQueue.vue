@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { normalizeForMatch } from '../lib/matching'
-import { naturalSortBy } from '../lib/naturalSort'
+import { normalizeForMatch } from '../lib/ui/text'
+import { naturalSortBy } from '../lib/ui/text'
 import { useAnalysis, type QueueEntry } from '../composables/useAnalysis'
 import { useI18n } from '../i18n'
 

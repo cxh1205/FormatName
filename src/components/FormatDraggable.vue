@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { VueDraggable } from 'vue-draggable-plus'
-import type { FormatSegment } from '../lib/types'
+import type { FormatSegment } from '../engine/contract'
 import { t } from '../i18n'
 
 const props = withDefaults(

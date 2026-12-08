@@ -1,6 +1,6 @@
 import { computed, watch } from 'vue'
 import { useColorMode, useStorage } from '@vueuse/core'
-import { contrastText, normalizeHex } from '../lib/color'
+import { contrastText, normalizeHex } from '../lib/ui/color'
 
 /** 主题模式。auto 跟随系统。 */
 export type ThemeMode = 'auto' | 'light' | 'dark'

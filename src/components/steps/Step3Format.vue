@@ -7,7 +7,7 @@ import { useI18n } from '../../i18n'
 
 const { t } = useI18n()
 import { useWorkflow } from '../../composables/useWorkflow'
-import { illegalCharsIn, illegalCharsLabel } from '../../lib/filename'
+import { illegalCharsIn, illegalCharsLabel } from '../../lib/ui/filename'
 
 const {
   fields,
