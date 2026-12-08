@@ -1,53 +1,59 @@
-//! 列目录。桌面的第 4 步用，Web 端不走这里（浏览器不允许网页列目录）。
+//! 第 4 步：文件来源。
+//!
+//! - `list_folder`：真实目录遍历（`formatname_platform::listing`），支持递归与 glob 过滤；
+//! - `parse_file_list`：粘贴的文件名清单（`formatname_core::file_list`）。
 
-use std::fs;
-use std::path::Path;
+use std::path::PathBuf;
 
-use serde::Serialize;
+use formatname_core::file_list::parse_file_list as core_parse_file_list;
+use formatname_core::types::FileEntry;
+use formatname_platform::listing::{ListOptions, SortOrder, list_folder as platform_list_folder};
 
-/// 返回给前端的文件项。字段名保持 camelCase，与 TypeScript 的 FileEntry 对齐。
-#[derive(Serialize)]
+use super::CommandError;
+
+/// 列目录的选项。
+#[derive(Debug, Clone, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct FileEntry {
-    pub name: String,
-    pub size: Option<u64>,
+pub struct ListFolderRequest {
+    pub folder: String,
+    #[serde(default)]
+    pub recursive: bool,
+    #[serde(default)]
+    pub include: Vec<String>,
+    #[serde(default)]
+    pub exclude: Vec<String>,
+    #[serde(default)]
+    pub sort: Option<String>,
 }
 
-/// 列出目录下的文件（不递归，跳过子目录与隐藏文件）。
+/// 排序方式。
+fn parse_sort(value: Option<&str>) -> Result<SortOrder, CommandError> {
+    match value {
+        None | Some("natural") => Ok(SortOrder::Natural),
+        Some("name") => Ok(SortOrder::Name),
+        Some("mtime") => Ok(SortOrder::Mtime),
+        Some("size") => Ok(SortOrder::Size),
+        Some(other) => Err(CommandError::new(
+            "INVALID_INPUT",
+            format!("不支持的排序方式：{other}"),
+        )),
+    }
+}
+
+/// 列目录。
 #[tauri::command]
-pub fn list_files(folder: String) -> Result<Vec<FileEntry>, String> {
-    let dir = Path::new(&folder);
-    if !dir.is_dir() {
-        return Err(format!("目录不存在或不可读：{folder}"));
-    }
+pub fn list_folder(request: ListFolderRequest) -> Result<Vec<FileEntry>, CommandError> {
+    let options = ListOptions {
+        recursive: request.recursive,
+        include: request.include,
+        exclude: request.exclude,
+        sort: parse_sort(request.sort.as_deref())?,
+    };
+    platform_list_folder(&PathBuf::from(request.folder), &options).map_err(super::platform_error)
+}
 
-    let read_dir = fs::read_dir(dir).map_err(|err| format!("读取目录失败：{err}"))?;
-    let mut files: Vec<FileEntry> = Vec::new();
-
-    for entry in read_dir {
-        let entry = match entry {
-            Ok(value) => value,
-            Err(err) => {
-                log::warn!("跳过无法读取的目录项：{err}");
-                continue;
-            }
-        };
-        let path = entry.path();
-        if !path.is_file() {
-            continue;
-        }
-        let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
-            continue;
-        };
-        if name.starts_with('.') {
-            continue;
-        }
-        files.push(FileEntry {
-            name: name.to_string(),
-            size: entry.metadata().ok().map(|meta| meta.len()),
-        });
-    }
-
-    files.sort_by_key(|entry| entry.name.to_lowercase());
-    Ok(files)
+/// 解析粘贴的文件名清单。
+#[tauri::command]
+pub fn parse_file_list(text: String) -> Result<Vec<String>, CommandError> {
+    Ok(core_parse_file_list(&text))
 }

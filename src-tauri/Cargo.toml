@@ -1,5 +1,5 @@
 [package]
-name = "app"
+name = "formatname-desktop"
 version = "3.1.1"
 description = "FormatName 桌面端外壳（薄命令层）"
 authors = ["cxh1205"]
@@ -8,16 +8,26 @@ repository = ""
 edition = "2024"
 rust-version = "1.92"
 
-# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+# See more keys and their definitions at https://doc.rust-lang.io/cargo/reference/manifest.html
 
 [lib]
-name = "app_lib"
+name = "formatname_desktop"
 crate-type = ["staticlib", "cdylib", "rlib"]
+
+# 二进制名固定为 FormatName（产物命名见 spec/release-assets.json）。
+[[bin]]
+name = "FormatName"
+path = "src/main.rs"
 
 [build-dependencies]
 tauri-build = { version = "2.8.0", features = [] }
 
 [dependencies]
+# 领域规则与平台差异一律来自这两个 crate，外壳只做参数转换。
+formatname-core = { path = "../crates/core" }
+formatname-platform = { path = "../crates/platform" }
+# 花名册字节走 base64 过 IPC（上限 32 MB）。
+base64 = "0.22"
 serde_json = "1.0"
 serde = { version = "1.0", features = ["derive"] }
 log = "0.4"
