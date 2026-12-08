@@ -62,6 +62,16 @@ pub enum SegmentKind {
     Separator,
 }
 
+impl SegmentKind {
+    /// 段类型的稳定短名（生成段 id 用）。
+    pub fn as_str(self) -> &'static str {
+        match self {
+            SegmentKind::Field => "field",
+            SegmentKind::Separator => "sep",
+        }
+    }
+}
+
 /// 第 4 步的输入形态。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]

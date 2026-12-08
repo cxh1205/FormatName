@@ -1,38 +1,34 @@
-import { computed, ref } from 'vue'
-import { canExecuteRename, renameFiles } from '../lib/backend'
-import { buildRenamePlan } from '../lib/renamePlan'
-import { generateRenameCommands } from '../lib/shell'
-import type { RenameReport } from '../lib/types'
-import { useShell } from './useShell'
-import { useWorkflow } from './useWorkflow'
-
 /**
  * 第 6 步：桌面端执行重命名，网页端生成命令。
  *
- * 两边共用同一份 RenamePlan，避免「网页复制出的命令」和「桌面真执行的改名」
- * 出现两套逻辑。命令格式由 useShell 决定（PowerShell / CMD / Git Bash / bash）。
+ * 计划与命令全部由**引擎**算（桌面端走 Rust，网页端走 TypeScript），
+ * 两边共用同一份逻辑，不会出现「网页复制出的命令」和「桌面真执行的改名」两套规则。
  */
+
+import { computed, ref, watch } from 'vue'
+
+import { engine } from '../engine'
+import type { EngineRenamePlan, EngineRenameReport } from '../engine/contract'
+import { useShell } from './useShell'
+import { useWorkflow } from './useWorkflow'
+
 export function useExecution() {
   const { state } = useWorkflow()
   const { active: shell } = useShell()
 
-  const planResult = computed(() =>
-    buildRenamePlan(
-      state.fileSource.entries,
-      state.mappings,
-      state.roster,
-      state.formatSegments,
-    ),
-  )
+  const executable = engine.capabilities.executeRename
+  const folderPath = computed(() => state.fileSource.folderPath ?? '')
+
+  /** 重命名计划（引擎算）。 */
+  const planResult = ref<EngineRenamePlan>({ pairs: [], problems: [], duplicateCount: 0 })
 
   const pairs = computed(() => planResult.value.pairs)
   const problems = computed(() => planResult.value.problems)
   /** 因重名被自动编号的文件数。 */
   const duplicateCount = computed(() => planResult.value.duplicateCount)
-  const executable = canExecuteRename()
-  const folderPath = computed(() => state.fileSource.folderPath ?? '')
 
-  const commands = computed(() => generateRenameCommands({ pairs: pairs.value }, shell.value))
+  /** 终端命令（引擎算）。 */
+  const commands = ref('')
 
   /** 反向计划：把新名字改回原名。 */
   const rollbackPairs = computed(() =>
@@ -40,17 +36,41 @@ export function useExecution() {
   )
 
   /** Web 端可复制的回退命令。 */
-  const rollbackCommands = computed(() =>
-    generateRenameCommands({ pairs: rollbackPairs.value }, shell.value),
-  )
+  const rollbackCommands = ref('')
 
   const running = ref(false)
-  const report = ref<RenameReport | null>(null)
+  const report = ref<EngineRenameReport | null>(null)
   const executeError = ref<string | null>(null)
 
   const rollbackRunning = ref(false)
-  const rollbackReport = ref<RenameReport | null>(null)
+  const rollbackReport = ref<EngineRenameReport | null>(null)
   const rollbackError = ref<string | null>(null)
+
+  /** 重新计算计划与命令。 */
+  async function refresh(): Promise<void> {
+    planResult.value = await engine.buildRenamePlan({
+      entries: state.fileSource.entries,
+      mappings: state.mappings,
+      roster: state.roster,
+      segments: state.formatSegments,
+    })
+    commands.value = await engine.generateRenameCommands(pairs.value, shell.value)
+    rollbackCommands.value = await engine.generateRenameCommands(
+      rollbackPairs.value,
+      shell.value,
+    )
+  }
+
+  // 映射、格式或文件清单变化时重算计划；shell 变化时只重算命令。
+  watch(
+    () => [state.mappings, state.formatSegments, state.fileSource.entries, state.roster],
+    () => void refresh(),
+    { deep: true, immediate: true },
+  )
+  watch(
+    () => shell.value,
+    () => void refresh(),
+  )
 
   async function execute(): Promise<void> {
     if (!executable) {
@@ -73,7 +93,7 @@ export function useExecution() {
     running.value = true
     executeError.value = null
     try {
-      report.value = await renameFiles(folderPath.value, { pairs: pairs.value })
+      report.value = await engine.renameFiles(folderPath.value, planResult.value)
     } catch (error) {
       executeError.value = `执行失败：${error instanceof Error ? error.message : String(error)}`
     } finally {
@@ -86,7 +106,7 @@ export function useExecution() {
     executeError.value = null
   }
 
-  /** 撤销本次重命名：把新名字按反向计划改回去。 */
+  /** 撤销本次重命名：按 manifest 把文件改回原名。 */
   async function executeRollback(): Promise<void> {
     if (!executable) {
       rollbackError.value = 'Web 端不执行重命名，请复制回退命令到终端运行'
@@ -108,7 +128,10 @@ export function useExecution() {
     rollbackRunning.value = true
     rollbackError.value = null
     try {
-      rollbackReport.value = await renameFiles(folderPath.value, { pairs: rollbackPairs.value })
+      rollbackReport.value = await engine.undoRename(
+        folderPath.value,
+        report.value.manifestPath,
+      )
     } catch (error) {
       rollbackError.value = `回退失败：${error instanceof Error ? error.message : String(error)}`
     } finally {
@@ -133,6 +156,7 @@ export function useExecution() {
     running,
     report,
     executeError,
+    refresh,
     execute,
     clearReport,
     rollbackRunning,

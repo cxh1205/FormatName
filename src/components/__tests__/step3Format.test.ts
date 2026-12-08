@@ -18,9 +18,9 @@ beforeEach(async () => {
 describe('Step3Format', () => {
   it('字段面板包含花名册全部表头，编排区整块可拖', async () => {
     const flow = useWorkflow()
-    flow.applyRoster(roster)
-    flow.setKeywords(['姓名'])
-    flow.setFormatSegments([{ id: 'f1', kind: 'field', value: '姓名' }])
+    await flow.applyRoster(roster)
+    await flow.setKeywords(['姓名'])
+    await flow.setFormatSegments([{ id: 'f1', kind: 'field', value: '姓名' }])
 
     const wrapper = mount(Step3Format)
     await nextTick()
@@ -41,9 +41,9 @@ describe('Step3Format', () => {
 
   it('末尾添加分隔符后，实时预览里能看到它', async () => {
     const flow = useWorkflow()
-    flow.applyRoster(roster)
-    flow.setKeywords(['姓名'])
-    flow.setFormatSegments([{ id: 'f1', kind: 'field', value: '姓名' }])
+    await flow.applyRoster(roster)
+    await flow.setKeywords(['姓名'])
+    await flow.setFormatSegments([{ id: 'f1', kind: 'field', value: '姓名' }])
 
     const wrapper = mount(Step3Format)
     await nextTick()
@@ -60,9 +60,9 @@ describe('Step3Format', () => {
 
   it('自定义分隔符含非法字符时按钮变红并禁用', async () => {
     const flow = useWorkflow()
-    flow.applyRoster(roster)
-    flow.setKeywords(['姓名'])
-    flow.setFormatSegments([{ id: 'f1', kind: 'field', value: '姓名' }])
+    await flow.applyRoster(roster)
+    await flow.setKeywords(['姓名'])
+    await flow.setFormatSegments([{ id: 'f1', kind: 'field', value: '姓名' }])
 
     const wrapper = mount(Step3Format)
     await nextTick()
@@ -90,9 +90,9 @@ describe('Step3Format', () => {
     }
 
     const flow = useWorkflow()
-    flow.applyRoster(dirtyRoster)
-    flow.setKeywords(['姓名'])
-    flow.setFormatSegments([{ id: 'f1', kind: 'field', value: '备注' }])
+    await flow.applyRoster(dirtyRoster)
+    await flow.setKeywords(['姓名'])
+    await flow.setFormatSegments([{ id: 'f1', kind: 'field', value: '备注' }])
 
     const wrapper = mount(Step3Format)
     await nextTick()

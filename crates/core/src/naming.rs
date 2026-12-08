@@ -113,6 +113,60 @@ pub fn row_values(headers: &[String], row: &[String]) -> BTreeMap<String, String
     values
 }
 
+/// 生成段 id：稳定、可复现（两端都用同样的规则）。
+///
+/// 用「kind + 序号 + 值」的哈希，避免随机数：同一份输入在两端得到同样的段 id，
+/// 状态文件才能跨端通用。
+fn segment_id(kind: SegmentKind, index: usize, value: &str) -> String {
+    let mut hash: u32 = 0x811c_9dc5;
+    for byte in kind
+        .as_str()
+        .as_bytes()
+        .iter()
+        .chain(index.to_string().as_bytes().iter())
+        .chain(value.as_bytes().iter())
+    {
+        hash ^= u32::from(*byte);
+        hash = hash.wrapping_mul(0x0100_0193);
+    }
+    let prefix = match kind {
+        SegmentKind::Field => "field",
+        SegmentKind::Separator => "sep",
+    };
+    format!("{prefix}-{hash:08x}")
+}
+
+/// 默认格式：关键字按优先级用下划线连接。
+pub fn default_format_segments(keywords: &[String]) -> Vec<FormatSegment> {
+    let mut segments = Vec::new();
+    for (index, keyword) in keywords.iter().enumerate() {
+        if index > 0 {
+            segments.push(FormatSegment {
+                id: segment_id(SegmentKind::Separator, index, "_"),
+                kind: SegmentKind::Separator,
+                value: "_".to_string(),
+            });
+        }
+        segments.push(FormatSegment {
+            id: segment_id(SegmentKind::Field, index, keyword),
+            kind: SegmentKind::Field,
+            value: keyword.clone(),
+        });
+    }
+    segments
+}
+
+/// 格式的人类可读形式（如「{姓名}_{学号}」），用于预览标题。
+pub fn describe_format(segments: &[FormatSegment]) -> String {
+    segments
+        .iter()
+        .map(|segment| match segment.kind {
+            SegmentKind::Field => format!("{{{}}}", segment.value),
+            SegmentKind::Separator => segment.value.clone(),
+        })
+        .collect()
+}
+
 /// 预览中的一行。
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]

@@ -36,9 +36,9 @@ beforeEach(async () => {
 describe('调色板拖入编排区', () => {
   it('从字段面板拖到编排区会新增一个段', async () => {
     const flow = useWorkflow()
-    flow.applyRoster(roster)
-    flow.setKeywords(['姓名'])
-    flow.setFormatSegments([{ id: 'f1', kind: 'field', value: '姓名' }])
+    await flow.applyRoster(roster)
+    await flow.setKeywords(['姓名'])
+    await flow.setFormatSegments([{ id: 'f1', kind: 'field', value: '姓名' }])
 
     const wrapper = mount(Step3Format, { attachTo: document.body })
     await nextTick()
@@ -74,9 +74,9 @@ describe('调色板拖入编排区', () => {
 
   it('点击调色板按钮追加到末尾', async () => {
     const flow = useWorkflow()
-    flow.applyRoster(roster)
-    flow.setKeywords(['姓名'])
-    flow.setFormatSegments([{ id: 'f1', kind: 'field', value: '姓名' }])
+    await flow.applyRoster(roster)
+    await flow.setKeywords(['姓名'])
+    await flow.setFormatSegments([{ id: 'f1', kind: 'field', value: '姓名' }])
 
     const wrapper = mount(Step3Format)
     await nextTick()

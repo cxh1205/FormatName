@@ -20,10 +20,10 @@ beforeEach(async () => {
 describe('Step5Mapping', () => {
   it('默认展示全部文件，待处理置顶且按自然排序', async () => {
     const flow = useWorkflow()
-    flow.applyRoster(roster)
-    flow.setKeywords(['姓名'])
-    flow.setFormatSegments([{ id: 'f1', kind: 'field', value: '姓名' }])
-    flow.setFileSource({
+    await flow.applyRoster(roster)
+    await flow.setKeywords(['姓名'])
+    await flow.setFormatSegments([{ id: 'f1', kind: 'field', value: '姓名' }])
+    await flow.setFileSource({
       mode: 'pasted-list',
       entries: ['张三10作业.docx', '张三2作业.docx', '李四.docx'],
       pastedText: '张三10作业.docx\n张三2作业.docx\n李四.docx',
@@ -47,15 +47,15 @@ describe('Step5Mapping', () => {
 
   it('重名目标自动编号，并在统计与对照中体现', async () => {
     const flow = useWorkflow()
-    flow.applyRoster(roster)
-    flow.setKeywords(['姓名'])
-    flow.setFormatSegments([{ id: 'f1', kind: 'field', value: '姓名' }])
-    flow.setFileSource({
+    await flow.applyRoster(roster)
+    await flow.setKeywords(['姓名'])
+    await flow.setFormatSegments([{ id: 'f1', kind: 'field', value: '姓名' }])
+    await flow.setFileSource({
       mode: 'pasted-list',
       entries: ['张三1.docx', '张三2.docx'],
       pastedText: '张三1.docx\n张三2.docx',
     })
-    flow.setMappings([
+    await flow.setMappings([
       { fileName: '张三1.docx', rowIndex: 0 },
       { fileName: '张三2.docx', rowIndex: 0 },
     ])

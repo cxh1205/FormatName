@@ -13,7 +13,7 @@ beforeEach(async () => {
 describe('Step1Roster', () => {
   it('展示花名册全部行，而不是只截取前几行', async () => {
     const flow = useWorkflow()
-    flow.applyRoster({ headers: ['姓名', '学号'], rows, source: 'csv' })
+    await flow.applyRoster({ headers: ['姓名', '学号'], rows, source: 'csv' })
 
     const wrapper = mount(Step1Roster)
     await nextTick()
@@ -25,7 +25,7 @@ describe('Step1Roster', () => {
 
   it('含非法文件名字符的单元格与表头标红并带原因', async () => {
     const flow = useWorkflow()
-    flow.applyRoster({ headers: ['姓名'], rows: [['张/三']], source: 'csv' })
+    await flow.applyRoster({ headers: ['姓名'], rows: [['张/三']], source: 'csv' })
 
     const wrapper = mount(Step1Roster)
     await nextTick()
