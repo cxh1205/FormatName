@@ -3,6 +3,7 @@
 //! 规则全部来自 `formatname_core`（计划与 shell 命令）。
 
 use formatname_core::rename_plan::build_rename_plan as core_build_rename_plan;
+use formatname_core::rename_plan::AssignedTarget;
 use formatname_core::shell::{
     ShellKind, generate_list_commands as core_generate_list_commands,
     generate_rename_commands as core_generate_rename_commands,
@@ -21,6 +22,8 @@ pub struct RenamePlanResult {
     pub pairs: Vec<RenamePair>,
     pub problems: Vec<PlanProblem>,
     pub duplicate_count: usize,
+    /// 与 entries 一一对应的目标名分配结果（供界面展示，不参与一致性断言）。
+    pub targets: Vec<AssignedTarget>,
 }
 
 /// 冲突策略。
@@ -51,6 +54,16 @@ pub fn build_rename_plan(
         pairs: result.pairs,
         problems: result.problems,
         duplicate_count: result.duplicate_count,
+        targets: result
+            .targets
+            .into_iter()
+            .map(|item| AssignedTarget {
+                file_name: item.file_name,
+                target: item.target,
+                raw_target: item.raw_target,
+                duplicate_index: item.duplicate_index,
+            })
+            .collect(),
     })
 }
 

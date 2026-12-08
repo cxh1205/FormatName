@@ -40,6 +40,7 @@ pub fn run() {
             commands::keywords::column_stats,
             commands::keywords::recommend_keywords,
             commands::keywords::default_keyword_policy,
+            commands::keywords::duplicate_value_groups,
             // 第 3 步：格式
             commands::format::default_format_segments,
             commands::format::describe_format,
