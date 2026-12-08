@@ -133,7 +133,7 @@ pub fn run(
         ensure_safe_name(ctx, &pair.to)?;
     }
     let folder = folder_of(ctx, &state)?;
-    let outcome = rename_files(&folder, &result.pairs)
+    let outcome = rename_files(&ctx.data_dir, &folder, &result.pairs)
         .map_err(|error| CliError::new(error.code(), error.message()))?;
 
     // 真正改成功的是「计划里没失败的那些」；失败的保持原名。

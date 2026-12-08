@@ -405,11 +405,13 @@ fn skill_install_copies_whole_directory() {
         &["skill", "install", "--dest", dest.to_str().unwrap()],
     );
     assert!(output.status.success(), "安装应当成功");
-    assert!(dest.join("SKILL.md").is_file());
-    assert!(dest.join("references").join("commands.md").is_file());
+    // `--dest` 是 skills 根目录，skill 装在 `<dest>/fmn/`。
+    let skill_dir = dest.join("fmn");
+    assert!(skill_dir.join("SKILL.md").is_file());
+    assert!(skill_dir.join("references").join("commands.md").is_file());
 
     // 内容不同 → 需要 --force。
-    fs::write(dest.join("SKILL.md"), "改过了").expect("改文件");
+    fs::write(skill_dir.join("SKILL.md"), "改过了").expect("改文件");
     let output = fmn(
         &data,
         &["skill", "install", "--dest", dest.to_str().unwrap()],
@@ -427,8 +429,8 @@ fn skill_install_copies_whole_directory() {
         ],
     );
     assert!(output.status.success(), "--force 应当成功");
-    assert!(dest.join("SKILL.md").is_file());
-    assert!(root.text("skills/SKILL.md").contains("name: fmn"));
+    assert!(skill_dir.join("SKILL.md").is_file());
+    assert!(root.text("skills/fmn/SKILL.md").contains("name: fmn"));
 }
 
 #[test]
@@ -495,7 +497,10 @@ fn uninstall_dry_run_keeps_everything() {
 
     let output = fmn(&data, &["uninstall", "--dry-run"]);
     assert!(output.status.success());
-    assert!(dest.join("SKILL.md").is_file(), "演练不能删文件");
+    assert!(
+        dest.join("fmn").join("SKILL.md").is_file(),
+        "演练不能删文件"
+    );
     assert!(data.join("workflow.json").is_file() || !data.join("workflow.json").exists());
 }
 
@@ -517,7 +522,7 @@ fn uninstall_yes_removes_installed_skill_only() {
 
     let output = fmn(&data, &["uninstall", "--yes"]);
     assert!(output.status.success());
-    assert!(!dest.join("SKILL.md").exists(), "应当删掉自己装的 skill");
+    assert!(!dest.join("fmn").exists(), "应当删掉自己装的 skill");
     assert!(keep.is_file(), "不能删用户的文件");
 }
 

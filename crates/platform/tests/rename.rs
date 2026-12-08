@@ -102,6 +102,7 @@ fn 两阶段改名并写_manifest() {
     write_file(&dir.join("b.txt"), "B");
 
     let outcome = rename_files(
+        &data_dir,
         &dir,
         &[pair("a.txt", "张三.txt"), pair("b.txt", "李四.txt")],
     )
@@ -151,8 +152,12 @@ fn 互换改名不会互相覆盖() {
     write_file(&dir.join("a.txt"), "A");
     write_file(&dir.join("b.txt"), "B");
 
-    let outcome =
-        rename_files(&dir, &[pair("a.txt", "b.txt"), pair("b.txt", "a.txt")]).expect("互换改名");
+    let outcome = rename_files(
+        &data_dir,
+        &dir,
+        &[pair("a.txt", "b.txt"), pair("b.txt", "a.txt")],
+    )
+    .expect("互换改名");
     assert_eq!(outcome.renamed, 2);
     assert_eq!(read_file(&dir.join("b.txt")), "A");
     assert_eq!(read_file(&dir.join("a.txt")), "B");
@@ -168,7 +173,7 @@ fn 拒绝路径穿越() {
     let _guard = use_data_dir(&data_dir);
     write_file(&dir.join("a.txt"), "A");
 
-    let outcome = rename_files(&dir, &[pair("a.txt", "../evil.txt")]).expect("执行");
+    let outcome = rename_files(&data_dir, &dir, &[pair("a.txt", "../evil.txt")]).expect("执行");
 
     assert_eq!(outcome.renamed, 0);
     assert_eq!(outcome.failures.len(), 1);
@@ -180,11 +185,11 @@ fn 拒绝路径穿越() {
     );
 
     // 绝对路径与 `..` 同样拒绝。
-    let outcome = rename_files(&dir, &[pair("a.txt", "sub/b.txt")]).expect("执行");
+    let outcome = rename_files(&data_dir, &dir, &[pair("a.txt", "sub/b.txt")]).expect("执行");
     assert_eq!(outcome.failures.len(), 1);
     assert_eq!(outcome.failures[0].code, RenameFailureCode::InvalidName);
 
-    let outcome = rename_files(&dir, &[pair("a.txt", "..")]).expect("执行");
+    let outcome = rename_files(&data_dir, &dir, &[pair("a.txt", "..")]).expect("执行");
     assert_eq!(outcome.failures.len(), 1);
     assert_eq!(outcome.failures[0].code, RenameFailureCode::InvalidName);
 
@@ -200,7 +205,7 @@ fn 目标已存在不覆盖() {
     write_file(&dir.join("a.txt"), "A");
     write_file(&dir.join("b.txt"), "B");
 
-    let outcome = rename_files(&dir, &[pair("a.txt", "b.txt")]).expect("执行");
+    let outcome = rename_files(&data_dir, &dir, &[pair("a.txt", "b.txt")]).expect("执行");
 
     assert_eq!(outcome.renamed, 0);
     assert_eq!(outcome.failures.len(), 1);
@@ -219,7 +224,7 @@ fn 源不存在记失败() {
     let _guard = use_data_dir(&data_dir);
     write_file(&dir.join("a.txt"), "A");
 
-    let outcome = rename_files(&dir, &[pair("ghost.txt", "b.txt")]).expect("执行");
+    let outcome = rename_files(&data_dir, &dir, &[pair("ghost.txt", "b.txt")]).expect("执行");
 
     assert_eq!(outcome.renamed, 0);
     assert_eq!(outcome.failures.len(), 1);
@@ -237,14 +242,14 @@ fn 撤销还原文件() {
     write_file(&dir.join("a.txt"), "A");
     write_file(&dir.join("b.txt"), "B");
 
-    let outcome = rename_files(&dir, &[pair("a.txt", "张三.txt")]).expect("重命名");
+    let outcome = rename_files(&data_dir, &dir, &[pair("a.txt", "张三.txt")]).expect("重命名");
     assert_eq!(outcome.renamed, 1);
 
     // 默认找数据目录里最新的 manifest。
     let latest = latest_manifest(&data_dir).expect("有 manifest");
     assert_eq!(latest, outcome.manifest_path.expect("manifest 路径"));
 
-    let undone = undo_rename(&dir, None).expect("撤销");
+    let undone = undo_rename(&data_dir, &dir, None).expect("撤销");
     assert_eq!(undone.renamed, 1);
     assert!(undone.failures.is_empty());
     assert_eq!(read_file(&dir.join("a.txt")), "A");
@@ -264,14 +269,14 @@ fn 撤销时目标已存在则拒绝() {
     let _guard = use_data_dir(&data_dir);
     write_file(&dir.join("a.txt"), "A");
 
-    let outcome = rename_files(&dir, &[pair("a.txt", "b.txt")]).expect("重命名");
+    let outcome = rename_files(&data_dir, &dir, &[pair("a.txt", "b.txt")]).expect("重命名");
     assert_eq!(outcome.renamed, 1);
     let manifest = outcome.manifest_path.expect("manifest 路径");
 
     // 原来的名字又被占用了。
     write_file(&dir.join("a.txt"), "占用");
 
-    let undone = undo_rename(&dir, Some(&manifest)).expect("撤销");
+    let undone = undo_rename(&data_dir, &dir, Some(&manifest)).expect("撤销");
     assert_eq!(undone.renamed, 0);
     assert_eq!(undone.failures.len(), 1);
     assert_eq!(undone.failures[0].code, RenameFailureCode::TargetExists);
@@ -288,7 +293,7 @@ fn 空计划不写盘() {
     let data_dir = temp_dir("empty-data");
     let _guard = use_data_dir(&data_dir);
 
-    let outcome = rename_files(&dir, &[]).expect("执行");
+    let outcome = rename_files(&data_dir, &dir, &[]).expect("执行");
     assert_eq!(outcome.renamed, 0);
     assert!(outcome.failures.is_empty());
     assert!(outcome.manifest_path.is_none());

@@ -20,9 +20,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use formatname_core::types::{RenameFailure, RenameFailureCode, RenamePair};
 use serde::{Deserialize, Serialize};
 
-use crate::data_dir::data_dir;
-
-pub use crate::error::PlatformError;
+use crate::error::PlatformError;
 
 /// manifest 的文件名前缀。
 pub const MANIFEST_PREFIX: &str = "rename-manifest-";
@@ -329,7 +327,11 @@ fn execute_jobs(
 /// - 源不存在 → 记一条 `SOURCE_NOT_FOUND`；
 /// - 名字非法（含路径分隔符、`.` / `..`）→ 记一条 `INVALID_NAME`；
 /// - 成功后往数据目录写一份 `rename-manifest-<epoch秒>.json`。
-pub fn rename_files(folder: &Path, pairs: &[RenamePair]) -> Result<RenameOutcome, PlatformError> {
+pub fn rename_files(
+    data_dir: &Path,
+    folder: &Path,
+    pairs: &[RenamePair],
+) -> Result<RenameOutcome, PlatformError> {
     ensure_folder(folder)?;
     if pairs.is_empty() {
         return Ok(RenameOutcome {
@@ -354,7 +356,7 @@ pub fn rename_files(folder: &Path, pairs: &[RenamePair]) -> Result<RenameOutcome
         applied: Some(applied),
         failures: failures.clone(),
     };
-    let manifest_path = write_manifest(&manifest);
+    let manifest_path = write_manifest(data_dir, &manifest);
 
     Ok(RenameOutcome {
         renamed,
@@ -369,13 +371,14 @@ pub fn rename_files(folder: &Path, pairs: &[RenamePair]) -> Result<RenameOutcome
 /// - 目标（原名）已存在 → 拒绝并报告，**不覆盖**；
 /// - 撤销**不再写**新的 manifest（否则「最新 manifest」会指向撤销记录）。
 pub fn undo_rename(
+    data_dir: &Path,
     folder: &Path,
     manifest_path: Option<&Path>,
 ) -> Result<RenameOutcome, PlatformError> {
     ensure_folder(folder)?;
     let path = match manifest_path {
         Some(path) => path.to_path_buf(),
-        None => latest_manifest(&data_dir().path).ok_or_else(|| {
+        None => latest_manifest(data_dir).ok_or_else(|| {
             PlatformError::NotFound("数据目录里没有可用的 rename-manifest".to_string())
         })?,
     };
@@ -406,8 +409,8 @@ fn manifest_file_name(stamp: u64) -> String {
 }
 
 /// 写 manifest 到数据目录；写不进去时返回 `None`（改名本身已经完成）。
-fn write_manifest(manifest: &RenameManifest) -> Option<PathBuf> {
-    let dir = data_dir().path;
+fn write_manifest(data_dir: &Path, manifest: &RenameManifest) -> Option<PathBuf> {
+    let dir = data_dir.to_path_buf();
     if fs::create_dir_all(&dir).is_err() {
         return None;
     }

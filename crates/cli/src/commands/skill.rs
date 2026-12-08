@@ -30,6 +30,9 @@ const CLI_SPEC: &str = include_str!("../../../../spec/cli-commands.json");
 /// 安装标记文件：写在被安装目录里，`uninstall` 据此确认「这是 fmn 装的」。
 pub(crate) const MARKER_FILE: &str = ".fmn-install.json";
 
+/// skill 的目录名（必须与 `skills/fmn/` 一致）。
+const SKILL_DIR_NAME: &str = "fmn";
+
 /// 一个内嵌文件。
 struct EmbeddedFile {
     /// 相对 `skills/fmn/` 的路径。
@@ -138,7 +141,7 @@ fn project_dir() -> Option<PathBuf> {
 
 /// 目标安装目录。
 ///
-/// - `--dest <dir>`：直接用这个目录（里面放 `SKILL.md`）；
+/// - `--dest <dir>`：把这个目录当作 skills 根目录，skill 装在 `<dir>/fmn/`；
 /// - `claude` → `~/.claude/skills/fmn/`（`--project` → `<项目>/.claude/skills/fmn/`）；
 /// - `codex` → `~/.codex/skills/fmn/`（`--project` → `<项目>/.codex/skills/fmn/`）；
 /// - `generic` → `<项目>/.agents/skills/fmn/`。
@@ -149,7 +152,7 @@ fn install_target(
     project: bool,
 ) -> Result<PathBuf, CliError> {
     if let Some(dest) = dest {
-        return Ok(dest.to_path_buf());
+        return Ok(dest.join(SKILL_DIR_NAME));
     }
     let agent = agent.trim().to_lowercase();
     match agent.as_str() {

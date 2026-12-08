@@ -116,7 +116,7 @@ pub fn run(ctx: &mut Context, manifest: Option<&str>, dry_run: bool, yes: bool) 
         return Ok(0);
     }
 
-    let outcome = undo_rename(&folder, Some(&manifest_path))
+    let outcome = undo_rename(&ctx.data_dir, &folder, Some(&manifest_path))
         .map_err(|error| CliError::new(error.code(), error.message()))?;
 
     let failures: Vec<Value> = outcome
