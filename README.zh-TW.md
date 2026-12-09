@@ -105,7 +105,12 @@ flowchart LR
 ```bash
 # 下載對應平台的單一檔案後放進 PATH（不需要安裝 Node）
 fmn doctor                                   # 環境自我檢查
-fmn e2e --roster 名冊.xlsx --folder ./作業    # 一鍵跑完六步，預設只產生計畫
+fmn roster 名冊.xlsx                          # 第 1 步：匯入名冊
+fmn keywords --set 姓名,學號                  # 第 2 步：選關鍵詞
+fmn format --preset name_id                   # 第 3 步：排新格式
+fmn files --folder ./作業 --recursive          # 第 4 步：列出檔名
+fmn map --auto                                # 第 5 步：自動配對
+fmn plan                                      # 第 6 步：只看計畫（預設不改磁碟）
 fmn run --yes                                # 確認後真正執行
 fmn undo                                     # 需要時一鍵還原
 ```

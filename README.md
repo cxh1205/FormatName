@@ -105,7 +105,12 @@ flowchart LR
 ```bash
 # 下载对应平台的单文件后放进 PATH（不需要安装 Node）
 fmn doctor                                   # 环境自检
-fmn e2e --roster 名单.xlsx --folder ./作业    # 一键跑完六步，默认只生成方案
+fmn roster 名单.xlsx                         # 第 1 步：导入花名册
+fmn keywords --set 姓名,学号                 # 第 2 步：选关键词
+fmn format --preset name_id                  # 第 3 步：排新格式
+fmn files --folder ./作业 --recursive         # 第 4 步：列文件名
+fmn map --auto                               # 第 5 步：自动匹配
+fmn plan                                     # 第 6 步：只看方案（默认不改盘）
 fmn run --yes                                # 确认后真正执行
 fmn undo                                     # 需要时一键还原
 ```

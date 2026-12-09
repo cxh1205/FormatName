@@ -104,7 +104,12 @@ Untitled presentation.pptx
 ```bash
 # Put the single-file binary on your PATH (no Node required)
 fmn doctor                                    # environment self-check
-fmn e2e --roster roster.xlsx --folder ./hw    # run all six steps; prints a plan only
+fmn roster roster.xlsx                        # step 1: import the roster
+fmn keywords --set name,id                    # step 2: pick the keyword columns
+fmn format --preset name_id                   # step 3: arrange the name format
+fmn files --folder ./hw --recursive           # step 4: list the files
+fmn map --auto                                # step 5: match automatically
+fmn plan                                      # step 6: print the plan only (no writes)
 fmn run --yes                                 # execute once you are happy with the plan
 fmn undo                                      # revert if needed
 ```
