@@ -376,10 +376,10 @@ fn detect_impl() -> Option<DetectedApp> {
             }
         }
     }
-    if let Some(appimage) = env::var_os("APPIMAGE").map(PathBuf::from) {
-        if appimage.is_file() {
-            return Some(build(APP_NAME, appimage, "env"));
-        }
+    if let Some(appimage) = env::var_os("APPIMAGE").map(PathBuf::from)
+        && appimage.is_file()
+    {
+        return Some(build(APP_NAME, appimage, "env"));
     }
     None
 }
