@@ -46,14 +46,14 @@ pub fn parse_roster_file(
         ));
     }
 
-    let kind = roster_file_kind(&name, &mime).ok_or_else(|| {
-        CommandError::new("INVALID_INPUT", format!("不支持的花名册文件：{name}"))
-    })?;
+    let kind = roster_file_kind(&name, &mime)
+        .ok_or_else(|| CommandError::new("INVALID_INPUT", format!("不支持的花名册文件：{name}")))?;
     let has_header = has_header.unwrap_or(true);
 
     match kind {
-        RosterFileKind::Xlsx => roster_from_workbook_bytes(&decoded, has_header, None)
-            .map_err(workbook_error),
+        RosterFileKind::Xlsx => {
+            roster_from_workbook_bytes(&decoded, has_header, None).map_err(workbook_error)
+        }
         RosterFileKind::Text => {
             // 文本按 UTF-8 解码；非法字节替换成 U+FFFD（与网页端 TextDecoder 一致）。
             let text = String::from_utf8_lossy(&decoded).into_owned();

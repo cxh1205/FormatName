@@ -2,9 +2,13 @@
 //!
 //! 规则全部来自 `formatname_core`；这里只做参数转换。
 
-use formatname_core::keyword_policy::{KeywordPolicyInput, recommend_keywords as core_recommend_keywords};
+use formatname_core::keyword_policy::{
+    KeywordPolicyInput, recommend_keywords as core_recommend_keywords,
+};
 use formatname_core::keywords::column_stats as core_column_stats;
-use formatname_core::keywords::{DuplicateValueGroup, duplicate_value_groups as core_duplicate_value_groups};
+use formatname_core::keywords::{
+    DuplicateValueGroup, duplicate_value_groups as core_duplicate_value_groups,
+};
 use formatname_core::types::{KeywordPolicy, KeywordRecommendation, RosterColumnStats, RosterData};
 
 use super::CommandError;

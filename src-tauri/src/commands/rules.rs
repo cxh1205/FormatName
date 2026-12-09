@@ -6,7 +6,8 @@
 use formatname_core::state::sanitize_state as core_sanitize_state;
 use formatname_core::types::{FileSourceState, FormatSegment, RosterData, WorkflowState};
 use formatname_core::workflow_rules::{
-    evaluate as core_evaluate, reset_after_file_source_change as core_reset_after_file_source_change,
+    evaluate as core_evaluate,
+    reset_after_file_source_change as core_reset_after_file_source_change,
     reset_after_format_change as core_reset_after_format_change,
     reset_after_keyword_change as core_reset_after_keyword_change,
     reset_after_roster_change as core_reset_after_roster_change,
@@ -17,7 +18,9 @@ use super::CommandError;
 
 /// 评估当前状态：阻塞原因、能否前进、最远可达与钳制后的步骤。
 #[tauri::command]
-pub fn evaluate(state: WorkflowState) -> Result<formatname_core::types::WorkflowEvaluation, CommandError> {
+pub fn evaluate(
+    state: WorkflowState,
+) -> Result<formatname_core::types::WorkflowEvaluation, CommandError> {
     Ok(core_evaluate(&state))
 }
 

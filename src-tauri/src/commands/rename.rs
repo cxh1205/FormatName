@@ -7,7 +7,9 @@ use std::path::PathBuf;
 
 use formatname_core::types::RenamePair;
 use formatname_platform::data_dir::data_dir;
-use formatname_platform::rename::{rename_files as platform_rename_files, undo_rename as platform_undo_rename};
+use formatname_platform::rename::{
+    rename_files as platform_rename_files, undo_rename as platform_undo_rename,
+};
 
 use super::CommandError;
 
@@ -42,8 +44,12 @@ pub fn undo_rename(
     manifest_path: Option<String>,
 ) -> Result<RenameReport, CommandError> {
     let manifest = manifest_path.map(PathBuf::from);
-    let outcome = platform_undo_rename(&data_dir().path, &PathBuf::from(folder), manifest.as_deref())
-        .map_err(super::platform_error)?;
+    let outcome = platform_undo_rename(
+        &data_dir().path,
+        &PathBuf::from(folder),
+        manifest.as_deref(),
+    )
+    .map_err(super::platform_error)?;
     Ok(RenameReport {
         renamed: outcome.renamed,
         failures: outcome.failures,

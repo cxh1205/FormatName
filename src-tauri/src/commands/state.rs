@@ -10,7 +10,7 @@ use formatname_platform::state::{
     save_state as platform_save_state,
 };
 
-use super::{state_error, CommandError};
+use super::{CommandError, state_error};
 
 /// 读取状态文件；不存在或内容非法时返回 `null`。
 #[tauri::command]
@@ -34,6 +34,5 @@ pub fn save_state(
 /// 清空状态文件。
 #[tauri::command]
 pub fn clear_state() -> Result<(), CommandError> {
-    platform_clear_state(&state_file(&data_dir().path))
-        .map_err(state_error)
+    platform_clear_state(&state_file(&data_dir().path)).map_err(state_error)
 }

@@ -15,5 +15,10 @@ pub fn match_files(
     keywords: Vec<String>,
     segments: Vec<FormatSegment>,
 ) -> Result<Vec<MatchResult>, CommandError> {
-    Ok(core_match_files(&entries, roster.as_ref(), &keywords, &segments))
+    Ok(core_match_files(
+        &entries,
+        roster.as_ref(),
+        &keywords,
+        &segments,
+    ))
 }

@@ -2,8 +2,8 @@
 //!
 //! 规则全部来自 `formatname_core`（计划与 shell 命令）。
 
-use formatname_core::rename_plan::build_rename_plan as core_build_rename_plan;
 use formatname_core::rename_plan::AssignedTarget;
+use formatname_core::rename_plan::build_rename_plan as core_build_rename_plan;
 use formatname_core::shell::{
     ShellKind, generate_list_commands as core_generate_list_commands,
     generate_rename_commands as core_generate_rename_commands,
@@ -93,6 +93,12 @@ pub fn generate_rename_commands(
 
 /// 生成列目录的终端命令。
 #[tauri::command]
-pub fn generate_list_commands(shell: String, clipboard: Option<bool>) -> Result<String, CommandError> {
-    Ok(core_generate_list_commands(parse_shell(&shell)?, clipboard.unwrap_or(false)))
+pub fn generate_list_commands(
+    shell: String,
+    clipboard: Option<bool>,
+) -> Result<String, CommandError> {
+    Ok(core_generate_list_commands(
+        parse_shell(&shell)?,
+        clipboard.unwrap_or(false),
+    ))
 }

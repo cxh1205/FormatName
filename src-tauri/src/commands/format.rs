@@ -3,7 +3,8 @@
 //! 规则全部来自 `formatname_core`：默认格式、可读描述与新名预览。
 
 use formatname_core::naming::{
-    build_name_previews as core_build_name_previews, default_format_segments as core_default_format_segments,
+    build_name_previews as core_build_name_previews,
+    default_format_segments as core_default_format_segments,
     describe_format as core_describe_format,
 };
 use formatname_core::types::{FormatSegment, RosterData};

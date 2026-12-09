@@ -78,7 +78,9 @@ pub fn cli_status() -> Result<CliStatus, CommandError> {
     let app = detect_app();
     Ok(CliStatus {
         found: app.is_some(),
-        path: app.as_ref().map(|found| found.exe.to_string_lossy().into_owned()),
+        path: app
+            .as_ref()
+            .map(|found| found.exe.to_string_lossy().into_owned()),
         version: app.as_ref().and_then(|found| found.version.clone()),
         expected_version: version,
         download_url,
