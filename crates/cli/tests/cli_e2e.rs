@@ -6,6 +6,9 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
+use formatname_core::shell::{default_shell_for, generate_rename_commands};
+use formatname_core::types::RenamePair;
+use formatname_platform::release_assets::current_os;
 use serde_json::Value;
 
 /// 临时目录（用例结束自动删掉）。
@@ -129,18 +132,27 @@ fn 演练不改盘() {
     let (value, code) = run_json(&data, &["run", "--dry-run"]);
     assert_eq!(code, 0);
     assert_eq!(value["data"]["dryRun"], true);
-    let commands = value["data"]["commands"]
-        .as_str()
-        .expect("应当有命令文本");
-    // 命令按**当前系统的默认 shell** 生成：Windows 是 PowerShell，其余是 bash。
-    // 因此断言的是「用哪种 shell 的关键字」，而不是写死 PowerShell。
-    let keyword = if cfg!(windows) { "Rename-Item" } else { "mv --" };
-    assert!(
-        commands.contains(keyword),
-        "命令应当用当前系统的默认 shell（{keyword}）：{commands}"
-    );
-    assert!(commands.contains("张三作业.docx"));
-    assert!(commands.contains("张三_2024001.docx"));
+    let commands = value["data"]["commands"].as_str().expect("应当有命令文本");
+    // 命令按**当前系统的默认 shell** 生成（Windows 是 PowerShell，其余是 bash）。
+    // 这里不用 `cfg!` 分支（rustfmt 在两个平台上的排版会不同，`cargo fmt --check` 会打架），
+    // 而是直接用领域层算一遍默认 shell 的命令，再逐条比对。
+    let shell = default_shell_for(current_os().expect("当前平台受支持"));
+    for pair in [
+        RenamePair {
+            from: "张三作业.docx".to_string(),
+            to: "张三_2024001.docx".to_string(),
+        },
+        RenamePair {
+            from: "李四作业.docx".to_string(),
+            to: "李四_2024002.docx".to_string(),
+        },
+    ] {
+        let expected = generate_rename_commands(&[pair], shell);
+        assert!(
+            commands.contains(&expected),
+            "命令应当用当前系统的默认 shell：{commands}"
+        );
+    }
 
     assert_eq!(file_names(&files), before, "演练不应改盘");
 }
