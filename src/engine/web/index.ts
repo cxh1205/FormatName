@@ -479,7 +479,7 @@ export class WebEngine implements Engine {
    * 因此这里是空实现（返回取消订阅的函数），但**不抛 UNSUPPORTED** ——
    * 调用方无条件订阅即可，两端行为一致。
    */
-  async onStateChanged(): Promise<() => void> {
+  async onStateChanged(_handler?: () => void | Promise<void>): Promise<() => void> {
     return () => {
       // 什么都不用取消。
     }
