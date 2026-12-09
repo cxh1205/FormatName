@@ -43,11 +43,17 @@ for (const name of readmes) {
 }
 
 for (const [name, text] of readmeTexts) {
-  const stripped = text.replace(/```[\s\S]*?```/g, ' ').replace(/`[^`]*`/g, ' ')
-  for (const match of stripped.matchAll(/\bfmn\s+(--?[a-z][a-z-]*|[a-z][a-z0-9-]*)/g)) {
-    const command = match[1]
-    if (command.startsWith('-')) continue
-    if (!known.has(command)) problems.push(`${name} 出现不存在的命令「fmn ${command}」`)
+  // 正文里的 `fmn xxx` 与代码块里的 `fmn xxx` 都要校验：
+  // 代码块最容易写出根本不存在的命令（曾经就写过 `fmn e2e`）。
+  const prose = text.replace(/```[\s\S]*?```/g, ' ').replace(/`[^`]*`/g, ' ')
+  const blocks = [...text.matchAll(/```[\s\S]*?```/g)].map((match) => match[0])
+  const sources = [prose, ...blocks]
+  for (const source of sources) {
+    for (const match of source.matchAll(/\bfmn\s+(--?[a-z][a-z-]*|[a-z][a-z0-9-]*)/g)) {
+      const command = match[1]
+      if (command.startsWith('-')) continue
+      if (!known.has(command)) problems.push(`${name} 出现不存在的命令「fmn ${command}」`)
+    }
   }
 }
 
