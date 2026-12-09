@@ -11,6 +11,7 @@ pub mod format;
 pub mod keywords;
 pub mod list;
 pub mod matching;
+pub mod open;
 pub mod plan;
 pub mod plugin_bridge;
 pub mod rename;

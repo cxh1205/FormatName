@@ -34,6 +34,7 @@ import {
   type OSKind,
   type WorkflowEvaluation,
 } from '../contract'
+import { emitStateChanged, watchStateChanges } from './events'
 
 /** 桌面端的能力位：除插件外全部为 true。 */
 export const DESKTOP_ENGINE_CAPABILITIES: EngineCapabilities = Object.freeze({
@@ -287,11 +288,14 @@ export const desktopEngine: Engine = {
       state,
       expectedRevision: expectedRevision ?? null,
     })
+    // 广播「状态已变化」：其它窗口据此重载，不会把本次改动覆盖掉。
+    await emitStateChanged()
     return { revision }
   },
 
   async clearState(): Promise<void> {
     await call<void>('clear_state')
+    await emitStateChanged()
   },
 
   /* 桌面专属 */
@@ -301,5 +305,15 @@ export const desktopEngine: Engine = {
 
   async cliStatus(): Promise<CliStatus> {
     return call<CliStatus>('cli_status')
+  },
+
+  /** 打开外部链接（用户显式动作：下载 fmn、打开发布页）。 */
+  async openUrl(url: string): Promise<void> {
+    await call<void>('open_url', { url })
+  },
+
+  /** 订阅「状态已变化」（窗口聚焦 + 事件广播）。 */
+  async onStateChanged(handler: () => void | Promise<void>): Promise<() => void> {
+    return watchStateChanges(handler)
   },
 }

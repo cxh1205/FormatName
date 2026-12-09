@@ -10,6 +10,17 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke: (...args: unknown[]) => invoke(...args),
 }))
 
+vi.mock('@tauri-apps/api/event', () => ({
+  listen: vi.fn(async () => () => {}),
+  emit: vi.fn(async () => {}),
+}))
+
+vi.mock('@tauri-apps/api/window', () => ({
+  getCurrentWindow: vi.fn(async () => ({
+    onFocusChanged: vi.fn(async () => () => {}),
+  })),
+}))
+
 import { desktopEngine } from '../desktop'
 
 describe('桌面端引擎', () => {
@@ -143,5 +154,18 @@ describe('桌面端引擎', () => {
     const status = await desktopEngine.cliStatus()
     expect(status.found).toBe(true)
     expect(status.installHint).toHaveLength(1)
+  })
+
+  it('打开外部链接走 open_url 命令', async () => {
+    invoke.mockResolvedValue(null)
+    await desktopEngine.openUrl('https://example.invalid/releases')
+    expect(invoke.mock.calls[0][0]).toBe('open_url')
+    expect(invoke.mock.calls[0][1]).toEqual({ url: 'https://example.invalid/releases' })
+  })
+
+  it('订阅状态变化会拿到取消订阅的函数', async () => {
+    const dispose = await desktopEngine.onStateChanged(() => {})
+    expect(typeof dispose).toBe('function')
+    dispose()
   })
 })

@@ -297,6 +297,26 @@ const zhTW: Record<string, string> = {
   '没有适合作为关键词的列（短序号或长文本不建议参与匹配）':
     '沒有適合當關鍵詞的欄位（短序號或長文字不建議參與比對）',
   '已跳过不适合参与匹配的列：{headers}': '已跳過不適合參與比對的欄位：{headers}',
+
+  // 命令列 fmn 引導
+  '命令行 fmn': '命令列 fmn',
+  '检测失败：{message}': '偵測失敗：{message}',
+  '正在检测…': '正在偵測…',
+  '已安装桌面版：{version}': '已安裝桌面版：{version}',
+  '未知版本': '未知版本',
+  '没有检测到已安装的 FormatName 桌面版。': '沒有偵測到已安裝的 FormatName 桌面版。',
+  '下载 fmn': '下載 fmn',
+  '打开发布页': '開啟發布頁',
+  '复制安装命令': '複製安裝命令',
+  '重新检测': '重新偵測',
+  '把 fmn 放进 PATH（Windows：把解压目录加进 PATH 后用 setx PATH 确认）。':
+    '把 fmn 放進 PATH（Windows：把解壓目錄加進 PATH 後用 setx PATH 確認）。',
+  '装好后运行 fmn doctor 自检，并用 fmn status 确认与桌面端共用同一份状态。':
+    '裝好後執行 fmn doctor 自檢，並用 fmn status 確認與桌面端共用同一份狀態。',
+  '网页版无法探测本机是否安装 fmn，状态固定为「未检测到」。':
+    '網頁版無法偵測本機是否安裝 fmn，狀態固定為「未偵測到」。',
+  '需要在终端里直接执行重命名时，可从 Release 页面下载 fmn 并加入 PATH，再运行 fmn status 验证。':
+    '需要在終端機裡直接執行重新命名時，可從 Release 頁面下載 fmn 並加入 PATH，再執行 fmn status 驗證。',
 }
 
 export default zhTW

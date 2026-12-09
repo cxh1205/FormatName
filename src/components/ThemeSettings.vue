@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import { useTheme, type ThemeMode } from '../composables/useTheme'
+import { engine } from '../engine'
 import { useI18n } from '../i18n'
+import CliGuide from './CliGuide.vue'
 
 const emit = defineEmits<{ close: [] }>()
 
 const { mode, resolvedMode, accent, presets, setMode, setAccent, resetAccent } = useTheme()
 const { locale, locales, t, setLocale } = useI18n()
+
+/** fmn 引导只在桌面端出现（能力位由引擎给出）。 */
+const showCliGuide = engine.capabilities.cliGuide
 
 const modeOptions: { value: ThemeMode; label: string; icon: string }[] = [
   { value: 'auto', label: '跟随系统', icon: '🖥' },
@@ -87,6 +92,8 @@ const modeOptions: { value: ThemeMode; label: string; icon: string }[] = [
         <button type="button" class="btn btn-ghost btn-sm" @click="resetAccent">{{ t('恢复默认') }}</button>
       </div>
     </div>
+
+    <CliGuide v-if="showCliGuide" />
   </div>
 </template>
 

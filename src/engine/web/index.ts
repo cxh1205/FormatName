@@ -467,6 +467,24 @@ export class WebEngine implements Engine {
     }
   }
 
+  /** 网页端用浏览器的新标签页打开链接。 */
+  async openUrl(url: string): Promise<void> {
+    if (typeof window === 'undefined') return
+    window.open(url, '_blank', 'noopener')
+  }
+
+  /**
+   * 网页端没有跨进程状态：状态就在 `localStorage` 里，不会被别人改。
+   *
+   * 因此这里是空实现（返回取消订阅的函数），但**不抛 UNSUPPORTED** ——
+   * 调用方无条件订阅即可，两端行为一致。
+   */
+  async onStateChanged(): Promise<() => void> {
+    return () => {
+      // 什么都不用取消。
+    }
+  }
+
   /** 删掉状态键（localStorage 不可用时什么都不做）。 */
   private removeState(store: Storage | null): void {
     if (!store) return

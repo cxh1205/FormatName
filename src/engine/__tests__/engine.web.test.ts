@@ -117,6 +117,12 @@ describe('网页端引擎：不支持的能力', () => {
     expect(status.releaseUrl).toMatch(/^https:\/\//)
     expect(Array.isArray(status.installHint)).toBe(true)
   })
+
+  it('订阅状态变化是空实现：网页端的状态就在 localStorage 里', async () => {
+    const dispose = await engine.onStateChanged(() => {})
+    expect(typeof dispose).toBe('function')
+    dispose()
+  })
 })
 
 describe('网页端引擎：花名册解析', () => {

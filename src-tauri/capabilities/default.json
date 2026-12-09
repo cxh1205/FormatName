@@ -13,6 +13,7 @@
     "core:window:allow-start-dragging",
     "core:window:allow-internal-toggle-maximize",
     "os:default",
-    "dialog:default"
+    "dialog:default",
+    "opener:allow-open-url"
   ]
 }

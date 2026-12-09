@@ -16,6 +16,8 @@ pub fn run() {
         // 平台识别与文件夹选择：两者的权限在 capabilities/default.json 中声明。
         .plugin(tauri_plugin_os::init())
         .plugin(tauri_plugin_dialog::init())
+        // 打开外部链接（下载 fmn、打开发布页）：权限在 capabilities/default.json 声明。
+        .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             if cfg!(debug_assertions) {
                 app.handle().plugin(
@@ -31,6 +33,7 @@ pub fn run() {
             commands::system::os_kind,
             commands::system::pick_folder,
             commands::system::cli_status,
+            commands::open::open_url,
             // 第 1 步：花名册
             commands::roster::parse_roster_file,
             commands::roster::parse_roster_text,

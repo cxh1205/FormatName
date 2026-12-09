@@ -304,6 +304,26 @@ const en: Record<string, string> = {
   '没有适合作为关键词的列（短序号或长文本不建议参与匹配）':
     'No suitable keyword column (short serial numbers and long text should not be matched)',
   '已跳过不适合参与匹配的列：{headers}': 'Skipped unsuitable columns: {headers}',
+
+  // Command-line fmn guide
+  '命令行 fmn': 'Command-line fmn',
+  '检测失败：{message}': 'Detection failed: {message}',
+  '正在检测…': 'Detecting…',
+  '已安装桌面版：{version}': 'Desktop app found: {version}',
+  '未知版本': 'Unknown version',
+  '没有检测到已安装的 FormatName 桌面版。': 'No installed FormatName desktop app was detected.',
+  '下载 fmn': 'Download fmn',
+  '打开发布页': 'Open releases page',
+  '复制安装命令': 'Copy install steps',
+  '重新检测': 'Detect again',
+  '把 fmn 放进 PATH（Windows：把解压目录加进 PATH 后用 setx PATH 确认）。':
+    'Put fmn on PATH (on Windows: add the extracted folder to PATH, then confirm with setx PATH).',
+  '装好后运行 fmn doctor 自检，并用 fmn status 确认与桌面端共用同一份状态。':
+    'Afterwards run fmn doctor to self-check, and fmn status to confirm it shares state with the desktop app.',
+  '网页版无法探测本机是否安装 fmn，状态固定为「未检测到」。':
+    'The web version cannot detect whether fmn is installed locally; the status is always "not detected".',
+  '需要在终端里直接执行重命名时，可从 Release 页面下载 fmn 并加入 PATH，再运行 fmn status 验证。':
+    'To run renames straight from a terminal, download fmn from the releases page, put it on PATH and verify with fmn status.',
 }
 
 export default en

@@ -132,6 +132,25 @@ async function refreshEvaluation(): Promise<void> {
 }
 
 /**
+ * 重新载入磁盘上的状态（桌面端窗口聚焦或收到 state_changed 事件时调用）。
+ *
+ * 只在桌面端有意义：网页端的「磁盘」就是 localStorage，没有跨进程并发问题。
+ */
+async function reloadFromDisk(): Promise<void> {
+  if (!engine.capabilities.sharedState) return
+  try {
+    const loaded = await engine.loadState()
+    const clean = loaded ? await engine.sanitizeState(loaded) : null
+    if (!clean) return
+    // 别的进程改了状态：只更新内容，不动当前步骤（避免把用户拽走）。
+    Object.assign(state, clean)
+    await refreshEvaluation()
+  } catch (error) {
+    console.error('重新载入工作流状态失败', error)
+  }
+}
+
+/**
  * 启动时恢复上次的状态。Web 端从 localStorage、桌面端从状态文件，
  * 拿到脏数据时净化失败就按空工作流启动。
  */
@@ -189,6 +208,10 @@ export async function initializeWorkflow(): Promise<void> {
       if (document.visibilityState === 'hidden') flushPendingSave()
     })
   }
+
+  // 桌面端：窗口重新聚焦或收到 state_changed 事件时重新载入状态，
+  // 避免把 fmn 的改动覆盖掉。网页端是空实现（状态就在 localStorage 里）。
+  await engine.onStateChanged(reloadFromDisk)
 }
 
 /** 清空持久化状态并回到第 1 步。 */
@@ -374,5 +397,6 @@ export function useWorkflow() {
     setFileSource,
     setMappings,
     refreshEvaluation,
+    reloadFromDisk,
   }
 }

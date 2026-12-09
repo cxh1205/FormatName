@@ -251,4 +251,16 @@ export interface Engine {
   /* 桌面专属（网页端一律抛 UNSUPPORTED） */
   pickFolder(): Promise<string | null>
   cliStatus(): Promise<CliStatus>
+  /** 打开外部链接（仅桌面端；只允许 http / https）。 */
+  openUrl(url: string): Promise<void>
+
+  /**
+   * 订阅「状态已变化」事件（桌面端有实现，网页端为空实现）。
+   *
+   * 桌面端与 `fmn` 共用同一个状态文件：窗口重新聚焦、或别的进程写盘后，
+   * 前端据此重新载入状态，避免把 CLI 的改动覆盖掉。
+   *
+   * @returns 取消订阅的函数
+   */
+  onStateChanged(handler: () => void | Promise<void>): Promise<() => void>
 }
