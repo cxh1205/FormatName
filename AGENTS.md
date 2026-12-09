@@ -43,7 +43,7 @@ formatname/
 ├── spec/                   # 契约文档 + 一致性夹具 + 共享码表 + 产物命名
 ├── skills/fmn/             # SKILL.md + references/（CLI 构建时内联）
 ├── docs/                   # ARCHITECTURE.md、ROADMAP.md、CHANGELOG.md
-├── scripts/                # check-* / release-* / e2e 脚本（.mjs）
+├── scripts/                # check-* / release-* 脚本（.mjs）+ scripts/__tests__/
 ├── artifacts/              # 统一产物目录（gitignore）
 └── .github/workflows/      # ci.yml、release.yml
 ```
@@ -143,7 +143,7 @@ spec/ ← 被两端测试与 scripts 读取（不产生运行时依赖）
 
 ## 8. 插件（预留，不实现）
 
-- 只保留类型（`src/engine/plugins.ts` 或 `contract.ts` 内的 `SearchPlugin*`）与 Rust 骨架（`src-tauri/src/plugin_bridge.rs`，**不注册到 `invoke_handler`**）。
+- 只保留类型（`packages/core-ts/src/types.ts` 内的 `Plugin*`）与 Rust 骨架（`src-tauri/src/commands/plugin_bridge.rs`，**不注册到 `invoke_handler`**）；接口形状见 `spec/plugins.md`。
 - 预留方向：未来用于「不同的文件名 / 文档内容检索逻辑」，接口形状为 `run(files, roster, keywords, options) -> SearchCandidate[]`（带 `signal` 与进度回调）。
 - Web 端不实现插件，`capabilities.plugins` 恒 `false`；UI 不出现插件入口。
 - 关键词推荐**不得**再通过插件修改；未来用 `KeywordPolicy` 开关控制（`shortNumericDigits` / `longTextLimit` / `maxColumns` / `includeDuplicateColumns` / `numbering`）。
@@ -175,7 +175,7 @@ spec/ ← 被两端测试与 scripts 读取（不产生运行时依赖）
 | 组件（只测渲染与交互） | `src/components/__tests__/**` | `pnpm test:run` |
 | i18n / 码表 | `src/i18n/__tests__/**` | `pnpm test:run` |
 | 发布脚本 | `scripts/__tests__/**` | `pnpm test:run` |
-| 端到端 | `scripts/e2e.mjs` | `node scripts/e2e.mjs` |
+| 端到端（CLI 六步 + undo） | `crates/cli/tests/cli_e2e.rs` | `cargo test -p fmn` |
 | 静态检查 | `scripts/check-*.mjs` | `pnpm check:*` |
 
 硬性要求：
@@ -188,6 +188,7 @@ spec/ ← 被两端测试与 scripts 读取（不产生运行时依赖）
 ## 11. CI 与发布
 
 - `ci.yml`（push / PR）：安装依赖 → `check:boundaries` → `check:version` → `check:parity`（含两端一致性测试）→ `check:skill` → `check:docs` → `cargo fmt --check` → `cargo clippy --workspace -- -D warnings` → `cargo test --workspace` → `pnpm test:run` → `pnpm build`。
+- **Linux runner 必须先装 Tauri 的系统库**（`libwebkit2gtk-4.1-dev` / `libgtk-3-dev` / `libayatana-appindicator3-dev` / `librsvg2-dev` / `libxdo-dev` / `libssl-dev` / `libglib2.0-dev` / `pkg-config` 等），否则 `cargo` 会在 `glib-sys` 上失败（`glib-2.0 was not found in the pkg-config search path`）。
 - `release.yml`（`v*` 标签 + `workflow_dispatch`）：`verify` → `web`（Pages + 静态包）/ `desktop`（三端矩阵）/ `cli`（三端矩阵）→ `release`（组装 `artifacts/`、sha256、`manifest.json`、**产物齐全性校验**、中英双表 Release 正文、草稿）。
 - 产物齐全性校验失败 → **不创建 Release**。
 - Release 保持草稿，由维护者手动 Publish；`workflow_dispatch` 只演练不建 Release。
@@ -220,10 +221,10 @@ spec/ ← 被两端测试与 scripts 读取（不产生运行时依赖）
 **加一种界面语言**
 1. `src/i18n/<locale>.ts` 全量补键；2. `spec/messages/<locale>.json`；3. `LOCALES` 注册；4. `src/i18n/__tests__` 的键集合断言；5. README 对应语言文件。
 
-## 14. 迁移期例外
+## 14. 迁移期例外（已结束）
 
-在重构完成（手册 Phase 7）之前，仓库里可能同时存在旧路径（`src/lib/*` 的纯函数、Node 版 `cli/`、`src-tauri/src/commands/*`、`pluginHost.ts`、`PluginMarket.vue`）。此时：
+3.1.1 的双引擎重构已经完成，仓库里**不再有**旧路径（`src/lib/*` 的纯函数、Node 版 `cli/`、`pluginHost.ts`、`PluginMarket.vue`）。
 
-- 以 `upgrade/UPGRADE-MANUAL.md` 的阶段为准，**不要在新旧两套之间混用**（例如不要让 `src/engine/web` 直接 import 旧的 `src/lib` 纯函数）。
-- 本文件描述的是**目标态**；与现状不一致处，以手册的阶段任务为准，并在完成对应 Phase 后回写本文件。
-- 手册不存在时（其他贡献者克隆仓库），按本文件的目标态实现，并在 PR 里说明与现状的差异。
+- 本文件描述的就是**现状**，不再是「目标态」；与代码不一致时以代码为准，并顺手回写本文件。
+- 本地 `upgrade/UPGRADE-MANUAL.md` 是一次性迁移计划，**不入库**；它只对还在做这次重构的维护者有效。
+- 其它贡献者克隆仓库时，直接按本文件实现，不必知道有过这次迁移。
