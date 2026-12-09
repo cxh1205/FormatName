@@ -272,7 +272,7 @@ jobs:
         if: matrix.extra_target != ''
         run: pnpm tauri build --target "${{ matrix.extra_target }}" ${{ matrix.bundles }}
 
-      # 安装版与免安装版都按 spec/release-assets.json 归位并改成发布名
+      # 归位安装版与免安装版都按 spec/release-assets.json 归位并改成发布名
       - name: 归位桌面端产物
         shell: bash
         run: |
@@ -282,6 +282,30 @@ jobs:
             node scripts/release-assets.mjs --stage-target "${{ matrix.extra_target }}" --kind desktop \
               --base "target/${{ matrix.extra_target }}" --strict --dir artifacts
           fi
+
+      # 记录 Tauri 实际产出的文件名：各平台的命名规则不完全一致，
+      # 归位失败时靠这份清单就能对上号（诊断产物不进 Release 附件）。
+      - name: 记录打包目录结构
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p diagnostics
+          for t in "${{ matrix.target }}" ${{ matrix.extra_target }}; do
+            [ -z "$t" ] && continue
+            echo "### $t" >> "diagnostics/bundle-$t.txt"
+            find "target/$t/release" -maxdepth 3 \( -name '*.deb' -o -name '*.rpm' \
+              -o -name '*.AppImage' -o -name '*.dmg' -o -name '*.app' -o -name '*.exe' \
+              -o -name '*.msi' \) 2>/dev/null >> "diagnostics/bundle-$t.txt" || true
+          done
+          cat diagnostics/*.txt || true
+
+      - name: 上传诊断清单
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagnostics-${{ matrix.target }}
+          path: diagnostics/
+          if-no-files-found: warn
 
       - name: 上传桌面端产物
         uses: actions/upload-artifact@v4
@@ -369,6 +393,8 @@ jobs:
       - name: 下载全部构建产物
         uses: actions/download-artifact@v4
         with:
+          # 只取发布产物：`diagnostics-*` 是排障用的，不进 Release 附件。
+          pattern: release-*
           path: staging
           merge-multiple: true
 

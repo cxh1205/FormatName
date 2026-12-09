@@ -28,7 +28,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs'
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { deflateRawSync, gzipSync } from 'node:zlib'
 import { flagValue, hasFlag, readJson } from './lib/common.mjs'
@@ -524,7 +524,9 @@ export function stageAsset({ dir, asset, source }) {
   return packageSource({ asset, source, dest })
 }
 
-/** 在候选路径里挑第一个存在的（先文件后目录），并兼容 Windows 的 `.exe` 后缀。 */
+/**
+ * 在候选路径里挑第一个存在的（先文件后目录），并兼容 Windows 的 `.exe` 后缀。
+ */
 export function resolveExistingPath(candidates) {
   const expanded = []
   for (const candidate of candidates) {
@@ -541,10 +543,53 @@ export function resolveExistingPath(candidates) {
 }
 
 /**
+ * 在「打包目录」里按扩展名兜底找产物。
+ *
+ * Tauris 各平台给打包产物的命名不完全一致（例如 Linux 的 deb 用小写的产品名，
+ * AppImage 用另一种大小写组合），spec 里的 `from` 是**期望**路径而不是契约。
+ * 精确路径找不到时，就在同一个目录里按扩展名找：
+ * - 先按「文件名忽略大小写相等」匹配；
+ * - 只有一个候选时直接用它；
+ * - 多个候选时要求唯一（否则宁可报缺，也不猜）。
+ *
+ * @param {string} dir 目录
+ * @param {string} expectedName spec 里写的文件名
+ * @param {string[]} extensions 允许的扩展名
+ */
+export function findByExtension(dir, expectedName, extensions) {
+  if (!existsSync(dir)) return null
+  let entries = []
+  try {
+    entries = readdirSync(dir, { withFileTypes: true })
+  } catch {
+    return null
+  }
+  const matches = entries.filter(
+    (entry) =>
+      !entry.isDirectory() && extensions.includes(extname(entry.name).toLowerCase()),
+  )
+  if (matches.length === 0) return null
+  const lower = expectedName.toLowerCase()
+  const exact = matches.find((entry) => entry.name.toLowerCase() === lower)
+  if (exact) return join(dir, exact.name)
+  if (matches.length === 1) return join(dir, matches[0].name)
+  return null
+}
+
+/** 按扩展名推断打包产物的兜底扩展名列表。 */
+function extensionsFor(from) {
+  const ext = extname(from).toLowerCase()
+  if (!ext) return []
+  if (ext === '.app') return ['.app']
+  if (ext === '.tar.gz') return ['.gz', '.tgz']
+  return [ext]
+}
+
+/**
  * 解析产物源文件路径。
  *
  * spec 的 `from` 字段写法不统一（`bundle/...` 相对 `target/release`，`release/...` 相对 `target`），
- * 因此按候选根目录逐一尝试，命中第一个存在的路径。
+ * 因此按候选根目录逐一尝试，命中第一个存在的路径；都找不到时再按扩展名在打包目录里兜底。
  */
 export function resolveSourcePath({ from, bases = [], roots = [] }) {
   if (!from) return null
@@ -558,7 +603,23 @@ export function resolveSourcePath({ from, bases = [], roots = [] }) {
     candidates.push(join(root, 'release', rest))
   }
   candidates.push(rest)
-  return resolveExistingPath(candidates)
+  const exact = resolveExistingPath(candidates)
+  if (exact) return exact
+
+  // 兜底：按扩展名在打包目录里找（见 findByExtension 的说明）。
+  const extensions = extensionsFor(rest)
+  if (extensions.length === 0) return null
+  const dirName = rest.includes('/') ? rest.slice(0, rest.lastIndexOf('/')) : ''
+  const baseName = rest.includes('/') ? rest.slice(rest.lastIndexOf('/') + 1) : rest
+  for (const base of [...bases, ...roots]) {
+    const root = base ? join(base) : '.'
+    const dirs = [join(root, dirName), join(root, 'release', dirName)]
+    for (const dir of dirs) {
+      const found = findByExtension(dir, baseName, extensions)
+      if (found) return found
+    }
+  }
+  return null
 }
 
 /** 常见的构建输出根目录（按优先级）。 */
@@ -600,6 +661,26 @@ export function selectAssets(assets, { kind, target } = {}) {
     list = list.filter((asset) => asset.platform === platform && asset.arch === arch)
   }
   return list
+}
+
+/**
+ * 列出解析产物源文件时**实际查找过**的目录（用于失败时的诊断输出）。
+ *
+ * @param {string} from spec 里的 from 字段
+ * @param {string[]} bases 显式给的根目录
+ * @param {string[]} roots 默认的根目录
+ */
+export function searchedDirectories({ from, bases = [], roots = [] }) {
+  if (!from) return []
+  const rest = from.replace(/\\/g, '/').replace(/^\.\//, '')
+  const dirName = rest.includes('/') ? rest.slice(0, rest.lastIndexOf('/')) : ''
+  const dirs = []
+  for (const base of [...bases, ...roots]) {
+    const root = base ? join(base) : '.'
+    if (dirName) dirs.push(join(root, dirName))
+    dirs.push(join(root, 'release', dirName))
+  }
+  return dirs.filter((dir) => dir !== join('release', '') && dir !== 'release/')
 }
 
 /** 按 spec 解析源文件并把一批产物归位。 */
@@ -727,6 +808,16 @@ export function runCli(argv = process.argv.slice(2)) {
       console.error(`[release-assets] 有 ${missing.length} 个产物找不到构建输出：`)
       for (const asset of missing) {
         console.error(`  - ${asset.file}（${asset.id}，from：${asset.from || '（无）'}）`)
+        // 把「找过哪些目录、目录里有什么」一并打出来，省得再猜一轮。
+        for (const dir of searchedDirectories({ from: asset.from, bases, roots })) {
+          let names = []
+          try {
+            names = readdirSync(dir).sort()
+          } catch {
+            names = []
+          }
+          console.error(`      ${dir} → ${names.length > 0 ? names.join('、') : '（不存在或为空）'}`)
+        }
       }
     }
     if (hasFlag(argv, '--strict') && missing.length > 0) return 1

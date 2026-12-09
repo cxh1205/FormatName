@@ -20,6 +20,7 @@ import {
   collectStagedAssets,
   expectedAssets,
   findAsset,
+  findByExtension,
   loadSpec,
   parseTargetTriple,
   packagingFor,
@@ -28,6 +29,7 @@ import {
   renderSha256Sums,
   renderTemplate,
   repoRoot,
+  resolveSourcePath,
   selectAssets,
   sha256File,
   stageAsset,
@@ -316,8 +318,61 @@ describe('归档与归位', () => {
   })
 })
 
-describe('Release 正文', () => {
-  it('含中英双表，表头固定', () => {
+describe('源文件解析', () => {
+  it('按 spec 的 from 找到构建输出', () => {
+    const base = join(workdir, 'resolve-exact')
+    const file = join(base, 'release', 'fmn')
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, 'x')
+    const found = resolveSourcePath({ from: 'release/fmn', bases: [base] })
+    expect(found).toBe(file)
+  })
+
+  it('构建产物的文件名与 spec 不一致时按扩展名兜底', () => {
+    // Tauri 各平台给打包产物的命名不完全一致（Linux 的 deb 用小写产品名，
+    // 打包目录里的名字可能与 spec 里的 from 差一截）。精确路径找不到时，
+    // 要在同一个目录里按扩展名兜底——Windows 的文件系统不区分大小写，
+    // 所以这里用「分隔符不同」来真正走到兜底分支。
+    const base = join(workdir, 'resolve-fallback')
+    const dir = join(base, 'release', 'bundle', 'deb')
+    mkdirSync(dir, { recursive: true })
+    const built = join(dir, 'formatname-3.1.1-amd64.deb')
+    writeFileSync(built, 'x')
+    const found = resolveSourcePath({
+      from: 'bundle/deb/formatname_3.1.1_amd64.deb',
+      bases: [base],
+    })
+    expect(found).toBe(built)
+  })
+
+  it('同目录有多个候选时不猜', () => {
+    const base = join(workdir, 'resolve-ambiguous')
+    const dir = join(base, 'release', 'bundle', 'deb')
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, 'a-1.0-amd64.deb'), 'x')
+    writeFileSync(join(dir, 'b-1.0-amd64.deb'), 'x')
+    const found = resolveSourcePath({ from: 'bundle/deb/c-1.0-amd64.deb', bases: [base] })
+    expect(found).toBeNull()
+  })
+
+  it('按扩展名查找：只有一个候选时直接用，多个候选时不猜', () => {
+    const dir = join(workdir, 'find-by-ext')
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, 'FormatName.AppImage'), 'x')
+    // 只有一个候选：直接用它（名字对不上也不猜第二个）。
+    expect(findByExtension(dir, 'x.appimage', ['.appimage'])).toBe(
+      join(dir, 'FormatName.AppImage'),
+    )
+    // 名字完全对上：优先精确匹配。
+    expect(findByExtension(dir, 'formatname.appimage', ['.appimage'])).toBe(
+      join(dir, 'FormatName.AppImage'),
+    )
+    // 目录里没有该扩展名的文件：返回 null。
+    expect(findByExtension(dir, 'x.appimage', ['.deb'])).toBeNull()
+  })
+})
+
+describe('Release 正文', () => {  it('含中英双表，表头固定', () => {
     const notes = buildReleaseNotes({ version, tag: `v${version}`, spec })
     expect(notes).toContain('| 系统 | 链接 | 备注 |')
     expect(notes).toContain('| System | Link | Notes |')
