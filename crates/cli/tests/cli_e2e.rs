@@ -129,12 +129,18 @@ fn 演练不改盘() {
     let (value, code) = run_json(&data, &["run", "--dry-run"]);
     assert_eq!(code, 0);
     assert_eq!(value["data"]["dryRun"], true);
+    let commands = value["data"]["commands"]
+        .as_str()
+        .expect("应当有命令文本");
+    // 命令按**当前系统的默认 shell** 生成：Windows 是 PowerShell，其余是 bash。
+    // 因此断言的是「用哪种 shell 的关键字」，而不是写死 PowerShell。
+    let keyword = if cfg!(windows) { "Rename-Item" } else { "mv --" };
     assert!(
-        value["data"]["commands"]
-            .as_str()
-            .expect("应当有命令文本")
-            .contains("Rename-Item")
+        commands.contains(keyword),
+        "命令应当用当前系统的默认 shell（{keyword}）：{commands}"
     );
+    assert!(commands.contains("张三作业.docx"));
+    assert!(commands.contains("张三_2024001.docx"));
 
     assert_eq!(file_names(&files), before, "演练不应改盘");
 }
