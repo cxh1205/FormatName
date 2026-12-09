@@ -24,6 +24,7 @@
 - **桌面端状态重载与 `state_changed` 事件**：窗口重新聚焦、或别的进程写盘后，桌面端重新载入状态，避免把 `fmn` 的改动覆盖掉（事件名 `formatname://state-changed`）。
 - **spec-first 一致性夹具**：`spec/conformance/*.json`（13 个 area）成为规则的可执行来源；两端测试读同一份 JSON 并标注 case id（TypeScript `// @case <id>`、Rust `#[case("<id>")]`），`pnpm parity` 做双向覆盖核对。
 - **独立 CLI 产物与产物清单**：四条 CLI 产物（Windows / macOS Apple Silicon / macOS Intel / Linux）各一份 `fmn-<版本>-<target>`，产物命名统一由 `spec/release-assets.json` 给出（桌面安装版 / 便携版 / CLI 共 13 条 + 网页版 1 条）；`scripts/release-assets.mjs` 负责归位与**产物齐全性校验**（缺一个或多一个都以非 0 退出码结束，产物不齐就不创建 Release），并生成 `manifest.json` 与 `SHA256SUMS.txt`。`scripts/check-size.mjs` 卡住 `fmn` ≤ 8 MB 的体积预算。
+- **Windows 安装包支持三语**：NSIS 安装程序内置简体中文 / 繁體中文 / English，并在安装前弹出语言选择框；打包目标固定为 `nsis`（不再额外产出 MSI）。
 - **CLI 集成测试**：`crates/cli/tests/` 用 `std::process::Command` 手写 harness，覆盖六步流程、`undo` 与 JSON 信封。
 
 ### 变更
