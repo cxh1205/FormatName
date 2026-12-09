@@ -1,4 +1,4 @@
-name: CI
+﻿name: CI
 
 on:
   push:
@@ -76,7 +76,7 @@ jobs:
         run: node scripts/check-skill.mjs --warn
 
       - name: 文档一致性检查
-        run: node scripts/check-docs.mjs --warn --no-terminology
+        run: node scripts/check-docs.mjs --warn
 
       - name: 代码格式检查
         run: cargo fmt --all --check

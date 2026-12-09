@@ -1,152 +1,75 @@
 # FormatName 开发计划
 
-本文记录版本路线与实现顺序。当前仓库是 **v3.1（GUI + fmn CLI）**，六步工作流、三语界面与命令行工具均已落地；后续重点是安装器集成、签名与插件运行时。
+本文记录版本路线与实现顺序。**状态列只有三种取值**，请照此填写：
 
-## 一、当前版本：v3.0（GUI 基础版）
+| 取值 | 含义 |
+| :--- | :--- |
+| **已可用** | 代码已落地，用户现在就能用 |
+| **预留接口** | 只有类型 / 骨架 / 契约，没有可用的功能入口 |
+| **规划** | 还没写代码，只是方向 |
 
-六步工作流已经跑通，桌面（Tauri 2）与网页（纯浏览器）共用同一份前端：
+个别行会写成「部分可用」，意思是这一条里有一部分已经能用、另一部分还没写（会在说明里写清哪部分能用）。
+任何一行标注「预留接口」的，都**不是**已发布的能力；写文档、提需求时请勿当成已可用。
 
-- 第 1 步 花名册：`.xlsx` / `.xls` / `.csv` 上传、CSV 粘贴、Excel 内容粘贴（优先 `text/html`）；花名册必须是表格，不再接受 `.txt`。
-- 第 2 步 关键词：列统计（非空率、唯一值、重复组）与**可插拔推荐策略**（内置：号码 > 姓名 > 其余无重复列，短数字序号 / 日期 / 长文本跳过；插件可替换）。
-- 第 3 步 格式：字段与分隔符独立拖拽，`animation: 180`，Windows WebView2 走 fallback 拖拽。
-- 第 4 步 列文件名：桌面选文件夹；网页粘贴文件名列表或上传 `.txt`，并提供各 shell 的「列出文件名」命令。
-- 第 5 步 映射：默认展示全部文件，待处理置顶，自然排序；键盘外的手动映射 / 自由命名。
-- 第 6 步 执行：桌面直接重命名并写 manifest；网页生成命令，支持 PowerShell / CMD / Git Bash / macOS Bash / Linux Bash，选择会被记住。
-- 其他：状态持久化（桌面统一放程序同目录 `data/`，不可写时回退系统路径；网页 localStorage）、URL 锚点 `#/step/N`、吸顶导航、主题与亮暗模式、插件宿主骨架。
+---
 
-## 二、v3.0.x 打磨（短期）
+## 一、已落地（3.1.1）
 
-1. 三端安装包实机验证：程序同目录 `data/`、只读目录回退、安装时快捷方式选择。
-2. 打包体积优化：`xlsx` 已按需加载，继续压缩首屏。
-3. 文档与样例完善：README 的样例文件、常见问题、macOS 未签名提示。
-4. 补充真实文件系统的端到端测试（Rust 侧 rename 的两阶段改名已有单元测试向量）。
+| 事项 | 状态 | 说明 |
+| :--- | :--- | :--- |
+| 双引擎契约 | 已可用 | `src/engine/contract.ts` 定义 `Engine` 接口、7 个能力位、8 个错误码；规范文本在 `spec/engine-contract.md` |
+| 网页端引擎 | 已可用 | `src/engine/web/index.ts`，转调 `@formatname/core-ts` 的纯函数；7 个能力位全为 `false`（`cliStatus` 不抛 `UNSUPPORTED`，返回「未检测到」+ 下载提示） |
+| 桌面端引擎 | 已可用 | `src/engine/desktop/index.ts`，走 Tauri IPC；窗口聚焦与 `state_changed` 事件会重载状态 |
+| 六步状态机 | 已可用 | 步骤 `1..6` 不可绕过；`evaluate` / `resetAfter*` / `sanitizeState` 都是引擎能力，两端同构 |
+| 规则唯一来源 | 已可用 | `spec/*.md` 写规则，`spec/conformance/*.json`（13 个 area）写断言，两端测试读同一份 |
+| 一致性校验 | 已可用 | `pnpm parity` = 两端夹具测试 + `scripts/check-parity.mjs` 的 case 覆盖双向核对 |
+| `crates/core` | 已可用 | `formatname-core`：纯逻辑，零 IO、零平台 API、零 UI 文案 |
+| `crates/platform` | 已可用 | `formatname-platform`：数据目录、状态文件（锁 + 原子写 + revision）、列目录、两阶段重命名、撤销、安装版探测、产物链接 |
+| `crates/cli`（`fmn`） | 已可用 | Rust 原生单文件可执行程序，命令面以 `spec/cli-commands.json` 为准；默认 dry-run，`--yes` 才写盘 |
+| GUI 与 CLI 共享状态 | 已可用 | 共用 `<data dir>/workflow.json`；`revision` 单调递增，冲突返回 `CONFLICT` |
+| 设置页 fmn 引导 | 已可用 | 桌面端设置页显示检测结果、下载入口、安装命令与自检提示；网页端不渲染 |
+| 三语界面 | 已可用 | 简体中文 / 繁體中文 / English；界面文案走 `t('中文原文')`，核心码走 `spec/messages/*.json` |
+| 产物命名唯一来源 | 已可用 | `spec/release-assets.json`；`crates/platform` 编译期内联它，设置页下载链接同源；`scripts/release-assets.mjs` 读同一份清单 |
+| 独立 CLI 产物 | 已可用 | Windows / macOS（Apple Silicon 与 Intel）/ Linux 共 4 条 `fmn-<版本>-<target>`；`fmn` 用 `cargo build -p fmn` 构建，**不随桌面安装包分发** |
+| 发布产物齐全性校验 | 已可用 | `scripts/release-assets.mjs --check`：缺一个或多一个都以非 0 退出码结束，CI 在创建 Release 之前拦截 |
+| 架构边界检查 | 已可用 | `scripts/check-boundaries.mjs`：前端不得直接 import 平台包；`packages/core-ts` 与 `crates/core` 保持纯净 |
+| 插件接口 | **预留接口** | 只有类型（`packages/core-ts/src/types.ts`）与 Rust 骨架（`src-tauri/src/commands/plugin_bridge.rs`）；不注册命令、不接入流程；`capabilities.plugins` 两端恒 `false`；接口形状与落地清单见 `spec/plugins.md` |
 
-## 三、v3.1：`fmn` CLI ✅ 已实现
+---
 
-> 已按本节草案落地：`cli/` + `cli/vite.config.ts` + `cli/build.mjs`，产物为 Node SEA 单文件可执行程序。
-> 与草案的差异见 3.5：未新建 Rust crate，而是直接复用 TS 纯函数。
+## 二、下一步（3.2）
 
-### 3.1 目标
+| 事项 | 状态 | 说明 |
+| :--- | :--- | :--- |
+| 插件：不同文件名与文档内容检索 | **预留接口** | 接口形状已定：`run(files, roster, keywords, options) -> SearchCandidate[]`（带 `signal` 与进度回调）。3.2 要做的是：定义插件清单与运行时、把候选接进第 5 步的可选来源、把 `capabilities.plugins` 从恒 `false` 改成按安装情况取值。在此之前 UI 不出现插件入口 |
+| 插件：内容识别与 OCR | 规划 | `PluginCapability` 里已留 `extract-text` / `extract-semantic` / `ocr` 三个取值，但没有任何实现；核心**只做文件名匹配**，不读文件内容 |
+| 本地化更多语言 | 规划 | 当前三语（简体中文 / 繁體中文 / English）**已可用**；新增语言要同时补 `src/i18n/<locale>.ts`、`spec/messages/<locale>.json`、`LOCALES` 注册与键集合断言，并过一遍繁简术语审校 |
+| 批处理与计划预览增强 | 部分可用 | 现在有 `buildNamePreviews(limit)` 与计划里的 `problems` / `targets`；3.2 想做的是：预览更多行、按冲突策略分组展示、批量重命名 / 批量映射 |
+| 移动端壳 | 规划 | `src-tauri` 目前只有桌面命令注册；`crates/platform` 的数据目录与探测规则按 Windows / macOS / Linux 三平台写死。要做的是：iOS 沙盒与 Android 内部存储的数据目录、触控拖拽、窄屏布局 |
+| 安装包签名与公证 | 规划 | Windows 代码签名与 macOS 公证都还没有；目前安装包未签名，系统可能提示未知开发者 |
 
-- 一个可独立运行的命令行工具 `fmn`，覆盖**同样的六步全流程**。
-- 支持 Windows / macOS / Linux 三端，Release 单独下载单文件可执行；**不随桌面安装包分发**。
-- 进度提示像「激活 Python 环境」那样简短明确，例如：
+---
 
-  ```
-  (1/6-传花名册) 已读取 42 行，来源 roster.xlsx
-  (2/6-选关键词) 推荐：姓名 → 学号
-  (3/6-排新格式) 当前格式：{姓名}_{学号}
-  (4/6-列文件名) 51 个文件
-  (5/6-对新旧名) 自动匹配 47，待处理 4
-  (6/6-改文件名) 生成 51 条命令，执行前请确认
-  ```
+## 三、更远期
 
-- 自带 `help` 与一份 **skill**：AI 可以读取/安装 skill，按引导完成六步，并按语义直接执行若干步（例如选关键词、排好命名顺序），最后由用户确认方案。
+| 事项 | 状态 | 说明 |
+| :--- | :--- | :--- |
+| 插件市场 | 规划 | 插件的发现、安装、版本更新；与「插件只做检索」的定位配套 |
+| 多任务 / 队列 | 规划 | 一次跑多个作业目录；状态结构需要扩展，当前 `WorkflowState` 只描述单次工作流 |
+| 无障碍与键盘导航 | 规划 | 完整的键盘流与读屏适配；目前只有第 3 步拖拽有专门交互 |
+| 签名与自动更新 | 规划 | 更新通道会引入网络请求，需要先解决「禁止网络请求」这条硬约束的例外口径 |
+| 状态跨设备同步 | 规划 | 同上，依赖网络；当前设计是「本地文件 + 锁」的模型，同步需要另立方案 |
 
-### 3.2 命令设计（草案）
+---
 
-```
-fmn                          # 六步向导（默认入口）
-fmn status                   # 查看当前进度与数据摘要
-fmn step <1-6>               # 直接进入某一步
-fmn roster <file>            # 导入花名册（xlsx / csv）
-fmn keywords --set 姓名,学号  # 指定关键字与优先级
-fmn format --segments 姓名:_:学号
-fmn files --folder .         # 列目录（桌面能力）
-fmn map --auto | --set 文件=行号 | --custom 文件=新名
-fmn run --dry-run | --yes    # 生成方案 / 执行
-fmn help
-fmn skill show               # 输出内置 skill 原文
-fmn skill install [--dest <dir>]
-```
+## 四、版本节奏
 
-- 所有命令支持 `--json`，供脚本与 AI 消费结构化结果。
-- `run` 默认 dry-run，必须显式 `--yes` 才真正改文件；删除/覆盖类操作永不默认执行。
-- 状态文件沿用 `WorkflowState`（与 GUI 相同结构），默认读取用户目录（也可 `--config <path>` 或 `FNM_CONFIG` 指定），便于与桌面版互通。
+| 版本 | 主题 | 进度 |
+| :--- | :--- | :--- |
+| 3.0.0 | 六步工作流基础版（桌面 + 网页共用一份前端） | 已发布 |
+| 3.0.1 | 国际化（简体 / 繁中 / 英文） | 已发布 |
+| 3.1.0 | 命令行工具 `fmn`（Node 版） | 已发布 |
+| 3.1.1 | 双引擎重构、原生 Rust `fmn`、`crates/core` / `crates/platform` 拆分 | 当前版本（开发中） |
+| 3.2 | 插件正式实现、本地化扩展、批处理与预览增强、移动端壳 | 规划中 |
 
-### 3.3 三端与安装
-
-| 平台 | 独立下载 | 说明 |
-|---|---|---|
-| Windows | `fmn-<版本>-windows-x64.exe` | Release 单独下载；不随 NSIS 安装包分发 |
-| macOS | `fmn-<版本>-macos` | Release 单独下载；不随 `.dmg` 分发 |
-| Linux | `fmn-<版本>-linux-x64` | Release 单独下载；不随 `.deb` / AppImage 分发 |
-
-### 3.4 skill 与 AI 协作
-
-- 仓库内新增 `skills/fmn/SKILL.md`，描述：六步流程、命令清单、状态文件位置、安全约束（先 dry-run、用户确认后才 `--yes`）。
-- `fmn skill show` 直接输出原文；`fmn skill install` 复制到常见 agent skills 目录（如 `~/.config/agents/skills/`、项目内 `.agents/skills/`）。
-- AI 使用路径：读取 skill → `fmn status --json` 获取进度 → 按需执行 `roster / keywords / format / files / map` → 展示 `fmn run --dry-run` 的行级差异 → 用户确认后 `fmn run --yes`。
-- AI 可以调用用户已安装的内容识别插件来「按文件内容找学生」，把候选映射写回 `fmn map`，最终方案仍由用户确认。
-
-### 3.5 与现有代码的复用
-
-- 领域逻辑目前是 TypeScript（`matching`、`naming`、`renamePlan`、`keywordStrategy`、`naturalSort`、`workflowRules`、`roster`、`keywords`）。
-- `fmn` 直接 import 这批纯函数（`cli/src/**` → `src/lib/**`），只新增了命令行 / 文件系统 / 配置三块适配器；不再为 CLI 新建 Rust crate。
-- 状态契约继续以 `src/lib/types.ts` 为唯一事实来源，CLI 的 `FmnConfig.state` 直接复用 `WorkflowState`，经 `sanitizeWorkflowState` 净化。
-
-### 3.6 里程碑
-
-- **M1**：状态文件互读 + `fmn status / help`（只读，能读懂 GUI 的进度）。
-- **M2**：六步向导与括号进度，`--dry-run` 输出命名方案。
-- **M3**：skill 打包、`fmn skill show/install`，完成一次 AI 驱动的全流程演示。
-- **M4**：接入插件内容匹配（依赖 v3.1 的插件运行时），支持「按内容找学生」。
-- **M5**：三端单文件可执行与 Release 附件，CI 产出与文档。
-
-### 3.7 风险
-
-- **逻辑双实现漂移**：TS 与 Rust 各写一份匹配算法容易分叉，必须用黄金测试向量约束。
-- **安装器权限**：Windows PATH 写入、macOS `/usr/local/bin` 链接、Linux `/usr/bin` 都需要安装器权限与回滚策略。
-- **安全边界**：CLI 能直接改文件，必须默认 dry-run、保留 manifest、拒绝路径穿越；禁止网络请求的约束保持不变。
-
-## 四、v3.2：国际化（i18n）✅ 已在 3.0.1 实现
-
-### 4.1 目标
-
-界面支持三种语言，首批覆盖 **简体中文 / 繁体中文 / English**：
-
-- 默认简体中文，可在设置中切换为繁体中文 / English；选择持久化到 `formatname.locale`，刷新与重启后保持；
-- 用户可在设置中切换，选择持久化到 `formatname.locale`，刷新与重启后保持；
-- 切换语言不刷新页面、不清空工作流状态、不改变 URL 锚点。
-
-### 4.2 范围与边界
-
-| 内容 | 是否翻译 |
-|---|---|
-| 步骤标题、按钮、提示、错误信息、终端引导 | 是 |
-| README、发布说明、安装器可选组件文案 | 是（至少英文版） |
-| 命令文本、路径、状态文件字段、日志键名 | 否 |
-| 用户数据（花名册表头、文件名、自定义名称） | 否 |
-| 插件 manifest 的 `name` / `description` | 插件自带本地化字段，缺失时回退原文 |
-
-### 4.3 实现方式（建议）
-
-- 不引入大而全的 i18n 框架，沿用现有「薄核心」风格：`src/i18n/` 下按语言放字典，`useI18n()` 提供 `t(key, params)` 与 `locale`。
-- key 采用 `step1.title`、`mapping.pending` 这类稳定命名，字典类型由 TS 约束，缺 key 在编译期报错。
-- 复数与日期用 `Intl`（`Intl.PluralRules` / `Intl.DateTimeFormat`），不要手写 if/else。
-- `<html lang>` 随 locale 更新；命令面板、终端引导、插件市场都要走同一套 `t()`。
-- 繁体中文需要独立术语表，不能直接简繁字符转换：
-  - 文件 → 檔案，粘贴 → 貼上，剪贴板 → 剪貼簿，删除 → 刪除，设置 → 設定，搜索 → 搜尋，默认 → 預設，支持 → 支援，程序 → 程式。
-
-### 4.4 迁移步骤
-
-1. **抽文案**：把 `src/**` 里的中文界面文案收进 `zh-CN` 字典，先保持行为不变。
-2. **接入 `t()`**：组件与 composables 改用 `t()`；命令文本、状态字段保持原样。
-3. **切换与持久化**：设置面板增加语言选项，写入 `formatname.locale`，同步 `<html lang>`。
-4. **补翻译**：完成 `zh-TW` 与 `en`，并做一次人工审校（尤其是错误提示与命令引导）。
-5. **防回归**：加一条 CI 检查，禁止组件/模块里出现裸中文界面字符串（注释与测试除外）。
-6. **CLI 对齐**：`fmn --lang zh-CN|zh-TW|en`，`fmn help` 与 skill 输出跟随语言；术语与 GUI 保持一致。
-
-### 4.5 验收
-
-- 三种语言下六步都能走通，按钮、提示、错误、终端引导全部已翻译，无「中英混排」。
-- 切换语言后当前步骤、已选关键词、格式与映射不变。
-- 刷新/重开应用后语言保持不变；系统语言变化时仅在「跟随系统」模式下生效。
-- 插件市场里第三方文案缺失本地化时安全回退，不出现空白。
-
-### 4.6 风险
-
-- **漏译与硬编码**：文案分散在组件内会让漏译难发现，必须先抽 key 再加语言。
-- **繁简差异**：自动转换会产出「檔案」之外的错误用词，需要术语表与人工校对。
-- **CLI 与 GUI 双份文案**：`fmn` 也需要同一套术语，建议共享 JSON 字典，由构建脚本生成两端资源。
-- **命令与提示混淆**：翻译时不要动命令文本、路径与状态字段，否则会改变实际执行结果。
+版本号唯一来源是 `package.json.version`；本文里的版本号以它为准。
