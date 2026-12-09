@@ -38,6 +38,23 @@ jobs:
         with:
           components: rustfmt, clippy
 
+      - name: 安装 Tauri 所需的系统库
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev \
+            libgtk-3-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libxdo-dev \
+            libssl-dev \
+            libglib2.0-dev \
+            pkg-config \
+            build-essential \
+            file \
+            curl \
+            wget
+
       - name: 缓存 Rust 构建
         uses: swatinem/rust-cache@v2
         with:
