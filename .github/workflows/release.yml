@@ -148,6 +148,25 @@ jobs:
         with:
           path: 'dist'
 
+      # deploy-pages 只查一次产物列表，而列表会滞后于上传（actions/deploy-pages#4510）。
+      # 这里先轮询到产物真的出现在列表里，再交给 deploy-pages。
+      - name: 等待 Pages 产物出现在列表里
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 18); do
+            count=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts?name=github-pages" --jq 'length' 2>/dev/null || echo 0)
+            if [ "$count" -ge 1 ]; then
+              echo "github-pages 产物已可见（第 ${i} 次检查）"
+              exit 0
+            fi
+            echo "产物列表还没同步（第 ${i} 次检查），10 秒后再试"
+            sleep 10
+          done
+          echo "::error::github-pages 产物始终没有出现在产物列表里"
+          exit 1
+
       - name: 部署到 GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
@@ -369,6 +388,28 @@ jobs:
         run: |
           node scripts/release-assets.mjs --stage-target "${{ matrix.target }}" --kind cli \
             --base "target/${{ matrix.target }}" --strict --dir artifacts
+
+      # 记录 cargo 实际把二进制放在哪（排障用，不进 Release 附件）
+      - name: 记录构建输出
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p diagnostics
+          {
+            echo "### target/${{ matrix.target }}/release"
+            ls -la "target/${{ matrix.target }}/release" 2>/dev/null | head -n 20 || true
+            echo "### target/release"
+            ls -la "target/release" 2>/dev/null | head -n 20 || true
+          } > "diagnostics/cli-${{ matrix.target }}.txt" || true
+          cat "diagnostics/cli-${{ matrix.target }}.txt" || true
+
+      - name: 上传诊断清单
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagnostics-cli-${{ matrix.target }}
+          path: diagnostics/
+          if-no-files-found: warn
 
       - name: 上传 CLI 产物
         uses: actions/upload-artifact@v4

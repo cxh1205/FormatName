@@ -770,7 +770,13 @@ export function runCli(argv = process.argv.slice(2)) {
   const stageTarget = flagValue(argv, '--stage-target')
   const base = flagValue(argv, '--base')
   const bases = base ? [base] : []
-  const roots = base ? [] : DEFAULT_SOURCE_ROOTS
+  // 除了显式给的 --base，还要把「常见构建输出根目录」一起兜住：
+  // cargo 到底把产物放在 target/<三元组>/release 还是 target/release，
+  // 取决于构建命令有没有真的带上 --target，两者都试一遍更稳。
+  const stageRoots = stageTarget
+    ? [join('target', stageTarget), join('target', stageTarget, 'release')]
+    : []
+  const roots = [...stageRoots, ...DEFAULT_SOURCE_ROOTS]
   const kind = flagValue(argv, '--kind')
 
   if (stage || stageAll || stageTarget) {
