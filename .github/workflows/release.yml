@@ -1,4 +1,4 @@
-﻿name: Release
+name: Release
 
 # 触发方式：
 # - 推送 v* 标签：跑完整流水线（校验 → Web → 桌面端 → CLI → 组装）并创建**草稿** Release，由维护者手动 Publish；
@@ -19,6 +19,8 @@ permissions:
   contents: write
   pages: write
   id-token: write
+  # deploy-pages 要能列出并下载 `github-pages` 产物。
+  actions: read
 
 concurrency:
   group: release-${{ github.ref }}
@@ -135,17 +137,9 @@ jobs:
       - name: 构建 Web 版
         run: pnpm build
 
-      # 发布名来自 spec/release-assets.json，yaml 里不写死文件名
-      - name: 打包静态产物
-        run: node scripts/release-assets.mjs --stage web --source dist --dir artifacts
-
-      - name: 上传 Web 发布产物
-        uses: actions/upload-artifact@v4
-        with:
-          name: release-web
-          path: artifacts/web/
-          if-no-files-found: error
-
+      # Pages 的部署链路（configure → upload-pages-artifact → deploy）单独一个 job，
+      # 不要在同一个 job 里再传别的 artifact：`deploy-pages` 只会去找名为
+      # `github-pages` 的那个产物，混传时它会报「找不到 github-pages」。
       - name: 配置 Pages
         uses: actions/configure-pages@v5
 
@@ -157,6 +151,42 @@ jobs:
       - name: 部署到 GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  web-package:
+    name: Web 静态包（Release 附件）
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 构建 Web 版
+        run: pnpm build
+
+      # 发布名来自 spec/release-assets.json，yaml 里不写死文件名
+      - name: 打包静态产物
+        run: node scripts/release-assets.mjs --stage web --source dist --dir artifacts
+
+      - name: 上传 Web 发布产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-web
+          path: artifacts/web/
+          if-no-files-found: error
 
   desktop:
     name: 桌面构建（${{ matrix.name }}）
@@ -304,18 +334,17 @@ jobs:
       - name: 构建 fmn
         run: cargo build --release -p fmn --target ${{ matrix.target }}
 
-      # 体积预算 ≤ 8 MB（AGENTS.md §11）
+      # 体积预算 ≤ 8 MB（AGENTS.md §11）。后缀由脚本自己补，不要在 shell 里判断。
       - name: 检查 fmn 体积预算
-        shell: bash
-        run: |
-          BIN="target/${{ matrix.target }}/release/fmn"
-          if [ ! -f "$BIN" ]; then BIN="$BIN.exe"; fi
-          node scripts/check-size.mjs --bin "$BIN"
+        run: node scripts/check-size.mjs --bin "target/${{ matrix.target }}/release/fmn"
 
       # 归位后的文件名来自 spec/release-assets.json
+      # 用块标量（`|`）写多行命令：普通标量会把换行折成空格，
+      # 行尾的反斜杠就会变成"转义空格"，把 `--kind cli --base` 并成一个参数。
       - name: 归位 CLI 产物
-        run: node scripts/release-assets.mjs --stage-target ${{ matrix.target }} --kind cli \
-          --base "target/${{ matrix.target }}" --strict --dir artifacts
+        run: |
+          node scripts/release-assets.mjs --stage-target "${{ matrix.target }}" --kind cli \
+            --base "target/${{ matrix.target }}" --strict --dir artifacts
 
       - name: 上传 CLI 产物
         uses: actions/upload-artifact@v4
@@ -326,7 +355,7 @@ jobs:
 
   release:
     name: 组装产物并创建草稿 Release
-    needs: [verify, web, desktop, cli]
+    needs: [verify, web, web-package, desktop, cli]
     runs-on: ubuntu-latest
     steps:
       - name: 检出代码

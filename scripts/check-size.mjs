@@ -17,14 +17,28 @@ const notes = []
 const limitMb = Number(flagValue(argv, '--limit') || process.env.FMN_SIZE_LIMIT_MB || 8)
 const limitBytes = limitMb * 1024 * 1024
 
-const candidates = [
+/**
+ * 候选路径列表。
+ *
+ * 每个候选都补一个 `.exe` 变体：Git Bash 的 `[ -f fmn ]` 会自动命中 `fmn.exe`，
+ * 而 Node 的 `existsSync` 不会——两者不一致会让「先判断再传参」的写法在
+ * Windows runner 上找不到二进制。统一在脚本里补后缀，两端行为就一致了。
+ */
+function expandCandidates(values) {
+  const out = []
+  for (const value of values.filter(Boolean)) {
+    out.push(value)
+    if (!value.endsWith('.exe')) out.push(`${value}.exe`)
+  }
+  return out
+}
+
+const candidates = expandCandidates([
   flagValue(argv, '--bin'),
   process.env.FMN_BIN,
-  join(root, 'target', 'release', 'fmn.exe'),
   join(root, 'target', 'release', 'fmn'),
-  join(root, 'crates', 'cli', 'target', 'release', 'fmn.exe'),
   join(root, 'crates', 'cli', 'target', 'release', 'fmn'),
-].filter(Boolean)
+])
 
 const binary = candidates.find((candidate) => existsSync(candidate))
 if (!binary) {
