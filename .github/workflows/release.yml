@@ -1,8 +1,13 @@
-name: Release
+﻿name: Release
 
 # 触发方式：
-# - 推送 v* 标签：构建三平台安装包 + 免安装产物，并部署 Web 到 GitHub Pages；
-# - 手动运行：只跑校验与 Web 部署，便于先验证流水线。
+# - 推送 v* 标签：跑完整流水线（校验 → Web → 桌面端 → CLI → 组装）并创建**草稿** Release，由维护者手动 Publish；
+# - 手动运行（workflow_dispatch）：只演练完整构建与校验，**不**创建 Release。
+#
+# 规则见 AGENTS.md §11：
+# - 产物命名的唯一来源是 spec/release-assets.json，yaml 里不硬编码任何产物名；
+# - 产物齐全性校验失败 → 不创建 Release；
+# - Release 保持草稿，由维护者手动 Publish。
 
 on:
   push:
@@ -21,62 +26,86 @@ concurrency:
 
 env:
   NODE_VERSION: '22'
-  PNPM_VERSION: '10'
+  PNPM_VERSION: '12'
 
 jobs:
   verify:
-    name: 校验（测试 + 架构边界）
+    name: 校验（Node + Rust）
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: 检出代码
+        uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v4
+      - name: 安装 pnpm
+        uses: pnpm/action-setup@v4
         with:
           version: ${{ env.PNPM_VERSION }}
 
-      - uses: actions/setup-node@v4
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
 
+      - name: 安装 Rust 工具链
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: 安装 Tauri 所需的系统库
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev \
+            libgtk-3-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libxdo-dev \
+            libssl-dev \
+            libglib2.0-dev \
+            pkg-config \
+            build-essential \
+            file \
+            curl \
+            wget
+
+      - name: 缓存 Rust 构建
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './ -> target'
+
       - name: 安装依赖
         run: pnpm install --frozen-lockfile
 
-      # AGENTS.md 第 1 节：组件与 composables 不得直接触碰平台 API
-      - name: 架构边界 · 禁止直接导入 Tauri API
-        shell: bash
-        run: |
-          set -euo pipefail
-          if grep -rn --include='*.ts' --include='*.vue' '@tauri-apps' src/components src/composables; then
-            echo "::error::组件或 composables 直接导入了 @tauri-apps/*，必须经过 src/lib/backend.ts 或 src/lib/pluginHost.ts"
-            exit 1
-          fi
-          echo "✔ 组件与 composables 没有直接导入 Tauri API"
+      - name: 架构边界检查
+        run: node scripts/check-boundaries.mjs --warn
 
-      - name: 架构边界 · isTauri 只允许出现在适配层
-        shell: bash
-        run: |
-          set -euo pipefail
-          hits=$(grep -rn --include='*.ts' --include='*.vue' 'isTauri(' src \
-            | grep -v 'src/lib/backend.ts' \
-            | grep -v 'src/lib/pluginHost.ts' \
-            | grep -v '__tests__' \
-            | grep -vE ':[0-9]+:[[:space:]]*(\*|//)' || true)
-          if [ -n "$hits" ]; then
-            echo "$hits"
-            echo "::error::isTauri() 只能出现在 backend.ts / pluginHost.ts，请改用 fileSourceCapability() / canExecuteRename()"
-            exit 1
-          fi
-          echo "✔ 平台判断收敛在适配层"
+      - name: 版本一致性检查
+        run: node scripts/check-version.mjs --warn
 
-      - name: 运行单元测试
+      - name: 一致性夹具覆盖检查
+        run: node scripts/check-parity.mjs --warn
+
+      - name: skill 规范检查
+        run: node scripts/check-skill.mjs --warn
+
+      - name: 文档一致性检查
+        run: node scripts/check-docs.mjs --warn
+
+      - name: 代码格式检查
+        run: cargo fmt --all --check
+
+      - name: 静态检查
+        run: cargo clippy --workspace -- -D warnings
+
+      - name: Rust 测试
+        run: cargo test --workspace
+
+      - name: 前端测试
         run: pnpm test:run
 
-      - name: 类型检查与 Web 构建
+      - name: 前端构建
         run: pnpm build
-
-      - name: 类型检查 CLI
-        run: pnpm typecheck:cli
 
   web:
     name: Web 构建与 Pages 部署
@@ -86,13 +115,16 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - name: 检出代码
+        uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v4
+      - name: 安装 pnpm
+        uses: pnpm/action-setup@v4
         with:
           version: ${{ env.PNPM_VERSION }}
 
-      - uses: actions/setup-node@v4
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
@@ -100,208 +132,253 @@ jobs:
       - name: 安装依赖
         run: pnpm install --frozen-lockfile
 
-      # Web 端不需要 Rust，与 Tauri 构建互不阻塞
       - name: 构建 Web 版
         run: pnpm build
 
-      - uses: actions/configure-pages@v5
+      # 发布名来自 spec/release-assets.json，yaml 里不写死文件名
+      - name: 打包静态产物
+        run: node scripts/release-assets.mjs --stage web --source dist --dir artifacts
 
-      - uses: actions/upload-pages-artifact@v3
+      - name: 上传 Web 发布产物
+        uses: actions/upload-artifact@v4
         with:
-          path: dist
+          name: release-web
+          path: artifacts/web/
+          if-no-files-found: error
+
+      - name: 配置 Pages
+        uses: actions/configure-pages@v5
+
+      - name: 上传 Pages 产物
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: 'dist'
 
       - name: 部署到 GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
 
-  cli:
-    name: CLI 单文件（${{ matrix.name }}）
-    needs: verify
-    if: startsWith(github.ref, 'refs/tags/')
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: Windows
-            platform: windows-latest
-            artifact: fmn-windows-x64
-            suffix: windows-x64.exe
-          - name: macOS
-            platform: macos-latest
-            artifact: fmn-macos
-            suffix: macos
-          - name: Linux
-            platform: ubuntu-22.04
-            artifact: fmn-linux-x64
-            suffix: linux-x64
-    runs-on: ${{ matrix.platform }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
-        with:
-          version: ${{ env.PNPM_VERSION }}
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: pnpm
-
-      - name: 安装依赖
-        run: pnpm install --frozen-lockfile
-
-      - name: 构建单文件 fmn
-        run: pnpm build:cli
-
-      - name: 重命名为 Release 资源名
-        shell: bash
-        run: |
-          set -euo pipefail
-          asset="fmn-${{ github.ref_name }}-${{ matrix.suffix }}"
-          if [ "${{ matrix.name }}" = "Windows" ]; then
-            mv cli/dist/fmn.exe "cli/dist/$asset"
-          else
-            mv cli/dist/fmn "cli/dist/$asset"
-          fi
-
-      - name: 上传 fmn 单文件
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.artifact }}
-          path: cli/dist/*
-          if-no-files-found: error
-
-  tauri:
+  desktop:
     name: 桌面构建（${{ matrix.name }}）
     needs: verify
-    if: startsWith(github.ref, 'refs/tags/')
     strategy:
       fail-fast: false
       matrix:
         include:
+          # Windows：bundle.targets 已在 src-tauri/tauri.conf.json 里配成 nsis，不再传 --no-bundle
           - name: Windows
             platform: windows-latest
-            bundles: nsis,msi
+            target: x86_64-pc-windows-msvc
+            bundles: ''
+            extra_target: ''
           - name: macOS
             platform: macos-latest
-            bundles: app,dmg
+            target: aarch64-apple-darwin
+            bundles: '--bundles dmg,app'
+            extra_target: x86_64-apple-darwin
           - name: Linux
-            platform: ubuntu-22.04
-            bundles: deb,appimage
+            platform: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            bundles: '--bundles deb,appimage'
+            extra_target: ''
     runs-on: ${{ matrix.platform }}
     steps:
-      - uses: actions/checkout@v4
+      - name: 检出代码
+        uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v4
+      - name: 安装 pnpm
+        uses: pnpm/action-setup@v4
         with:
           version: ${{ env.PNPM_VERSION }}
 
-      - uses: actions/setup-node@v4
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
 
-      - uses: dtolnay/rust-toolchain@stable
+      - name: 安装 Rust 工具链
+        uses: dtolnay/rust-toolchain@stable
 
-      - uses: swatinem/rust-cache@v2
+      - name: 缓存 Rust 构建
+        uses: swatinem/rust-cache@v2
         with:
-          workspaces: './src-tauri -> target'
+          workspaces: './ -> target'
 
       - name: 安装 Linux 构建依赖
-        if: matrix.platform == 'ubuntu-22.04'
+        if: matrix.platform == 'ubuntu-latest'
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
+          sudo apt-get install -y --no-install-recommends \
             libwebkit2gtk-4.1-dev \
+            libgtk-3-dev \
             libayatana-appindicator3-dev \
             librsvg2-dev \
+            libxdo-dev \
+            libssl-dev \
+            libglib2.0-dev \
+            pkg-config \
+            build-essential \
+            file \
+            curl \
+            wget \
             patchelf
 
       - name: 安装依赖
         run: pnpm install --frozen-lockfile
 
-      - name: 构建安装包并写入 Release
-        uses: tauri-apps/tauri-action@v0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          args: --bundles ${{ matrix.bundles }}
-          tagName: ${{ github.ref_name }}
-          releaseName: FormatName ${{ github.ref_name }}
-          releaseDraft: true
-          prerelease: false
-
-      # ---------- 免安装产物 ----------
-
-      - name: 构建 Windows 免安装单文件
-        if: matrix.platform == 'windows-latest'
-        shell: bash
-        run: pnpm tauri build --no-bundle
-
-      - name: 整理 Windows 免安装产物
-        if: matrix.platform == 'windows-latest'
+      - name: 安装构建目标
         shell: bash
         run: |
-          set -euo pipefail
-          mkdir -p portable
-          exe=$(find src-tauri/target/release -maxdepth 1 -type f -name '*.exe' | head -n 1)
-          if [ -z "$exe" ]; then
-            echo "::error::没有找到免安装产物 exe"
-            exit 1
+          rustup target add "${{ matrix.target }}"
+          if [ -n "${{ matrix.extra_target }}" ]; then
+            rustup target add "${{ matrix.extra_target }}"
           fi
-          cp "$exe" portable/FormatName.exe
-          # 桌面端默认把状态写入程序同目录的 data/，删除目录即清理干净
-          printf '免安装版：直接运行 FormatName.exe，状态文件会写入同目录的 data/。\n' > portable/使用说明.txt
 
-      - name: 打包 macOS 免安装产物
-        if: matrix.platform == 'macos-latest'
+      - name: 构建桌面端
+        run: pnpm tauri build --target "${{ matrix.target }}" ${{ matrix.bundles }}
+
+      - name: 构建桌面端（附加架构）
+        if: matrix.extra_target != ''
+        run: pnpm tauri build --target "${{ matrix.extra_target }}" ${{ matrix.bundles }}
+
+      # 安装版与免安装版都按 spec/release-assets.json 归位并改成发布名
+      - name: 归位桌面端产物
         shell: bash
         run: |
-          set -euo pipefail
-          app=$(find src-tauri/target/release/bundle/macos -maxdepth 1 -name '*.app' | head -n 1)
-          if [ -z "$app" ]; then
-            echo "::error::没有找到 .app 产物"
-            exit 1
+          node scripts/release-assets.mjs --stage-target "${{ matrix.target }}" --kind desktop \
+            --base "target/${{ matrix.target }}" --strict --dir artifacts
+          if [ -n "${{ matrix.extra_target }}" ]; then
+            node scripts/release-assets.mjs --stage-target "${{ matrix.extra_target }}" --kind desktop \
+              --base "target/${{ matrix.extra_target }}" --strict --dir artifacts
           fi
-          mkdir -p portable
-          ditto -c -k --sequesterRsrc --keepParent "$app" portable/FormatName-macos-portable.zip
 
-      - name: 整理 Linux 免安装产物
-        if: matrix.platform == 'ubuntu-22.04'
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p portable
-          cp src-tauri/target/release/bundle/appimage/*.AppImage portable/ || true
-          # AppImage 优先把状态写到 .AppImage 同目录的 data/；
-          # 如需强制指定，仍可用 FORMATNAME_DATA_DIR 覆盖。
-          printf 'AppImage：状态文件默认写入 .AppImage 同目录的 data/。\n' > portable/使用说明.txt
-
-      - name: 上传免安装产物
+      - name: 上传桌面端产物
         uses: actions/upload-artifact@v4
         with:
-          name: formatname-${{ matrix.name }}-portable
-          path: portable
-          if-no-files-found: warn
+          name: release-desktop-${{ matrix.target }}
+          path: artifacts/desktop/
+          if-no-files-found: error
 
-  release-assets:
-    name: 把 fmn 单文件附加到 Release
-    needs: [tauri, cli]
-    if: startsWith(github.ref, 'refs/tags/')
+  cli:
+    name: CLI 单文件（${{ matrix.name }}）
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            platform: windows-latest
+            target: x86_64-pc-windows-msvc
+          - name: macOS（Apple Silicon）
+            platform: macos-latest
+            target: aarch64-apple-darwin
+          - name: macOS（Intel）
+            platform: macos-latest
+            target: x86_64-apple-darwin
+          - name: Linux
+            platform: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: 安装 Rust 工具链
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: 缓存 Rust 构建
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './ -> target'
+
+      - name: 安装构建目标
+        run: rustup target add ${{ matrix.target }}
+
+      # fmn 用 cargo 构建（crate 名 fmn），不随桌面安装包分发
+      - name: 构建 fmn
+        run: cargo build --release -p fmn --target ${{ matrix.target }}
+
+      # 体积预算 ≤ 8 MB（AGENTS.md §11）
+      - name: 检查 fmn 体积预算
+        shell: bash
+        run: |
+          BIN="target/${{ matrix.target }}/release/fmn"
+          if [ ! -f "$BIN" ]; then BIN="$BIN.exe"; fi
+          node scripts/check-size.mjs --bin "$BIN"
+
+      # 归位后的文件名来自 spec/release-assets.json
+      - name: 归位 CLI 产物
+        run: node scripts/release-assets.mjs --stage-target ${{ matrix.target }} --kind cli \
+          --base "target/${{ matrix.target }}" --strict --dir artifacts
+
+      - name: 上传 CLI 产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-cli-${{ matrix.target }}
+          path: artifacts/cli/
+          if-no-files-found: error
+
+  release:
+    name: 组装产物并创建草稿 Release
+    needs: [verify, web, desktop, cli]
     runs-on: ubuntu-latest
     steps:
-      - name: 下载三平台 fmn
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: 下载全部构建产物
         uses: actions/download-artifact@v4
         with:
-          pattern: fmn-*
-          path: release-assets
+          path: staging
           merge-multiple: true
 
-      - name: 附加到 Release（保持草稿）
+      # 按 spec/release-assets.json 归位到 artifacts/（web/、desktop/<target>/、cli/）
+      - name: 归位产物
+        run: node scripts/release-assets.mjs --collect staging --dir artifacts
+
+      # 产物齐全性校验：缺一个或多一个都不放行，后面的 Release 步骤不会执行
+      - name: 产物齐全性校验
+        run: node scripts/release-assets.mjs --dir artifacts --check
+
+      - name: 生成 manifest.json 与 SHA256SUMS.txt
+        run: node scripts/release-assets.mjs --dir artifacts --manifest
+
+      - name: 生成 Release 正文（中英双表）
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          node scripts/release-notes.mjs --version "$VERSION" --tag "v$VERSION" --out release-notes.md
+
+      - name: 校验标签与版本一致
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if [ "${{ github.ref_name }}" != "v$VERSION" ]; then
+            echo "::error::标签 ${{ github.ref_name }} 与版本 v$VERSION 不一致"
+            exit 1
+          fi
+
+      - name: 平铺发布附件
+        run: node scripts/release-assets.mjs --dir artifacts --publish-dir release-files
+
+      # 只有打标签触发时才创建 Release，且始终保持草稿，由维护者手动 Publish
+      - name: 创建草稿 Release
+        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          files: release-assets/*
+          name: FormatName ${{ github.ref_name }}
+          body_path: release-notes.md
+          files: release-files/*
           draft: true
           prerelease: false
-

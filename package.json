@@ -16,7 +16,10 @@
         "check:parity": "node scripts/check-parity.mjs",
         "check:skill": "node scripts/check-skill.mjs",
         "check:docs": "node scripts/check-docs.mjs",
-        "check:size": "node scripts/check-size.mjs"
+        "check:size": "node scripts/check-size.mjs",
+        "release:assets": "node scripts/release-assets.mjs",
+        "release:notes": "node scripts/release-notes.mjs",
+        "release:local": "node scripts/release-local.mjs"
     },
     "dependencies": {
         "@formatname/core-ts": "workspace:*",
