@@ -15,10 +15,11 @@ import { describe, expect, it } from 'vitest'
 const script = join(process.cwd(), 'scripts', 'check-size.mjs')
 
 /** 跑一次 check-size，返回 { code, stdout }。 */
-function run(args: string[]): { code: number; stdout: string } {
+function run(args: string[], cwd = process.cwd()): { code: number; stdout: string } {
   try {
     const stdout = execFileSync(process.execPath, [script, ...args], {
       encoding: 'utf8',
+      cwd,
       stdio: ['ignore', 'pipe', 'pipe'],
     })
     return { code: 0, stdout }
@@ -30,9 +31,16 @@ function run(args: string[]): { code: number; stdout: string } {
 
 describe('check-size', () => {
   it('找不到二进制时退出码为 1', () => {
-    const result = run(['--bin', join(tmpdir(), 'formatname-missing-binary', 'fmn')])
-    expect(result.code).toBe(1)
-    expect(result.stdout).toContain('找不到 fmn 二进制')
+    // 必须在一个空目录里跑：脚本在 `--bin` 没命中时会退回仓库里的
+    // `target/release/fmn`，而它可能真的存在（本地跑过 cargo build --release 之后）。
+    const dir = mkdtempSync(join(tmpdir(), 'formatname-size-'))
+    try {
+      const result = run(['--bin', join(dir, 'fmn')], dir)
+      expect(result.code).toBe(1)
+      expect(result.stdout).toContain('找不到 fmn 二进制')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 
   it('超过预算时退出码为 1', () => {

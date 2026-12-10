@@ -91,6 +91,18 @@ patch(join(root, 'skills', 'fmn', 'SKILL.md'), (text) =>
   text.replace(/^(\s*version:\s*)\S+\s*$/m, `$1${version}`),
 )
 
+// spec/release-assets.json 顶层的 version：产物清单里也记了一份版本，
+// 供 `scripts/__tests__` 断言它与 package.json 一致。只替换第一个 `"version": "…"`，
+// 不会碰 `{version}` 占位符（那前面是 `{`，不是引号）。
+patch(join(root, 'spec', 'release-assets.json'), (text) =>
+  text.replace(/("version"\s*:\s*)"[^"]*"/, `$1"${version}"`),
+)
+
+// spec/cli-commands.json 顶层的 version：命令面清单同样记了一份版本。
+patch(join(root, 'spec', 'cli-commands.json'), (text) =>
+  text.replace(/("version"\s*:\s*)"[^"]*"/, `$1"${version}"`),
+)
+
 if (problems.length > 0) {
   console.error('[sync-version] 版本不一致：')
   for (const problem of problems) console.error(`  - ${problem}`)

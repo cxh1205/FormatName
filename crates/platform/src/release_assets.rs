@@ -246,7 +246,8 @@ fn validate_version(version: &str) -> Result<(), PlatformError> {
 mod tests {
     use super::*;
 
-    const VERSION: &str = "3.1.1";
+    /// 测试用的版本号：直接取 crate 版本，不写死，避免升版本时忘改（AGENTS.md §6）。
+    const VERSION: &str = env!("CARGO_PKG_VERSION");
 
     #[test]
     fn current_version_comes_from_the_package() {

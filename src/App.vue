@@ -62,6 +62,8 @@ onClickOutside(headerActions, () => {
 const chrome = windowChrome()
 const showCustomControls = chrome === 'custom'
 const appIcon = `${import.meta.env.BASE_URL}app-icon.png`
+/** 版本号由构建注入（唯一来源 package.json.version），不硬编码。 */
+const appVersion = __APP_VERSION__
 </script>
 
 <template>
@@ -73,7 +75,7 @@ const appIcon = `${import.meta.env.BASE_URL}app-icon.png`
           <span class="brand-mark" aria-hidden="true"><img :src="appIcon" alt="" /></span>
           <span class="brand-text">
             <strong>FormatName</strong>
-            <span class="brand-version">3.1.0</span>
+            <span class="brand-version">{{ appVersion }}</span>
           </span>
         </div>
 
