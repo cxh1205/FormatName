@@ -194,8 +194,9 @@ spec/ ← 被两端测试与 scripts 读取（不产生运行时依赖）
 ## 11. CI 与发布
 
 - `ci.yml`（push / PR）：安装依赖 → `check:boundaries` → `check:version` → `check:parity`（含两端一致性测试）→ `check:skill` → `check:docs` → `cargo fmt --check` → `cargo clippy --workspace -- -D warnings` → `cargo test --workspace` → `pnpm test:run` → `pnpm build`。
-- **Linux runner 必须先装 Tauri 的系统库**（`libwebkit2gtk-4.1-dev` / `libgtk-3-dev` / `libayatana-appindicator3-dev` / `librsvg2-dev` / `libxdo-dev` / `libssl-dev` / `libglib2.0-dev` / `pkg-config` 等），否则 `cargo` 会在 `glib-sys` 上失败（`glib-2.0 was not found in the pkg-config search path`）。
+- **Linux runner 必须先装 Tauri 的系统库**（`libwebkit2gtk-4.1-dev` / `libgtk-3-dev` / `libayatana-appindicator3-dev` / `librsvg2-dev` / `libxdo-dev` / `libssl-dev` / `libglib2.0-dev` / `pkg-config` 等），否则 `cargo` 会在 `glib-sys` 上失败（`glib-2.0 was not found in the pkg-config search path`）。**安装要带重试**：apt 镜像偶发只取到不完整的索引，会报一串「Unable to locate package」，重试一次通常就好。
 - `release.yml`（`v*` 标签 + `workflow_dispatch`）：`verify` → `web`（Pages 部署）/ `desktop`（三端矩阵）/ `cli`（三端矩阵）→ `release`（组装 `artifacts/`、`manifest.json`、**产物齐全性校验**、中英双表 + MD5 的 Release 正文、草稿）。
+- **流水线要能自愈瞬时故障**：`deploy-pages` 偶发拉不到产物元数据（报「No artifacts named "github-pages" were found」），用 `continue-on-error` + 一条 `if: steps.<id>.outcome == 'failure'` 的重试步骤兜底；apt 安装同理在 shell 里重试三次。失败时优先重跑失败的 job（`POST /actions/runs/<id>/rerun-failed-jobs`），不要重打标签。
 - **Release 正文只有两张表**（中文 / English），不加更新要点、不加额外说明段落；表格列为「系统 / 链接 / MD5 / 备注」。MD5 从 `artifacts/` 现算，因此不再单独出校验和文件。
 - 产物齐全性校验失败 → **不创建 Release**。
 - Release 保持草稿，由维护者手动 Publish；`workflow_dispatch` 只演练不建 Release。

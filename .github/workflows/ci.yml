@@ -1,4 +1,4 @@
-﻿name: CI
+name: CI
 
 on:
   push:
@@ -38,22 +38,33 @@ jobs:
         with:
           components: rustfmt, clippy
 
+      # apt 源偶发只取到不完整的索引（表现为「Unable to locate package」），
+      # 所以这里重试三次再判定失败。
       - name: 安装 Tauri 所需的系统库
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            libwebkit2gtk-4.1-dev \
-            libgtk-3-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev \
-            libxdo-dev \
-            libssl-dev \
-            libglib2.0-dev \
-            pkg-config \
-            build-essential \
-            file \
-            curl \
-            wget
+          for attempt in 1 2 3; do
+            if sudo apt-get update \
+              && sudo apt-get install -y --no-install-recommends \
+                libwebkit2gtk-4.1-dev \
+                libgtk-3-dev \
+                libayatana-appindicator3-dev \
+                librsvg2-dev \
+                libxdo-dev \
+                libssl-dev \
+                libglib2.0-dev \
+                pkg-config \
+                build-essential \
+                file \
+                curl \
+                wget; then
+              echo "系统依赖安装成功（第 ${attempt} 次尝试）"
+              exit 0
+            fi
+            echo "::warning::系统依赖安装失败（第 ${attempt} 次），15 秒后重试"
+            sleep 15
+          done
+          echo "::error::系统依赖安装失败（已重试 3 次）"
+          exit 1
 
       - name: 缓存 Rust 构建
         uses: swatinem/rust-cache@v2
