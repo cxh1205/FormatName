@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://cxh1205.github.io/FormatName/sitemap.xml
