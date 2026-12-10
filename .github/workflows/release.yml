@@ -171,42 +171,6 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v4
 
-  web-package:
-    name: Web 静态包（Release 附件）
-    needs: verify
-    runs-on: ubuntu-latest
-    steps:
-      - name: 检出代码
-        uses: actions/checkout@v4
-
-      - name: 安装 pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: ${{ env.PNPM_VERSION }}
-
-      - name: 安装 Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: pnpm
-
-      - name: 安装依赖
-        run: pnpm install --frozen-lockfile
-
-      - name: 构建 Web 版
-        run: pnpm build
-
-      # 发布名来自 spec/release-assets.json，yaml 里不写死文件名
-      - name: 打包静态产物
-        run: node scripts/release-assets.mjs --stage web --source dist --dir artifacts
-
-      - name: 上传 Web 发布产物
-        uses: actions/upload-artifact@v4
-        with:
-          name: release-web
-          path: artifacts/web/
-          if-no-files-found: error
-
   desktop:
     name: 桌面构建（${{ matrix.name }}）
     needs: verify
@@ -424,7 +388,7 @@ jobs:
 
   release:
     name: 组装产物并创建草稿 Release
-    needs: [verify, web, web-package, desktop, cli]
+    needs: [verify, web, desktop, cli]
     runs-on: ubuntu-latest
     steps:
       - name: 检出代码
@@ -451,13 +415,15 @@ jobs:
       - name: 产物齐全性校验
         run: node scripts/release-assets.mjs --dir artifacts --check
 
-      - name: 生成 manifest.json 与 SHA256SUMS.txt
+      - name: 生成 manifest.json
         run: node scripts/release-assets.mjs --dir artifacts --manifest
 
-      - name: 生成 Release 正文（中英双表）
+      # 正文里带每个产物的 MD5（从 artifacts/ 现算），因此不再单独出校验和文件
+      - name: 生成 Release 正文（中英双表 + MD5）
         run: |
           VERSION=$(node -p "require('./package.json').version")
-          node scripts/release-notes.mjs --version "$VERSION" --tag "v$VERSION" --out release-notes.md
+          node scripts/release-notes.mjs --version "$VERSION" --tag "v$VERSION" \
+            --artifacts artifacts --out release-notes.md
 
       - name: 校验标签与版本一致
         if: startsWith(github.ref, 'refs/tags/')

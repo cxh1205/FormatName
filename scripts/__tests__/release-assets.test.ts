@@ -22,11 +22,11 @@ import {
   findAsset,
   findByExtension,
   loadSpec,
+  md5File,
   parseTargetTriple,
   packagingFor,
   publishArtifacts,
   readVersion,
-  renderSha256Sums,
   renderTemplate,
   repoRoot,
   resolveSourcePath,
@@ -37,7 +37,7 @@ import {
   verifyArtifacts,
   writeManifest,
 } from '../release-assets.mjs'
-import { buildReleaseNotes, extractChangelogHighlights, resolveRepoSlug } from '../release-notes.mjs'
+import { buildReleaseNotes, resolveRepoSlug } from '../release-notes.mjs'
 
 const root = repoRoot()
 const spec = loadSpec(root)
@@ -111,10 +111,9 @@ describe('产物清单（spec/release-assets.json 是唯一来源）', () => {
     expect(renderTemplate('{version}', version)).toBe(version)
   })
 
-  it('期望清单覆盖网页版、三平台安装版 / 免安装版 / 独立 CLI', () => {
-    expect(assets.length).toBe(spec.assets.length + 1)
-    const web = assets.filter((asset) => asset.kind === 'web')
-    expect(web.length).toBe(1)
+  it('期望清单覆盖三平台安装版 / 免安装版 / 独立 CLI（网页版不是发布附件）', () => {
+    expect(assets.length).toBe(spec.assets.length)
+    expect(assets.some((asset) => asset.kind === 'web')).toBe(false)
 
     for (const platform of ['windows', 'macos', 'linux']) {
       const scoped = assets.filter((asset) => asset.platform === platform)
@@ -134,19 +133,18 @@ describe('产物清单（spec/release-assets.json 是唯一来源）', () => {
     }
   })
 
-  it('产物目录布局：web/、desktop/<target>/、cli/', () => {
+  it('产物目录布局：desktop/<target>/、cli/', () => {
     for (const asset of assets) {
-      if (asset.kind === 'web') expect(assetRelativePath(asset)).toBe(join('web', asset.file))
-      else if (asset.kind === 'cli') expect(assetRelativePath(asset)).toBe(join('cli', asset.file))
+      if (asset.kind === 'cli') expect(assetRelativePath(asset)).toBe(join('cli', asset.file))
       else expect(assetRelativePath(asset)).toBe(join('desktop', asset.target, asset.file))
     }
   })
 
   it('打包方式按 spec 的标记与发布文件名后缀决定', () => {
-    const web = assets.find((asset) => asset.kind === 'web')
-    expect(packagingFor(web)).toBe('zip')
     const cli = assets.find((asset) => asset.kind === 'cli')
     expect(packagingFor(cli)).toBe('file')
+    const zip = assets.find((asset) => asset.zip === true)
+    expect(packagingFor(zip)).toBe('zip')
   })
 })
 
@@ -183,7 +181,7 @@ describe('齐全性校验', () => {
     expect(report.extra).toContain('unexpected.bin')
   })
 
-  it('manifest.json 与 SHA256SUMS.txt 不算多余文件', () => {
+  it('manifest.json 不算多余文件', () => {
     const dir = join(workdir, 'manifest-ignored')
     stageFakeAssets(dir)
     writeManifest({ dir, version, spec })
@@ -193,7 +191,7 @@ describe('齐全性校验', () => {
   })
 })
 
-describe('manifest 与 SHA256SUMS', () => {
+describe('manifest', () => {
   it('manifest 记录版本、时间与每个产物的元信息', () => {
     const dir = join(workdir, 'manifest')
     stageFakeAssets(dir, assets, 'payload')
@@ -210,6 +208,7 @@ describe('manifest 与 SHA256SUMS', () => {
       expect(entry.target).toBeTruthy()
       expect(entry.size).toBeGreaterThan(0)
       expect(entry.sha256).toMatch(/^[0-9a-f]{64}$/)
+      expect(entry.md5).toMatch(/^[0-9a-f]{32}$/)
     }
   })
 
@@ -224,36 +223,19 @@ describe('manifest 与 SHA256SUMS', () => {
     }
   })
 
-  it('SHA256SUMS.txt 是标准 sha256sum 格式', () => {
-    const dir = join(workdir, 'sums')
+  it('md5 与 node:crypto 的结果一致', () => {
+    const dir = join(workdir, 'md5')
     stageFakeAssets(dir, assets, 'payload')
     const manifest = buildManifest({ dir, version, spec })
-    const text = renderSha256Sums(manifest)
-    const lines = text.trim().split('\n')
-    expect(lines.length).toBe(assets.length)
-    for (const line of lines) {
-      expect(line).toMatch(/^[0-9a-f]{64} {2}\S+$/)
+    for (const entry of manifest.assets) {
+      const expected = createHash('md5').update(readFileSync(join(dir, entry.path))).digest('hex')
+      expect(entry.md5).toBe(expected)
+      expect(md5File(join(dir, entry.path))).toBe(expected)
     }
-    expect(lines.some((line) => line.endsWith(assets[0].file))).toBe(true)
   })
 })
 
 describe('归档与归位', () => {
-  it('网页版静态包打成 zip 且内容完整', () => {
-    const dir = join(workdir, 'stage-web')
-    const source = join(workdir, 'dist-fixture')
-    mkdirSync(join(source, 'assets'), { recursive: true })
-    writeFileSync(join(source, 'index.html'), '<!doctype html>')
-    writeFileSync(join(source, 'assets', 'app.js'), 'console.log(1)')
-    const web = assets.find((asset) => asset.kind === 'web')
-    stageAsset({ dir, asset: web, source })
-    const target = join(dir, web.path)
-    expect(existsSync(target)).toBe(true)
-    const entries = readZipEntries(readFileSync(target))
-    expect(entries.get('index.html').toString('utf8')).toBe('<!doctype html>')
-    expect(entries.get('assets/app.js').toString('utf8')).toBe('console.log(1)')
-  })
-
   it('免安装版打成 tar.gz', () => {
     const dir = join(workdir, 'stage-tar')
     const source = join(workdir, 'FormatName')
@@ -273,12 +255,12 @@ describe('归档与归位', () => {
     const staging = join(workdir, 'staging')
     const dir = join(workdir, 'collected')
     mkdirSync(staging, { recursive: true })
-    const web = assets.find((asset) => asset.kind === 'web')
-    writeFileSync(join(staging, web.file), 'zip-bytes')
+    const first = assets[0]
+    writeFileSync(join(staging, first.file), 'bytes')
     const results = collectStagedAssets({ stagingDir: staging, dir, spec, version })
     expect(results.map((item) => item.status)).toEqual(['staged'])
-    expect(existsSync(join(dir, web.path))).toBe(true)
-    expect(readFileSync(join(dir, web.path), 'utf8')).toBe('zip-bytes')
+    expect(existsSync(join(dir, first.path))).toBe(true)
+    expect(readFileSync(join(dir, first.path), 'utf8')).toBe('bytes')
   })
 
   it('按 id 能找到期望产物', () => {
@@ -300,7 +282,7 @@ describe('归档与归位', () => {
     const desktop = selectAssets(assets, { kind: 'desktop', target: 'aarch64-apple-darwin' })
     expect(desktop.length).toBeGreaterThanOrEqual(2)
     expect(desktop.every((asset) => asset.platform === 'macos' && asset.arch === 'aarch64')).toBe(true)
-    expect(selectAssets(assets, { kind: 'web' }).length).toBe(1)
+    expect(selectAssets(assets, { kind: 'web' }).length).toBe(0)
   })
 
   it('发布目录平铺全部附件', () => {
@@ -309,9 +291,10 @@ describe('归档与归位', () => {
     stageFakeAssets(dir)
     writeManifest({ dir, version, spec })
     const copied = publishArtifacts({ dir, publishDir })
-    expect(copied.length).toBe(assets.length + 2)
+    expect(copied.length).toBe(assets.length + 1)
     expect(copied).toContain('manifest.json')
-    expect(copied).toContain('SHA256SUMS.txt')
+    // 校验和不再单独出一个文件：MD5 写在 Release 正文的表格里。
+    expect(copied).not.toContain('SHA256SUMS.txt')
     for (const asset of assets) {
       expect(existsSync(join(publishDir, asset.file))).toBe(true)
     }
@@ -372,18 +355,30 @@ describe('源文件解析', () => {
   })
 })
 
-describe('Release 正文', () => {  it('含中英双表，表头固定', () => {
+describe('Release 正文', () => {
+  it('含中英双表，表头固定', () => {
     const notes = buildReleaseNotes({ version, tag: `v${version}`, spec })
-    expect(notes).toContain('| 系统 | 链接 | 备注 |')
-    expect(notes).toContain('| System | Link | Notes |')
+    expect(notes).toContain('| 系统 | 链接 | MD5 | 备注 |')
+    expect(notes).toContain('| System | Link | MD5 | Notes |')
+  })
+
+  it('正文只有两张表，不加更新要点', () => {
+    const notes = buildReleaseNotes({ version, tag: `v${version}`, spec })
+    expect(notes).not.toContain('本次更新要点')
+    expect(notes).not.toContain('校验和见附件')
+    // 一个二级标题（下载） + 两个三级标题（中文 / English），没有别的段落。
+    expect(notes.match(/^## .+$/gm)).toEqual(['## 下载'])
+    expect(notes.match(/^### .+$/gm)).toEqual(['### 中文', '### English'])
   })
 
   it('每行链接指向 Release 下载地址', () => {
     const tag = `v${version}`
     const notes = buildReleaseNotes({ version, tag, spec })
     const links = [...notes.matchAll(/\]\((https:\/\/[^)]+)\)/g)].map((match) => match[1])
-    expect(links.length).toBeGreaterThanOrEqual(assets.length)
-    for (const link of links) {
+    const downloads = links.filter((link) => link.includes('/releases/download/'))
+    // 两张表各一份下载链接。
+    expect(downloads.length).toBe(assets.length * 2)
+    for (const link of downloads) {
       expect(link).toMatch(/^https:\/\/github\.com\/[^/]+\/[^/]+\/releases\/download\/v[^/]+\/\S+$/)
       expect(link).toContain(`/releases/download/${tag}/`)
     }
@@ -396,42 +391,40 @@ describe('Release 正文', () => {  it('含中英双表，表头固定', () => {
     }
   })
 
+  it('网页版只给站点链接，不给下载链接', () => {
+    const notes = buildReleaseNotes({ version, tag: `v${version}`, spec })
+    expect(notes).toContain('| 网页版 | - |')
+    expect(notes).toContain('| Web version | - |')
+    // 站点地址用 Markdown 链接，不裸写。
+    expect(notes).toContain(`[${spec.web.url}](${spec.web.url})`)
+    expect(notes).not.toContain(`formatname-web-${version}.zip`)
+  })
+
+  it('产物目录里有文件时表格带 MD5', () => {
+    const dir = join(workdir, 'notes-md5')
+    stageFakeAssets(dir, assets, 'payload')
+    const notes = buildReleaseNotes({ version, tag: `v${version}`, spec, artifactsDir: dir })
+    for (const asset of assets) {
+      const expected = createHash('md5').update(readFileSync(join(dir, asset.path))).digest('hex')
+      expect(notes).toContain(expected)
+    }
+  })
+
+  it('产物目录里还没有文件时 MD5 列留空占位', () => {
+    const notes = buildReleaseNotes({
+      version,
+      tag: `v${version}`,
+      spec,
+      artifactsDir: join(workdir, 'notes-empty'),
+    })
+    expect(notes).toContain('| - |')
+  })
+
   it('仓库缺省时用兜底仓库', () => {
     expect(resolveRepoSlug(null)).toBe('cxh1205/FormatName')
     expect(resolveRepoSlug({ repository: 'someone/other-repo' })).toBe('someone/other-repo')
     expect(resolveRepoSlug({ repository: { url: 'git+https://github.com/someone/other-repo.git' } })).toBe(
       'someone/other-repo',
     )
-  })
-
-  it('没有更新日志小节时不编造要点', () => {
-    const notes = buildReleaseNotes({ version, tag: `v${version}`, spec, changelogText: null })
-    expect(notes).not.toContain('本次更新要点')
-    expect(notes).toContain('| 系统 | 链接 | 备注 |')
-  })
-
-  it('更新日志小节存在时提取要点，小节不存在时整段省略', () => {
-    const text = ['# 更新日志', '', '## [9.9.9] — 未来版本', '', '- 还没有发生的事', ''].join('\n')
-    const items = extractChangelogHighlights(text, '9.9.9')
-    expect(items.map((item) => item.text)).toContain('还没有发生的事')
-    expect(extractChangelogHighlights(text, '8.8.8')).toBeNull()
-    const notes = buildReleaseNotes({ version: '8.8.8', tag: 'v8.8.8', spec, changelogText: text })
-    expect(notes).not.toContain('本次更新要点')
-
-    const real = ['# 更新日志', '', '## [1.2.3] — 例子', '', '### 新增', '', '- 第一条要点', '- 第二条要点', '', '## 1.2.2 — 上一个', '', '- 旧的要点', ''].join('\n')
-    const realItems = extractChangelogHighlights(real, '1.2.3')
-    expect(realItems.map((item) => item.text)).toContain('第一条要点')
-    expect(realItems.map((item) => item.text)).not.toContain('旧的要点')
-    const withHighlights = buildReleaseNotes({ version: '1.2.3', tag: 'v1.2.3', spec, changelogText: real })
-    expect(withHighlights).toContain('本次更新要点')
-    expect(withHighlights).toContain('第一条要点')
-  })
-
-  it('真实的更新日志读不到也不影响生成正文', () => {
-    const changelog = join(root, 'docs', 'CHANGELOG.md')
-    const text = existsSync(changelog) ? readFileSync(changelog, 'utf8') : null
-    const notes = buildReleaseNotes({ version, tag: `v${version}`, spec, changelogText: text })
-    expect(notes).toContain('| 系统 | 链接 | 备注 |')
-    expect(notes).toContain('| System | Link | Notes |')
   })
 })

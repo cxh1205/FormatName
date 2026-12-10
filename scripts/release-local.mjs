@@ -2,19 +2,19 @@
  * 本地演练整条发布流水线（不联网、不推送 Release）。
  *
  * 流程：
- * 1. 构建 Web（`pnpm build`）→ 把 `dist/` 打成静态包放进 `artifacts/web/`；
- * 2. 构建 CLI（`cargo build --release -p fmn`）→ 复制成发布名放进 `artifacts/cli/`；
- * 3. 桌面端产物本地造不出来（需要各平台的打包环境），明确报告缺哪些；
- * 4. 组装 `artifacts/`，写 `manifest.json` 与 `SHA256SUMS.txt`；
- * 5. 跑一遍齐全性校验并打印结果。
+ * 1. 构建 CLI（`cargo build --release -p fmn`）→ 复制成发布名放进 `artifacts/cli/`；
+ * 2. 桌面端产物本地造不出来（需要各平台的打包环境），明确报告缺哪些；
+ * 3. 组装 `artifacts/`，写 `manifest.json`；
+ * 4. 跑一遍齐全性校验并打印结果。
+ *
+ * 网页版是在线站点，不作为发布附件，因此这里不产出网页版静态包。
  *
  * 产物名全部来自 `spec/release-assets.json`，版本来自 `package.json.version`。
  *
- * 用法：node scripts/release-local.mjs [--dir artifacts] [--skip-build] [--skip-web] [--skip-cli] [--strict]
+ * 用法：node scripts/release-local.mjs [--dir artifacts] [--skip-build] [--skip-cli] [--strict]
  */
 
 import { spawnSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { flagValue, hasFlag } from './lib/common.mjs'
@@ -63,12 +63,11 @@ export function runCli(argv = process.argv.slice(2)) {
   if (hasFlag(argv, '--help') || hasFlag(argv, '-h')) {
     console.log(
       [
-        '用法：node scripts/release-local.mjs [--dir artifacts] [--skip-build] [--skip-web] [--skip-cli] [--strict]',
+        '用法：node scripts/release-local.mjs [--dir artifacts] [--skip-build] [--skip-cli] [--strict]',
         '',
         '选项：',
         '  --dir <目录>      产物目录（默认 artifacts）',
         '  --skip-build      不执行构建，只对已有目录做校验与清单生成',
-        '  --skip-web        跳过 Web 构建',
         '  --skip-cli        跳过 CLI 构建',
         '  --strict          产物不齐时以非 0 退出码结束',
         '  --help            显示本帮助',
@@ -83,27 +82,12 @@ export function runCli(argv = process.argv.slice(2)) {
   const spec = loadSpec(root)
   const expected = expectedAssets({ spec, version })
   const skipBuild = hasFlag(argv, '--skip-build')
-  const skipWeb = hasFlag(argv, '--skip-web')
   const skipCli = hasFlag(argv, '--skip-cli')
   const host = hostPlatform()
   const built = []
 
   if (!skipBuild) {
-    // 1. Web 静态包
-    const web = expected.find((asset) => asset.kind === 'web')
-    if (web && !skipWeb) {
-      const ok = runCommand('pnpm', ['build'], { cwd: root, label: '构建 Web' })
-      const dist = join(root, 'dist')
-      if (ok && existsSync(dist)) {
-        stageAsset({ dir, asset: web, source: dist })
-        built.push(web.id)
-        console.log(`[release-local] 已生成 ${toPosix(relative(root, join(dir, web.path)))}`)
-      } else {
-        console.error('[release-local] Web 构建未产出 dist/，跳过网页版产物')
-      }
-    }
-
-    // 2. 当前平台的独立 CLI
+    // 1. 当前平台的独立 CLI
     const cli = expected.find((asset) => asset.kind === 'cli' && asset.platform === host.platform && asset.arch === host.arch)
     if (cli && !skipCli) {
       const ok = runCommand('cargo', ['build', '--release', '-p', 'fmn'], { cwd: root, label: '构建 fmn' })
@@ -120,17 +104,17 @@ export function runCli(argv = process.argv.slice(2)) {
     console.log('[release-local] 已跳过构建（--skip-build）')
   }
 
-  // 3. 桌面端产物：本地造不出来
+  // 2. 桌面端产物：本地造不出来
   const localOnly = new Set([...built])
   const notLocal = expected.filter((asset) => !localOnly.has(asset.id))
   const desktopMissing = notLocal.filter((asset) => asset.kind.startsWith('desktop-'))
   const cliMissing = notLocal.filter((asset) => asset.kind === 'cli')
 
-  // 4. 清单与校验和
+  // 3. 清单
   const { manifest } = writeManifest({ dir, version, spec })
-  console.log(`[release-local] 已写入 manifest.json（${manifest.assets.length} 个产物）与 SHA256SUMS.txt`)
+  console.log(`[release-local] 已写入 manifest.json（${manifest.assets.length} 个产物）`)
 
-  // 5. 齐全性校验
+  // 4. 齐全性校验
   const report = verifyArtifacts({ dir, version, spec })
   console.log(`[release-local] 产物目录：${toPosix(relative(root, dir))}（版本 ${version}）`)
   for (const asset of expected) {

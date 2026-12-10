@@ -54,11 +54,10 @@ struct AssetSpec {
 }
 
 /// spec 里的网页版条目。
+///
+/// 网页版是在线站点，**不作为发布附件**，因此这里只需要站点地址。
 #[derive(Debug, Deserialize)]
 struct WebSpec {
-    id: String,
-    kind: String,
-    file: String,
     url: String,
 }
 
@@ -190,21 +189,10 @@ pub fn release_page_url() -> String {
 }
 
 /// 网页版地址（取 spec 里的 `web.url`）。
+///
+/// 网页版是在线站点，不作为发布附件，因此这里只给站点地址。
 pub fn web_url() -> Option<String> {
     spec().ok().map(|spec| spec.web.url.clone())
-}
-
-/// 网页版产物条目（`file` 已替换版本号，`url` 指向站点地址）。
-pub fn web_asset(version: &str) -> Option<ReleaseAsset> {
-    let spec = spec().ok()?;
-    validate_version(version).ok()?;
-    Some(ReleaseAsset {
-        id: spec.web.id.clone(),
-        kind: spec.web.kind.clone(),
-        target: "web".to_string(),
-        file: render(&spec.web.file, version),
-        url: spec.web.url.clone(),
-    })
 }
 
 /// 下载链接：`https://github.com/<repo>/releases/download/v{version}/{file}`。
@@ -361,10 +349,14 @@ mod tests {
     fn web_url_comes_from_the_spec() {
         let url = web_url().expect("网页版地址");
         assert!(url.starts_with("https://"));
-        let asset = web_asset(VERSION).expect("网页版产物");
-        assert_eq!(asset.kind, "web");
-        assert_eq!(asset.target, "web");
-        assert_eq!(asset.url, url);
-        assert!(asset.file.contains(VERSION));
+        // 网页版是在线站点，不是发布附件：产物清单里不该有它的文件名。
+        assert!(
+            !spec()
+                .expect("spec")
+                .assets
+                .iter()
+                .any(|asset| asset.kind == "web"),
+            "网页版不应作为发布附件"
+        );
     }
 }

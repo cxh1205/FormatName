@@ -1,10 +1,9 @@
 {
   "version": "3.1.1",
-  "note": "产物命名的唯一来源。scripts/release-assets.mjs、scripts/release-notes.mjs、crates/platform 的 release_assets() 与 README 下载表全部读这一份。{version} 是版本号占位符。",
+  "note": "产物命名的唯一来源。scripts/release-assets.mjs、scripts/release-notes.mjs 与 crates/platform 的 release_assets() 全部读这一份。{version} 是版本号占位符。网页版是在线站点，不作为发布附件，因此没有文件名。",
   "web": {
     "id": "web",
     "kind": "web",
-    "file": "formatname-web-{version}.zip",
     "url": "https://cxh1205.github.io/FormatName/",
     "label": { "zh-CN": "网页版", "en": "Web version" },
     "note": { "zh-CN": "无需安装，输出终端命令", "en": "No installation; outputs terminal commands" }

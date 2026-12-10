@@ -125,7 +125,8 @@ spec/ ← 被两端测试与 scripts 读取（不产生运行时依赖）
 - **版本唯一来源 = `package.json.version`**。`scripts/sync-version.mjs` 同步 `src-tauri/tauri.conf.json` 与根 `Cargo.toml` 的 `[workspace.package].version`；前端用 Vite `define` 注入 `__APP_VERSION__`；Rust 用 `env!("CARGO_PKG_VERSION")`；`fmn --version` 打印 `fmn <版本>`。`pnpm check:version` 断言一致。**不要在任何文件里硬编码版本号。**
 - **identifier 统一 `com.formatname.app`**（tauri.conf、状态回退目录、CLI 探测、文档、skill）。
 - **产物命名唯一来源 = `spec/release-assets.json`**（`{version}` 占位符）。`scripts/release-assets.mjs`、`scripts/release-notes.mjs` 与 `platform::release_assets`（设置页下载链接）都读这一份。
-- 产物目录 `artifacts/`：`web/`、`desktop/<target>/`、`cli/`，加 `manifest.json` 与 `SHA256SUMS.txt`。命名：`FormatName_<版本>_<arch>-setup.exe`、`<arch>.dmg`、`<arch>-portable.zip`、`_amd64.deb`、`_amd64.AppImage`、`_amd64-portable.tar.gz`、`fmn-<版本>-<target>[.exe]`。
+- 产物目录 `artifacts/`：`desktop/<target>/`、`cli/`，加 `manifest.json`（含每个产物的 sha256 与 md5）。命名：`FormatName_<版本>_<arch>-setup.exe`、`<arch>.dmg`、`<arch>-portable.zip`、`_amd64.deb`、`_amd64.AppImage`、`_amd64-portable.tar.gz`、`fmn-<版本>-<target>[.exe]`。
+- **网页版是在线站点，不作为发布附件**：`spec/release-assets.json` 的 `web` 只有站点地址，没有文件名；Release 正文的表格里给站点链接，下载链接一栏留 `-`。
 - Windows 只需 `pnpm tauri build`（`bundle.targets: ["nsis"]` + `target/release/FormatName.exe` 即便携版），**不要**再跑 `--no-bundle`。
 - **fmn 不随桌面安装包分发**（安装包保持几 MB）；CLI 从 Release 单独下载，设置页只做引导。
 
@@ -189,7 +190,8 @@ spec/ ← 被两端测试与 scripts 读取（不产生运行时依赖）
 
 - `ci.yml`（push / PR）：安装依赖 → `check:boundaries` → `check:version` → `check:parity`（含两端一致性测试）→ `check:skill` → `check:docs` → `cargo fmt --check` → `cargo clippy --workspace -- -D warnings` → `cargo test --workspace` → `pnpm test:run` → `pnpm build`。
 - **Linux runner 必须先装 Tauri 的系统库**（`libwebkit2gtk-4.1-dev` / `libgtk-3-dev` / `libayatana-appindicator3-dev` / `librsvg2-dev` / `libxdo-dev` / `libssl-dev` / `libglib2.0-dev` / `pkg-config` 等），否则 `cargo` 会在 `glib-sys` 上失败（`glib-2.0 was not found in the pkg-config search path`）。
-- `release.yml`（`v*` 标签 + `workflow_dispatch`）：`verify` → `web`（Pages + 静态包）/ `desktop`（三端矩阵）/ `cli`（三端矩阵）→ `release`（组装 `artifacts/`、sha256、`manifest.json`、**产物齐全性校验**、中英双表 Release 正文、草稿）。
+- `release.yml`（`v*` 标签 + `workflow_dispatch`）：`verify` → `web`（Pages 部署）/ `desktop`（三端矩阵）/ `cli`（三端矩阵）→ `release`（组装 `artifacts/`、`manifest.json`、**产物齐全性校验**、中英双表 + MD5 的 Release 正文、草稿）。
+- **Release 正文只有两张表**（中文 / English），不加更新要点、不加额外说明段落；表格列为「系统 / 链接 / MD5 / 备注」。MD5 从 `artifacts/` 现算，因此不再单独出校验和文件。
 - 产物齐全性校验失败 → **不创建 Release**。
 - Release 保持草稿，由维护者手动 Publish；`workflow_dispatch` 只演练不建 Release。
 - 权限：`contents: write`、`pages: write`、`id-token: write`；并发组 `release-${{ github.ref }}`，`cancel-in-progress: false`。

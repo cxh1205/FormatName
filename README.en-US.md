@@ -116,7 +116,8 @@ fmn undo                                      # revert if needed
 
 ## Downloads
 
-Every artifact (with SHA-256 checksums) lives on the [latest release](https://github.com/cxh1205/FormatName/releases/latest) page.
+Every artifact lives on the [latest release](https://github.com/cxh1205/FormatName/releases/latest) page;
+each file's MD5 is listed in the download table of the release notes.
 Replace `<version>` with the version shown there.
 
 | OS | Installer | Portable | CLI |

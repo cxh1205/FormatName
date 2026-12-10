@@ -5,22 +5,26 @@
  * - 产物名与文案全部来自 `spec/release-assets.json`（`label` / `note` 都是 zh-CN / en 两份）；
  * - 下载链接指向 GitHub Release：`https://github.com/<owner>/<repo>/releases/download/<tag>/<file>`；
  *   `owner/repo` 从 package.json 的 `repository` 读，读不到时用默认仓库兜底；
- * - 「本次更新要点」从 `docs/CHANGELOG.md` 的当前版本小节提取；小节不存在就整段省略，绝不编造。
+ * - 正文**只有两张下载表**：不加更新要点、不加额外说明段落；
+ * - 表格多一列 MD5（从产物目录现算），因此不再单独出校验和文件；
+ * - 网页版是在线站点，不作为发布附件：表格里给站点链接，不给下载链接。
  *
- * 用法：node scripts/release-notes.mjs [--version 3.1.1] [--tag v3.1.1] [--repo <owner/repo>] [--out <文件>]
+ * 用法：node scripts/release-notes.mjs [--version 3.1.1] [--tag v3.1.1] [--repo <owner/repo>]
+ *       [--artifacts <目录>] [--out <文件>]
  */
 
-import { existsSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { flagValue, hasFlag, readJson, readText } from './lib/common.mjs'
+import { flagValue, hasFlag, readJson } from './lib/common.mjs'
 import { expectedAssets, loadSpec, readVersion, repoRoot } from './release-assets.mjs'
 
 /** 读不到 repository 时的兜底仓库。 */
 export const DEFAULT_REPO = 'cxh1205/FormatName'
 
-/** 更新日志的默认位置。 */
-export const DEFAULT_CHANGELOG = join('docs', 'CHANGELOG.md')
+/** 产物目录（算 MD5 用）。 */
+export const DEFAULT_ARTIFACT_DIR = 'artifacts'
 
 /**
  * 从 package.json 的 `repository` 解析 `owner/repo`。
@@ -49,75 +53,19 @@ export function downloadUrl(repo, tag, file) {
   return `https://github.com/${repo}/releases/download/${tag}/${file}`
 }
 
-/**
- * 从更新日志里提取某个版本小节的要点。
- *
- * 返回 `null` 表示没有这个小节（调用方应整段省略）；否则返回条目数组，
- * 条目分两类：`heading`（小标题）与 `bullet`（要点）。
- */
-export function extractChangelogHighlights(text, version) {
-  if (typeof text !== 'string' || text.length === 0) return null
-  const lines = text.split(/\r?\n/)
-  let startIndex = -1
-  let startLevel = 2
-  for (let index = 0; index < lines.length; index += 1) {
-    const match = /^(\#{1,6})\s+\[?v?([0-9][^\]\s]*)\]?/.exec(lines[index])
-    if (match && match[2] === version) {
-      startIndex = index
-      startLevel = match[1].length
-      break
-    }
-  }
-  if (startIndex < 0) return null
-  const items = []
-  let current = null
-  for (const line of lines.slice(startIndex + 1)) {
-    const trimmed = line.trim()
-    const sub = /^(\#{1,6})\s+(.*)$/.exec(trimmed)
-    if (sub) {
-      if (sub[1].length <= startLevel) break
-      if (current) {
-        items.push(current)
-        current = null
-      }
-      items.push({ type: 'heading', text: sub[2].trim() })
-      continue
-    }
-    const bullet = /^(\s*)[-*+]\s+(.*)$/.exec(line)
-    if (bullet) {
-      if (current) items.push(current)
-      current = { type: 'bullet', indent: Math.floor(bullet[1].length / 2), text: bullet[2].trim() }
-      continue
-    }
-    if (current && trimmed) {
-      current.text = `${current.text} ${trimmed}`
-    }
-  }
-  if (current) items.push(current)
-  const bullets = items.filter((item) => item.type === 'bullet')
-  if (bullets.length === 0) return null
-  return items
+/** 计算文件的 MD5（十六进制小写）；文件不在就返回 null。 */
+export function md5File(path) {
+  if (!existsSync(path)) return null
+  return createHash('md5').update(readFileSync(path)).digest('hex')
 }
 
-/** 把要点渲染成 Markdown 列表。 */
-export function renderHighlights(items) {
-  const lines = []
-  for (const item of items || []) {
-    if (item.type === 'heading') {
-      lines.push('', `**${item.text}**`, '')
-      continue
-    }
-    lines.push(`${'  '.repeat(item.indent || 0)}- ${item.text}`)
-  }
-  return lines.join('\n').trim()
-}
-
-/** 生成一张下载表。行数据为 `{ label, note, file }`（文案已按语言取好）。 */
+/** 生成一张下载表。行数据为 `{ label, note, file, md5 }`（文案已按语言取好）。 */
 export function renderTable(rows, { repo, tag, headers }) {
   const lines = [`| ${headers.join(' | ')} |`, `| ${headers.map(() => '---').join(' | ')} |`]
   for (const row of rows) {
-    const url = downloadUrl(repo, tag, row.file)
-    lines.push(`| ${row.label} | [${row.file}](${url}) | ${row.note} |`)
+    // 没有文件（网页版是在线站点）就只留一个占位符，不给下载链接。
+    const link = row.file ? `[${row.file}](${downloadUrl(repo, tag, row.file)})` : '-'
+    lines.push(`| ${row.label} | ${link} | ${row.md5 || '-'} | ${row.note} |`)
   }
   return lines.join('\n')
 }
@@ -125,6 +73,7 @@ export function renderTable(rows, { repo, tag, headers }) {
 /**
  * 生成 Release 正文（Markdown）。
  *
+ * 正文只有两张下载表：中文一张、英文一张。
  * `buildReleaseNotes({ version, tag })` 是纯函数，可直接被测试调用。
  */
 export function buildReleaseNotes({
@@ -132,19 +81,20 @@ export function buildReleaseNotes({
   tag,
   spec,
   repo = DEFAULT_REPO,
-  changelogText = null,
+  artifactsDir = null,
   productName = 'FormatName',
 } = {}) {
   if (!spec) throw new Error('缺少产物清单 spec')
   const resolvedTag = tag || `v${version}`
   const assets = expectedAssets({ spec, version })
-  const web = assets.find((asset) => asset.kind === 'web')
-  const downloads = assets.filter((asset) => asset.kind !== 'web')
+
+  // 网页版是在线站点，不作为发布附件：只给站点链接，不给下载链接与 MD5。
+  const web = spec.web || null
 
   // 网页版的备注在两种语言里各补一句「在线体验」，不要把中文串进英文表。
   const WEB_SITE_SUFFIX = {
-    'zh-CN': (site) => `（在线体验：${site}）`,
-    en: (site) => ` (live demo: ${site})`,
+    'zh-CN': (site) => `（在线体验：[${site}](${site})）`,
+    en: (site) => ` (live demo: [${site}](${site}))`,
   }
 
   const webNote = (locale) => {
@@ -154,18 +104,26 @@ export function buildReleaseNotes({
     return site && suffix ? `${note}${suffix(site)}` : note
   }
 
+  // MD5 从产物目录现算；目录里还没有产物时留空（表格里显示 `-`）。
+  const digestOf = (asset) => {
+    if (!artifactsDir) return null
+    return md5File(join(artifactsDir, asset.path))
+  }
+
   const zhRows = [
     web
       ? {
         id: web.id,
-        file: web.file,
-        label: (web.label && web.label['zh-CN']) || web.file,
+        file: null,
+        md5: null,
+        label: (web.label && web.label['zh-CN']) || '网页版',
         note: webNote('zh-CN'),
       }
       : null,
-    ...downloads.map((asset) => ({
+    ...assets.map((asset) => ({
       id: asset.id,
       file: asset.file,
+      md5: digestOf(asset),
       label: (asset.label && asset.label['zh-CN']) || asset.file,
       note: (asset.note && asset.note['zh-CN']) || '',
     })),
@@ -175,14 +133,16 @@ export function buildReleaseNotes({
     web
       ? {
         id: web.id,
-        file: web.file,
-        label: (web.label && web.label.en) || web.file,
+        file: null,
+        md5: null,
+        label: (web.label && web.label.en) || 'Web version',
         note: webNote('en'),
       }
       : null,
-    ...downloads.map((asset) => ({
+    ...assets.map((asset) => ({
       id: asset.id,
       file: asset.file,
+      md5: digestOf(asset),
       label: (asset.label && asset.label.en) || asset.file,
       note: (asset.note && asset.note.en) || '',
     })),
@@ -197,23 +157,15 @@ export function buildReleaseNotes({
   )
   sections.push('## 下载', '')
   sections.push('### 中文', '')
-  sections.push(renderTable(zhRows, { repo, tag: resolvedTag, headers: ['系统', '链接', '备注'] }))
+  sections.push(
+    renderTable(zhRows, { repo, tag: resolvedTag, headers: ['系统', '链接', 'MD5', '备注'] }),
+  )
   sections.push('')
   sections.push('### English', '')
-  sections.push(renderTable(enRows, { repo, tag: resolvedTag, headers: ['System', 'Link', 'Notes'] }))
-  sections.push('')
   sections.push(
-    `> 网页版无需下载即可访问；其余产物请按自己的系统与架构选择，` +
-      `校验和见附件 \`SHA256SUMS.txt\`。`,
-    '',
+    renderTable(enRows, { repo, tag: resolvedTag, headers: ['System', 'Link', 'MD5', 'Notes'] }),
   )
-
-  const highlights = extractChangelogHighlights(changelogText, version)
-  if (highlights) {
-    sections.push('## 本次更新要点', '')
-    sections.push(renderHighlights(highlights))
-    sections.push('')
-  }
+  sections.push('')
 
   return `${sections.join('\n').replace(/\n{3,}/g, '\n\n').trim()}\n`
 }
@@ -223,13 +175,14 @@ export function runCli(argv = process.argv.slice(2)) {
   if (hasFlag(argv, '--help') || hasFlag(argv, '-h')) {
     console.log(
       [
-        '用法：node scripts/release-notes.mjs [--version <v>] [--tag <tag>] [--repo <owner/repo>] [--out <文件>]',
+        '用法：node scripts/release-notes.mjs [--version <v>] [--tag <tag>] [--repo <owner/repo>]',
+        '                        [--artifacts <目录>] [--out <文件>]',
         '',
         '选项：',
         '  --version <版本>    版本号（默认取 package.json.version）',
         '  --tag <标签>        Release 标签（默认 v<版本>）',
         '  --repo <owner/repo> 仓库（默认取 package.json 的 repository，缺省用兜底仓库）',
-        '  --changelog <路径>  更新日志（默认 docs/CHANGELOG.md）',
+        '  --artifacts <目录>  产物目录（算表格里的 MD5，默认 artifacts）',
         '  --out <文件>        写入文件（默认打印到标准输出）',
         '  --help              显示本帮助',
       ].join('\n'),
@@ -241,14 +194,13 @@ export function runCli(argv = process.argv.slice(2)) {
   const pkg = readJson(join(root, 'package.json'))
   const repo = flagValue(argv, '--repo') || resolveRepoSlug(pkg)
   const spec = loadSpec(root)
-  const changelogPath = resolve(root, flagValue(argv, '--changelog') || DEFAULT_CHANGELOG)
-  const changelogText = existsSync(changelogPath) ? readText(changelogPath) : null
+  const artifactsDir = resolve(root, flagValue(argv, '--artifacts') || DEFAULT_ARTIFACT_DIR)
   const notes = buildReleaseNotes({
     version,
     tag: flagValue(argv, '--tag') || `v${version}`,
     spec,
     repo,
-    changelogText,
+    artifactsDir,
   })
   const out = flagValue(argv, '--out')
   if (out) {

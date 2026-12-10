@@ -39,9 +39,8 @@ export const DEFAULT_ARTIFACT_DIR = 'artifacts'
 /** 产物清单文件（AGENTS.md §6：命名唯一来源）。 */
 export const RELEASE_ASSETS_SPEC = join('spec', 'release-assets.json')
 
-/** 清单与校验和的文件名。 */
+/** 清单文件名（校验和不再单独出文件：Release 正文的表格里直接带 MD5）。 */
 export const MANIFEST_FILE = 'manifest.json'
-export const SHA256SUMS_FILE = 'SHA256SUMS.txt'
 
 /** 仓库根目录（本脚本位于 <root>/scripts 下）。 */
 export function repoRoot() {
@@ -70,9 +69,6 @@ export function validateSpec(spec) {
   if (!spec.web || typeof spec.web !== 'object') {
     problems.push('缺少 web 条目')
   } else {
-    if (typeof spec.web.file !== 'string' || !spec.web.file.includes('{version}')) {
-      problems.push('web.file 必须是含 {version} 占位符的文件名')
-    }
     if (typeof spec.web.url !== 'string' || !spec.web.url.startsWith('http')) {
       problems.push('web.url 必须是完整网址')
     }
@@ -127,9 +123,8 @@ export function renderTemplate(template, version) {
   return template.replace(/\{version\}/g, version)
 }
 
-/** 产物在 `artifacts/` 里的相对路径：`web/`、`desktop/<target>/`、`cli/`。 */
+/** 产物在 `artifacts/` 里的相对路径：`desktop/<target>/`、`cli/`。 */
 export function assetRelativePath(asset) {
-  if (asset.kind === 'web') return join('web', asset.file)
   if (asset.kind === 'cli') return join('cli', asset.file)
   return join('desktop', asset.target, asset.file)
 }
@@ -144,30 +139,15 @@ export function packagingFor(asset) {
 }
 
 /**
- * 期望产物清单：网页版静态包 + 各平台安装版 / 免安装版 / 独立 CLI。
+ * 期望产物清单：各平台安装版 / 免安装版 / 独立 CLI。
+ *
+ * 网页版是在线站点，**不作为发布附件**，因此不在清单里。
  * 全部字段来自 spec，这里只负责渲染版本号与补齐推导字段。
  */
 export function expectedAssets({ spec, version }) {
   if (!spec) throw new Error('缺少产物清单 spec')
   if (!version) throw new Error('缺少版本号')
   const assets = []
-  if (spec.web) {
-    assets.push({
-      id: spec.web.id,
-      kind: spec.web.kind,
-      target: 'web',
-      platform: 'web',
-      arch: 'web',
-      file: renderTemplate(spec.web.file, version),
-      template: spec.web.file,
-      url: spec.web.url,
-      label: spec.web.label || {},
-      note: spec.web.note || {},
-      from: null,
-      zip: undefined,
-      tar: undefined,
-    })
-  }
   for (const asset of spec.assets || []) {
     assets.push({
       id: asset.id,
@@ -232,6 +212,16 @@ export function sha256File(path) {
   return createHash('sha256').update(readFileSync(path)).digest('hex')
 }
 
+/**
+ * 计算文件的 md5（十六进制小写）。
+ *
+ * Release 正文里的表格直接带 MD5，因此不再单独出一个校验和文件。
+ * （MD5 只用于「下载后确认文件没传坏」，不代表安全性；manifest.json 里另有 sha256。）
+ */
+export function md5File(path) {
+  return createHash('md5').update(readFileSync(path)).digest('hex')
+}
+
 /** 计算字节块的 sha256（十六进制小写）。 */
 export function sha256(buffer) {
   return createHash('sha256').update(buffer).digest('hex')
@@ -257,7 +247,7 @@ export function verifyArtifacts({ dir, version, spec }) {
   const extra = []
   for (const file of listFiles(dir)) {
     const rel = toPosix(relative(dir, file))
-    if (rel === MANIFEST_FILE || rel === SHA256SUMS_FILE) continue
+    if (rel === MANIFEST_FILE) continue
     if (!expectedPaths.has(rel)) extra.push(rel)
   }
   return {
@@ -291,6 +281,7 @@ export function buildManifest({ dir, version, spec, generatedAt }) {
       path: toPosix(asset.path),
       size: statSync(full).size,
       sha256: sha256File(full),
+      md5: md5File(full),
     })
   }
   return {
@@ -302,33 +293,26 @@ export function buildManifest({ dir, version, spec, generatedAt }) {
   }
 }
 
-/** 生成 SHA256SUMS.txt 的内容（标准 sha256sum 格式：`<hash>  <文件名>`）。 */
-export function renderSha256Sums(manifest) {
-  const lines = (manifest.assets || [])
-    .slice()
-    .sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0))
-    .map((asset) => `${asset.sha256}  ${asset.file}`)
-  return lines.length > 0 ? `${lines.join('\n')}\n` : ''
-}
-
-/** 把 manifest.json 与 SHA256SUMS.txt 写进产物目录。 */
+/**
+ * 把 manifest.json 写进产物目录。
+ *
+ * 校验和不再单独出一个文件：Release 正文里的表格直接带每个产物的 MD5，
+ * manifest.json 里另有 sha256（机器可读）。
+ */
 export function writeManifest({ dir, version, spec, generatedAt }) {
   const manifest = buildManifest({ dir, version, spec, generatedAt })
   mkdirSync(dir, { recursive: true })
   const manifestPath = join(dir, MANIFEST_FILE)
-  const sumsPath = join(dir, SHA256SUMS_FILE)
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8')
-  writeFileSync(sumsPath, renderSha256Sums(manifest), 'utf8')
-  return { manifest, manifestPath, sumsPath }
+  return { manifest, manifestPath }
 }
 
 /** 把发布产物平铺到发布目录（GitHub Release 的附件是平铺的）。 */
 export function publishArtifacts({ dir, publishDir }) {
   const files = [
     { source: join(dir, MANIFEST_FILE), name: MANIFEST_FILE },
-    { source: join(dir, SHA256SUMS_FILE), name: SHA256SUMS_FILE },
     ...listFiles(dir)
-      .filter((file) => basename(file) !== MANIFEST_FILE && basename(file) !== SHA256SUMS_FILE)
+      .filter((file) => basename(file) !== MANIFEST_FILE)
       .map((file) => ({ source: file, name: basename(file) })),
   ]
   const copied = []
@@ -650,8 +634,7 @@ export function parseTargetTriple(triple) {
  * `kind` 取 `cli` / `desktop`（安装版 + 免安装版）/ `desktop-installer` / `desktop-portable`。
  */
 export function selectAssets(assets, { kind, target } = {}) {
-  // 网页版的源目录（dist/）不在 spec 的 from 字段里，只能用 --stage web --source 指定。
-  let list = kind === 'web' ? assets.filter((asset) => asset.kind === 'web') : assets.filter((asset) => asset.kind !== 'web')
+  let list = assets.filter((asset) => asset.kind !== 'web')
   if (kind) {
     const kinds = kind === 'desktop' ? ['desktop-installer', 'desktop-portable'] : [kind]
     list = list.filter((asset) => kinds.includes(asset.kind))
@@ -860,7 +843,7 @@ export function runCli(argv = process.argv.slice(2)) {
   const report = verifyArtifacts({ dir, version, spec })
   if (hasFlag(argv, '--manifest')) {
     const { manifest } = writeManifest({ dir, version, spec })
-    console.log(`[release-assets] 已写入 ${MANIFEST_FILE}（${manifest.assets.length} 个产物）与 ${SHA256SUMS_FILE}`)
+    console.log(`[release-assets] 已写入 ${MANIFEST_FILE}（${manifest.assets.length} 个产物）`)
   }
 
   if (json) {

@@ -117,7 +117,8 @@ fmn undo                                     # 需要时一键还原
 
 ## 下载
 
-所有产物（含 SHA-256 校验和）都在 [最新 Release](https://github.com/cxh1205/FormatName/releases/latest) 页面。
+所有产物都在 [最新 Release](https://github.com/cxh1205/FormatName/releases/latest) 页面，
+每个文件的 MD5 列在发布说明的表格里。
 文件名里的 `<版本>` 以页面为准。
 
 | 系统 | 安装版 | 便携版 | 命令行 |

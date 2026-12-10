@@ -348,7 +348,8 @@ formatname/
 - **版本唯一来源 = `package.json.version`**（当前 3.1.1）。`scripts/sync-version.mjs` 把它同步到 `src-tauri/tauri.conf.json`、根 `Cargo.toml` 的 `[workspace.package].version`、`src-tauri/Cargo.toml` 的 `[package].version`、`packages/*/package.json` 与 `skills/fmn/SKILL.md` 的 `metadata.version`；前端用 Vite `define` 注入 `__APP_VERSION__`；Rust 用 `env!("CARGO_PKG_VERSION")`；`fmn --version` 打印 `fmn <版本>`。`pnpm check:version` 断言一致。
 - **identifier 统一 `com.formatname.app`**（`tauri.conf`、状态回退目录、CLI 探测、文档、skill）。
 - **产物命名唯一来源 = `spec/release-assets.json`**（`{version}` 占位符）。`crates/platform/src/release_assets.rs` 用 `include_str!` 在编译期内联它，只拼字符串、不联网；设置页的下载链接来自 `platform::release_assets`；`scripts/release-assets.mjs` 读同一份清单做归位与校验。
-- 产物目录 `artifacts/`：`web/`、`desktop/<target>/`、`cli/`，外加 `manifest.json` 与 `SHA256SUMS.txt`（由 `scripts/release-assets.mjs --manifest` 生成）。
+- 产物目录 `artifacts/`：`desktop/<target>/`、`cli/`，外加 `manifest.json`（含每个产物的 sha256 与 md5；由 `scripts/release-assets.mjs --manifest` 生成）。
+- **网页版是在线站点，不作为发布附件**：`spec/release-assets.json` 的 `web` 只有站点地址，没有文件名；Release 正文的表格里给站点链接，下载链接一栏留 `-`。
 - **产物齐全性校验**：`scripts/release-assets.mjs --check` 缺一个或多一个都以非 0 退出码结束，CI 在创建 Release 之前拦截（不齐就不发 Release）。
 - `fmn` 体积预算 ≤ 8 MB（`scripts/check-size.mjs`）；`fmn` **不随桌面安装包分发**，从 Release 单独下载，设置页只做引导。
 
