@@ -179,13 +179,15 @@ export async function initializeWorkflow(): Promise<void> {
     }
     window.history.replaceState(null, '', stepHash(state.step))
 
-    // 步骤变化时让 URL 锚点跟随（SPA 路由），浏览器前进/后退也能回到对应步骤
+    // 步骤变化时让 URL 锚点跟随（SPA 路由）。
+    // 这里用 replaceState 而不是 pushState：安卓返回键要能一下退出页面，
+    // 每换一步就压一条历史的话，用户得按六次才能离开（见 useBackOverlay 的说明）。
     watch(
       () => state.step,
       (value) => {
         if (suppressHashSync) return
         const next = stepHash(value)
-        if (window.location.hash !== next) window.history.pushState(null, '', next)
+        if (window.location.hash !== next) window.history.replaceState(null, '', next)
       },
       { flush: 'sync' },
     )

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted } from 'vue'
+import { registerOverlay } from '../composables/useBackOverlay'
 import type { OSKind } from '../engine/shared/platform'
 import { terminalGuide } from '../lib/ui/shell'
 import { t } from '../i18n'
@@ -8,6 +9,17 @@ const props = defineProps<{ os: OSKind }>()
 const emit = defineEmits<{ close: [] }>()
 
 const guide = computed(() => terminalGuide(props.os))
+
+// 安卓返回键先收起这个弹窗，而不是直接退出页面。
+// 弹窗关闭后组件卸载，注销函数把压入的历史条目还回去。
+let releaseOverlay: (() => void) | null = null
+onMounted(() => {
+  releaseOverlay = registerOverlay(() => emit('close'))
+})
+onBeforeUnmount(() => {
+  releaseOverlay?.()
+  releaseOverlay = null
+})
 </script>
 
 <template>

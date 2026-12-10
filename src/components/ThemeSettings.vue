@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { onBeforeUnmount, onMounted } from 'vue'
+import { registerOverlay } from '../composables/useBackOverlay'
 import { useTheme, type ThemeMode } from '../composables/useTheme'
 import { engine } from '../engine'
 import { useI18n } from '../i18n'
@@ -11,6 +13,17 @@ const { locale, locales, t, setLocale } = useI18n()
 
 /** fmn 引导只在桌面端出现（能力位由引擎给出）。 */
 const showCliGuide = engine.capabilities.cliGuide
+
+// 安卓返回键先收起设置面板，而不是直接退出页面。
+// 面板关闭（按钮、点外面、返回键）后本组件会卸载，注销函数顺手把压入的历史条目还回去。
+let releaseOverlay: (() => void) | null = null
+onMounted(() => {
+  releaseOverlay = registerOverlay(() => emit('close'))
+})
+onBeforeUnmount(() => {
+  releaseOverlay?.()
+  releaseOverlay = null
+})
 
 const modeOptions: { value: ThemeMode; label: string; icon: string }[] = [
   { value: 'auto', label: '跟随系统', icon: '🖥' },
