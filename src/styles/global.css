@@ -12,6 +12,18 @@ body,
   height: 100%;
 }
 
+/*
+ * 去掉 WebKit / Android 的默认触摸高亮：
+ * 点一下按钮就闪一块灰蓝色方块，在深色主题下尤其难看。
+ *
+ * 无障碍不受影响：
+ * - 键盘用户看 :focus-visible 的焦点环（下面仍然保留）；
+ * - 触屏用户靠按压反馈（.btn:active 会下沉 1px、.chip / .swatch 有状态变化）。
+ */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
 body {
   margin: 0;
   font-family: var(--font-sans);
@@ -51,9 +63,17 @@ a {
   color: var(--accent);
 }
 
+/*
+ * 焦点环只留给键盘操作：Tab 走过的元素始终有清晰的描边，
+ * 鼠标 / 触屏点击则不画（配合上面的触摸高亮去除，点击时界面更干净）。
+ */
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
 }
 
 code,
@@ -96,6 +116,16 @@ kbd {
 
 .btn:active:not(:disabled) {
   transform: translateY(1px);
+}
+
+/*
+ * 触屏没有 hover，触摸高亮又被去掉了，按压反馈就得明显一点，
+ * 让用户确认「点到了」。
+ */
+@media (hover: none) {
+  .btn:active:not(:disabled) {
+    transform: translateY(1px) scale(0.98);
+  }
 }
 
 .btn:disabled {
