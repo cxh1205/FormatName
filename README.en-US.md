@@ -7,7 +7,7 @@
 
   <p>
     <a href="README.md">简体中文</a> ·
-    <a href="README.en-US.md">English</a> ·
+    English ·
     <a href="README.zh-TW.md">繁體中文</a>
   </p>
 
@@ -67,6 +67,7 @@ flowchart LR
 | Undo (manifest / `undo`) | rollback command | ✅ | ✅ |
 | Persistent state | browser storage | `data/` next to the app | shared with the desktop app |
 | Three UI languages (简体 / 繁體 / English) | ✅ | ✅ | ✅ |
+| Mobile browsers (Android Back closes the open dialog first) | ✅ | — | — |
 | Accent colour & light / dark mode | ✅ | ✅ | — |
 | Content-recognition plugins | — | interface reserved | — |
 

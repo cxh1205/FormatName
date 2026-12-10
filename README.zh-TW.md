@@ -8,7 +8,7 @@
   <p>
     <a href="README.md">简体中文</a> ·
     <a href="README.en-US.md">English</a> ·
-    <a href="README.zh-TW.md">繁體中文</a>
+    繁體中文
   </p>
 
   <p>
@@ -67,6 +67,7 @@ flowchart LR
 | 復原（manifest / undo） | 回退命令 | ✅ | ✅ |
 | 狀態持久化 | 瀏覽器本機 | 程式目錄 `data/` | 與桌面版共用 |
 | 三語介面（简体 / 繁體 / English） | ✅ | ✅ | ✅ |
+| 手機瀏覽器（安卓返回鍵優先收起彈窗） | ✅ | — | — |
 | 主色與亮 / 暗模式 | ✅ | ✅ | — |
 | 內容辨識外掛 | — | 介面預留 | — |
 

@@ -3,7 +3,7 @@ name: fmn
 description: Use when batch-renaming files from a roster with the fmn CLI (FormatName): importing rosters, choosing keyword columns, building filename formats, listing files, mapping files to students, dry-running, executing, undoing, and inspecting state shared with the desktop app. Use it whenever a user wants many files renamed to match a spreadsheet, or when an agent needs a scriptable, reversible rename workflow.
 license: MIT
 metadata:
-  version: 3.1.1
+  version: 3.1.2
   homepage: https://github.com/cxh1205/FormatName
 ---
 
@@ -68,7 +68,7 @@ fmn run --yes                   #    真正执行（写 manifest，可撤销）
 解析式调用建议统一加 `--json`，输出是稳定的信封：
 
 ```json
-{ "ok": true, "data": { }, "meta": { "version": "3.1.1", "stateSource": "app", "dataDir": "…" } }
+{ "ok": true, "data": { }, "meta": { "version": "3.1.2", "stateSource": "app", "dataDir": "…" } }
 ```
 
 失败时：

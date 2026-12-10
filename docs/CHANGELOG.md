@@ -5,10 +5,36 @@
 
 约定：
 
-- 版本号即 `package.json.version`（当前 **3.1.1**），唯一来源；文档里出现的版本号以它为准。
+- 版本号即 `package.json.version`（当前 **3.1.2**），唯一来源；文档里出现的版本号以它为准。
 - 分类沿用 Keep a Changelog：**新增 / 变更 / 修复 / 移除 / 其它**。
 - 条目写「做了什么」与「对用户的影响」，不写提交号。
 - 涉及领域规则的行为变更，权威描述在 `spec/`，这里只做摘要。
+
+---
+
+## [3.1.2]
+
+### 新增
+
+- **网页版 SEO 元信息**：`index.html` 补齐 `description` / `keywords` / `canonical` / `robots`，并加上 Open Graph、Twitter Card 与 `SoftwareApplication` 结构化数据（JSON-LD）。关键词覆盖「批量重命名 / 一键重命名 / 快速重命名 / 自动重命名 / 批量改名 / 作业重命名 / 花名册重命名 / 未交名单 / 辅导员工具 / 学委工具 / 班长工具」等中文说法，以及 `bulk rename` / `batch rename` / `one click rename` / `rename homework` / `missing homework list` 等英文说法。站点标题从「FormatName」改成「FormatName — 花名册批量重命名作业文件｜一键重命名工具」。
+- **`public/robots.txt` 与 `public/sitemap.xml`**：告诉搜索引擎「可以收录」并给出唯一的规范地址（`https://cxh1205.github.io/FormatName/`）。
+- **返回键与浮层的联动**（`src/composables/useBackOverlay.ts`）：浮层打开时压一条历史，返回键先收起浮层；浮层自己关闭时把那条历史还回去，不留多余条目。设置面板与「如何打开终端」弹窗都接入了。
+
+### 变更
+
+- **步骤锚点不再压历史**：六步工作流的 URL 锚点由 `pushState` 改为 `replaceState`（`src/composables/useWorkflow.ts`）。此前每换一步就多一条历史记录，安卓返回键要按好几次才能退出页面；现在历史里始终只留「进入本页」这一条，返回键一下就退出。锚点本身照旧跟随当前步骤，仍然可以直接收藏或分享某一步的链接。
+- **版本号改为构建注入**：`vite.config.ts` 从 `package.json.version` 读出版本，注入前端常量 `__APP_VERSION__`，并把 `index.html` 里的 `%APP_VERSION%` 占位符替换成真实版本。界面右上角的版本号与结构化数据里的 `softwareVersion` 都不再硬编码（此前界面里写死的是 `3.1.0`，与实际版本并不一致）。
+
+### 修复
+
+- **安卓返回键要按很多次才能退出**：根因是每换一步就 `pushState` 一次历史，用户得把六步的历史逐条退回去才能离开页面。现已改为 `replaceState`，返回键一下即退出；若有浮层打开，则先收起浮层再退出。
+- **弹窗打开时返回键直接退出页面**：设置面板、「如何打开终端」弹窗打开时按返回键，现在先收起弹窗，而不是把用户直接带出页面。
+- **WebKit 触摸高亮**：去掉 Android / WebKit 默认的点击高亮方块（`-webkit-tap-highlight-color: transparent`），深色主题下不再闪灰蓝块。键盘可达性不受影响：`:focus-visible` 的焦点环仍然保留，鼠标 / 触屏点击不画焦点环；触屏按压另有 `:active` 下沉反馈。
+
+### 其它
+
+- **无障碍细节**：新增 `:focus:not(:focus-visible) { outline: none }`，焦点环只留给键盘操作；`@media (hover: none)` 下按钮按压额外加一点缩放，替代被移除的触摸高亮。
+- **`src/env.d.ts`**：声明构建注入的 `__APP_VERSION__` 常量，类型检查与测试环境共用同一份定义。
 
 ---
 

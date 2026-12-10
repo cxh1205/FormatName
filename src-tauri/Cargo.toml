@@ -1,6 +1,6 @@
 [package]
 name = "formatname-desktop"
-version = "3.1.1"
+version = "3.1.2"
 description = "FormatName 桌面端外壳（薄命令层）"
 authors = ["cxh1205"]
 license = ""

@@ -122,11 +122,12 @@ spec/ ← 被两端测试与 scripts 读取（不产生运行时依赖）
 
 ## 6. 平台、版本与产物
 
-- **版本唯一来源 = `package.json.version`**。`scripts/sync-version.mjs` 同步 `src-tauri/tauri.conf.json` 与根 `Cargo.toml` 的 `[workspace.package].version`；前端用 Vite `define` 注入 `__APP_VERSION__`；Rust 用 `env!("CARGO_PKG_VERSION")`；`fmn --version` 打印 `fmn <版本>`。`pnpm check:version` 断言一致。**不要在任何文件里硬编码版本号。**
+- **版本唯一来源 = `package.json.version`**。`scripts/sync-version.mjs` 同步 `src-tauri/tauri.conf.json` 与根 `Cargo.toml` 的 `[workspace.package].version`；前端用 Vite `define` 注入 `__APP_VERSION__`（声明在 `src/env.d.ts`），`index.html` 里的 `%APP_VERSION%` 由 `vite.config.ts` 的插件替换；Rust 用 `env!("CARGO_PKG_VERSION")`；`fmn --version` 打印 `fmn <版本>`。`pnpm check:version` 断言一致，**并检查 `index.html` 与组件模板里没有硬编码的版本号**。**不要在任何文件里硬编码版本号。**
 - **identifier 统一 `com.formatname.app`**（tauri.conf、状态回退目录、CLI 探测、文档、skill）。
 - **产物命名唯一来源 = `spec/release-assets.json`**（`{version}` 占位符）。`scripts/release-assets.mjs`、`scripts/release-notes.mjs` 与 `platform::release_assets`（设置页下载链接）都读这一份。
 - 产物目录 `artifacts/`：`desktop/<target>/`、`cli/`，加 `manifest.json`（含每个产物的 sha256 与 md5）。命名：`FormatName_<版本>_<arch>-setup.exe`、`<arch>.dmg`、`<arch>-portable.zip`、`_amd64.deb`、`_amd64.AppImage`、`_amd64-portable.tar.gz`、`fmn-<版本>-<target>[.exe]`。
 - **网页版是在线站点，不作为发布附件**：`spec/release-assets.json` 的 `web` 只有站点地址，没有文件名；Release 正文的表格里给站点链接，下载链接一栏留 `-`。
+- **网页版 SEO 元信息在 `index.html` 里**：`description` / `keywords` / `canonical` / `robots` / Open Graph / Twitter Card / `SoftwareApplication` 结构化数据。规范地址固定 `https://cxh1205.github.io/FormatName/`；`public/robots.txt` 与 `public/sitemap.xml` 指向它。关键词要覆盖用户真实说法（批量重命名、一键重命名、快速重命名、自动重命名、作业重命名、花名册重命名、未交名单、辅导员工具……以及 `bulk rename` / `batch rename` / `one click rename` / `rename homework` / `missing homework list` 等英文说法）。改标题、描述或关键词后跑 `pnpm test:run`（`scripts/__tests__/seo.test.ts` 会检查这些标签是否还在）。
 - Windows 只需 `pnpm tauri build`（`bundle.targets: ["nsis"]` + `target/release/FormatName.exe` 即便携版），**不要**再跑 `--no-bundle`。
 - **fmn 不随桌面安装包分发**（安装包保持几 MB）；CLI 从 Release 单独下载，设置页只做引导。
 
@@ -160,6 +161,10 @@ spec/ ← 被两端测试与 scripts 读取（不产生运行时依赖）
 - 第 5 步默认展示全部文件、待处理置顶、自然排序；提供自由命名；3.x 不出现「内容识别」开关。
 - 第 6 步：桌面端显示摘要 + 执行 + 撤销本次；网页端显示 shell 切换 + 命令文本 + 回退命令。
 - 主题：`tokens.css` 的 `--accent` 默认紫色，设置页可换主色、亮 / 暗 / 跟随系统；不引入 Tailwind 或组件库主题。
+- **返回键与浮层**（`src/composables/useBackOverlay.ts`）：网页在手机上要能被安卓返回键「一下退出」，同时浮层打开时返回键只收起浮层。因此：
+  1. **步骤锚点用 `replaceState`**（不是 `pushState`），历史里始终只留「进入本页」这一条；`#/step/N` 仍可收藏 / 分享。
+  2. **浮层必须注册到返回键**：组件 `onMounted` 调 `registerOverlay(close)`，`onBeforeUnmount` 调返回的注销函数。新增浮层（弹窗、抽屉、面板）时**必须**照做，否则返回键会直接退出页面。设置面板与「如何打开终端」弹窗是现成的两个例子。
+- **触摸高亮与焦点**：`global.css` 里 `html { -webkit-tap-highlight-color: transparent }` 去掉 WebKit / 安卓的点击高亮方块；**但键盘可达性不能退让**——`:focus-visible` 的焦点环必须保留（`:focus:not(:focus-visible)` 才去掉），触屏反馈靠 `.btn:active` 的按压位移。新增可点元素时不要用 `outline: none` 把 `:focus-visible` 一起干掉。
 - 国际化：界面文案一律 `t('中文原文', params)`；新增文案必须同时补 `src/i18n/zh-TW.ts` 与 `src/i18n/en.ts`；语言持久化在 `formatname.locale`，默认简体中文；切换语言不改工作流状态与 URL 锚点。**不要在组件里按语言写 `if`，不要硬编码非中文文案。**
 - 核心码 → 文案映射来自 `spec/messages/*.json`（三份键集合必须一致）。
 - 繁中术语：文件→檔案、粘贴→貼上、剪贴板→剪貼簿、设置→設定、搜索→搜尋、默认→預設、支持→支援、程序→程式。

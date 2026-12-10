@@ -1,6 +1,6 @@
 # FormatName 架构说明
 
-本文面向维护者与 AI 编码助手，描述当前仓库（版本 3.1.1）的真实结构与约束。
+本文面向维护者与 AI 编码助手，描述当前仓库（版本 3.1.2）的真实结构与约束。
 **每一条都能在代码里找到出处**；凡是没有实现的，本文会明确写「预留」或「规划」。
 
 最高规则文件是 [`AGENTS.md`](../AGENTS.md)，本文不重复它的全部条款，只补充「代码长什么样、为什么这样长」。
@@ -345,7 +345,7 @@ formatname/
 
 ## 11. 版本与产物
 
-- **版本唯一来源 = `package.json.version`**（当前 3.1.1）。`scripts/sync-version.mjs` 把它同步到 `src-tauri/tauri.conf.json`、根 `Cargo.toml` 的 `[workspace.package].version`、`src-tauri/Cargo.toml` 的 `[package].version`、`packages/*/package.json` 与 `skills/fmn/SKILL.md` 的 `metadata.version`；前端用 Vite `define` 注入 `__APP_VERSION__`；Rust 用 `env!("CARGO_PKG_VERSION")`；`fmn --version` 打印 `fmn <版本>`。`pnpm check:version` 断言一致。
+- **版本唯一来源 = `package.json.version`**（当前 3.1.2）。`scripts/sync-version.mjs` 把它同步到 `src-tauri/tauri.conf.json`、根 `Cargo.toml` 的 `[workspace.package].version`、`src-tauri/Cargo.toml` 的 `[package].version`、`packages/*/package.json` 与 `skills/fmn/SKILL.md` 的 `metadata.version`；前端用 Vite `define` 注入 `__APP_VERSION__`（`src/env.d.ts` 声明），`index.html` 里的 `%APP_VERSION%` 由同一个插件替换成真实版本；Rust 用 `env!("CARGO_PKG_VERSION")`；`fmn --version` 打印 `fmn <版本>`。`pnpm check:version` 断言一致。
 - **identifier 统一 `com.formatname.app`**（`tauri.conf`、状态回退目录、CLI 探测、文档、skill）。
 - **产物命名唯一来源 = `spec/release-assets.json`**（`{version}` 占位符）。`crates/platform/src/release_assets.rs` 用 `include_str!` 在编译期内联它，只拼字符串、不联网；设置页的下载链接来自 `platform::release_assets`；`scripts/release-assets.mjs` 读同一份清单做归位与校验。
 - 产物目录 `artifacts/`：`desktop/<target>/`、`cli/`，外加 `manifest.json`（含每个产物的 sha256 与 md5；由 `scripts/release-assets.mjs --manifest` 生成）。

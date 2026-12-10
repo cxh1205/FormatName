@@ -1,5 +1,5 @@
 {
-  "version": "3.1.1",
+  "version": "3.1.2",
   "note": "fmn 命令面的唯一来源。crates/cli 的命令表、skills/fmn/SKILL.md 与 README 都以此为准；scripts/check-skill.mjs 与 scripts/check-docs.mjs 校验一致性。",
   "globalOptions": [
     "--json",
