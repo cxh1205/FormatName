@@ -166,6 +166,11 @@ spec/ ← 被两端测试与 scripts 读取（不产生运行时依赖）
   2. **浮层必须注册到返回键**：组件 `onMounted` 调 `registerOverlay(close)`，`onBeforeUnmount` 调返回的注销函数。新增浮层（弹窗、抽屉、面板）时**必须**照做，否则返回键会直接退出页面。设置面板与「如何打开终端」弹窗是现成的两个例子。
 - **触摸高亮与焦点**：`global.css` 里 `html { -webkit-tap-highlight-color: transparent }` 去掉 WebKit / 安卓的点击高亮方块；**但键盘可达性不能退让**——`:focus-visible` 的焦点环必须保留（`:focus:not(:focus-visible)` 才去掉），触屏反馈靠 `.btn:active` 的按压位移。新增可点元素时不要用 `outline: none` 把 `:focus-visible` 一起干掉。
 - 国际化：界面文案一律 `t('中文原文', params)`；新增文案必须同时补 `src/i18n/zh-TW.ts` 与 `src/i18n/en.ts`；语言持久化在 `formatname.locale`，默认简体中文；切换语言不改工作流状态与 URL 锚点。**不要在组件里按语言写 `if`，不要硬编码非中文文案。**
+- **码不是文案**：核心返回的是码（`NO_ROSTER` / `CONFLICT_SKIPPED` / `IO` …），显示前必须走 `messageOf('block', code)` 之类的码表映射。**界面里绝不允许出现裸码** —— 曾经的故障就是底栏把 `blockReason` 直接丢给 `t()`，简体中文下显示成「NO_ROSTER」。同理，`EngineError.message` 就是码本身（`src/composables/useErrorText.ts` 负责把异常翻成文案），不要直接显示 `err.message`。
+- **提交前必须检查语言**（见下方 §10 的「提交前检查语言」清单）：
+  1. `pnpm check:i18n` —— 静态检查：`t()` 的 key 必须有繁中 / 英文译文、界面层不得有裸中文、码不得交给 `t()`、三份 `spec/messages/*.json` 键集合一致。
+  2. `pnpm test:run` —— `src/i18n/__tests__/i18n.test.ts` 断言码表映射与三语键集合，`src/components/__tests__/i18nLeak.test.ts` 断言底栏在三种语言下都不漏裸码。
+  3. 手动过一遍界面：切到 English / 繁體中文，看有没有夹带中文或英文码。
 - 核心码 → 文案映射来自 `spec/messages/*.json`（三份键集合必须一致）。
 - 繁中术语：文件→檔案、粘贴→貼上、剪贴板→剪貼簿、设置→設定、搜索→搜尋、默认→預設、支持→支援、程序→程式。
 
@@ -191,9 +196,24 @@ spec/ ← 被两端测试与 scripts 读取（不产生运行时依赖）
 - 测试不得依赖宿主平台（`src/test/setup.ts` 固定 UA；需要其它平台时在用例内显式指定）。
 - 手动验收清单：六步走通（Web / 桌面）；刷新或重开恢复进度；桌面状态文件在程序同目录 `data/`、只读目录回退系统路径；安装时询问快捷方式；拖拽有约 180 ms 避让；网页端不出现插件入口；CLI 六步 + `undo` + 与 GUI 计划一致。
 
+### 提交前检查语言
+
+改动任何界面文案、码表或语言相关代码后，**提交前**按顺序过一遍：
+
+| 步骤 | 命令 | 拦什么 |
+| :--- | :--- | :--- |
+| 1. 国际化静态检查 | `pnpm check:i18n` | `t()` 的 key 缺繁中 / 英文译文；界面层有没走 `t()` 的中文；**码被交给 `t()`**（裸码）；三份 `spec/messages/*.json` 键集合不一致；`error` 段漏了契约里的错误码 |
+| 2. 全部前端测试 | `pnpm test:run` | 码表映射与三语键集合（`src/i18n/__tests__/i18n.test.ts`）；底栏三语都不漏裸码（`src/components/__tests__/i18nLeak.test.ts`）；检查脚本自身有效（`scripts/__tests__/check-i18n.test.ts`） |
+| 3. 构建 | `pnpm build` | `vue-tsc` 类型错误（含新增的 `t()` / `messageOf()` 调用签名） |
+| 4. 手动过界面 | — | 设置里切 English / 繁體中文，确认没有夹带中文、英文码或漏网的占位符 |
+
+新增界面文案的标准流程：`t('中文原文')` → 在 `src/i18n/zh-TW.ts` 与 `src/i18n/en.ts` 各补一条 → 跑 `pnpm check:i18n`。**少补一条翻译，`check:i18n` 就会失败。**
+
+新增核心码的标准流程：先在 `spec/messages/{zh-CN,zh-TW,en}.json` 补码 → 前端用 `messageOf(段, 码)` 映射 → 补 `src/i18n/__tests__/i18n.test.ts` 的键集合断言。
+
 ## 11. CI 与发布
 
-- `ci.yml`（push / PR）：安装依赖 → `check:boundaries` → `check:version` → `check:parity`（含两端一致性测试）→ `check:skill` → `check:docs` → `cargo fmt --check` → `cargo clippy --workspace -- -D warnings` → `cargo test --workspace` → `pnpm test:run` → `pnpm build`。
+- `ci.yml`（push / PR）：安装依赖 → `check:boundaries` → `check:version` → `check:parity`（含两端一致性测试）→ `check:skill` → `check:docs` → `check:i18n` → `cargo fmt --check` → `cargo clippy --workspace -- -D warnings` → `cargo test --workspace` → `pnpm test:run` → `pnpm build`。
 - **Linux runner 必须先装 Tauri 的系统库**（`libwebkit2gtk-4.1-dev` / `libgtk-3-dev` / `libayatana-appindicator3-dev` / `librsvg2-dev` / `libxdo-dev` / `libssl-dev` / `libglib2.0-dev` / `pkg-config` 等），否则 `cargo` 会在 `glib-sys` 上失败（`glib-2.0 was not found in the pkg-config search path`）。**安装要带重试**：apt 镜像偶发只取到不完整的索引，会报一串「Unable to locate package」，重试一次通常就好。
 - `release.yml`（`v*` 标签 + `workflow_dispatch`）：`verify` → `web`（Pages 部署）/ `desktop`（三端矩阵）/ `cli`（三端矩阵）→ `release`（组装 `artifacts/`、`manifest.json`、**产物齐全性校验**、中英双表 + MD5 的 Release 正文、草稿）。
 - **流水线要能自愈瞬时故障**：`deploy-pages` 偶发拉不到产物元数据（报「No artifacts named "github-pages" were found」），用 `continue-on-error` + 一条 `if: steps.<id>.outcome == 'failure'` 的重试步骤兜底；apt 安装同理在 shell 里重试三次。失败时优先重跑失败的 job（`POST /actions/runs/<id>/rerun-failed-jobs`），不要重打标签。
@@ -210,6 +230,7 @@ spec/ ← 被两端测试与 scripts 读取（不产生运行时依赖）
 - 禁止 `update`、`fix bug`、`wip`、`修改`、`提交` 这类无信息量描述；不要中英混杂半句英文。
 - 中文与英文技术名词之间留空格，代码标识符用反引号：`feat: 可拖拽格式编排（vue-draggable-plus，animation: 180）`。
 - 一个提交只做一件事；涉及规则变更的提交必须同时改 `spec/` 与两端测试，并在正文列出受影响的 case id。
+- **提交前检查语言**：改过界面文案、码表或语言相关代码，提交前必须跑 `pnpm check:i18n` 与 `pnpm test:run`（完整清单见 §10「提交前检查语言」）。**界面里出现裸码（`NO_ROSTER` 之类）属于必须拦截的低级错误，不允许合入。**
 - 不 amend 已推送的提交，不 force-push，`master` 只快进；除维护者明确要求外不推送其它分支；标签只在发布流程里创建，且只推本次标签。
 
 ## 13. 常见任务速查

@@ -105,6 +105,9 @@ jobs:
       - name: 文档一致性检查
         run: node scripts/check-docs.mjs --warn
 
+      - name: 国际化一致性检查
+        run: node scripts/check-i18n.mjs --warn
+
       - name: 代码格式检查
         run: cargo fmt --all --check
 

@@ -16,6 +16,7 @@
         "check:parity": "node scripts/check-parity.mjs",
         "check:skill": "node scripts/check-skill.mjs",
         "check:docs": "node scripts/check-docs.mjs",
+        "check:i18n": "node scripts/check-i18n.mjs",
         "check:size": "node scripts/check-size.mjs",
         "release:assets": "node scripts/release-assets.mjs",
         "release:notes": "node scripts/release-notes.mjs",
