@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { copyText } from '../engine/shared/clipboard'
+import { EngineError } from '../engine/contract'
 import { useShell } from '../composables/useShell'
 import ShellTabs from './ShellTabs.vue'
 import TerminalGuide from './TerminalGuide.vue'
@@ -27,7 +28,7 @@ async function copy(): Promise<void> {
     }, 2000)
   } catch (error) {
     copyError.value = t('复制失败：{message}', {
-      message: error instanceof Error ? error.message : String(error),
+      message: error instanceof EngineError ? t('浏览器拒绝了复制请求') : String(error),
     })
   }
 }

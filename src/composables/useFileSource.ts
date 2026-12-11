@@ -10,7 +10,9 @@ import { computed, ref } from 'vue'
 import { engine } from '../engine'
 import { formatBytes } from '../lib/ui/text'
 import type { FileSourceMode } from '../engine/contract'
+import { t } from '../i18n'
 import { useWorkflow } from './useWorkflow'
+import { errorText } from './useErrorText'
 
 /** 粘贴框的草稿：用户输入时先不写状态，点「解析」才提交。 */
 const draftText = ref('')
@@ -20,10 +22,6 @@ const busy = ref(false)
 
 /** 桌面端的文件体积，按文件名索引，仅用于展示。 */
 const sizes = ref<Record<string, number | undefined>>({})
-
-function messageOf(value: unknown): string {
-  return value instanceof Error ? value.message : String(value)
-}
 
 /**
  * 第 4 步：获取文件名列表。
@@ -59,7 +57,7 @@ export function useFileSource() {
   /** 重新列目录。桌面的「刷新」与选择文件夹都走这里。 */
   async function refresh(folder = state.fileSource.folderPath): Promise<void> {
     if (!folder) {
-      error.value = '还没有选择文件夹'
+      error.value = t('还没有选择文件夹')
       return
     }
     const files = await engine.listFolder(folder)
@@ -77,7 +75,7 @@ export function useFileSource() {
   /** 选择作业文件夹（仅桌面端）。 */
   async function chooseFolder(): Promise<void> {
     if (!engine.capabilities.pickFolder) {
-      error.value = '网页版无法读取目录，请粘贴文件名列表'
+      error.value = t('网页版无法读取目录，请粘贴文件名列表')
       return
     }
     busy.value = true
@@ -87,7 +85,7 @@ export function useFileSource() {
       if (!folder) return
       await refresh(folder)
     } catch (err) {
-      error.value = `选择文件夹失败：${messageOf(err)}`
+      error.value = t('选择文件夹失败：{message}', { message: errorText(err) })
     } finally {
       busy.value = false
     }
@@ -100,7 +98,7 @@ export function useFileSource() {
   async function applyFolderPath(path: string): Promise<boolean> {
     const trimmed = path.trim()
     if (trimmed === '') {
-      error.value = '请输入文件夹路径'
+      error.value = t('请输入文件夹路径')
       return false
     }
     busy.value = true
@@ -109,7 +107,7 @@ export function useFileSource() {
       await refresh(trimmed)
       return true
     } catch (err) {
-      error.value = `无法使用该文件夹：${messageOf(err)}`
+      error.value = t('无法使用该文件夹：{message}', { message: errorText(err) })
       return false
     } finally {
       busy.value = false
@@ -126,7 +124,7 @@ export function useFileSource() {
     try {
       await refresh()
     } catch (err) {
-      error.value = `读取目录失败：${messageOf(err)}`
+      error.value = t('读取目录失败：{message}', { message: errorText(err) })
     } finally {
       busy.value = false
     }
@@ -136,7 +134,7 @@ export function useFileSource() {
   async function loadPasted(text: string): Promise<boolean> {
     const parsed = await engine.parseFileList(text)
     if (parsed.length === 0) {
-      error.value = '没有解析到文件名，请每行粘贴一个'
+      error.value = t('没有解析到文件名，请每行粘贴一个')
       return false
     }
     error.value = null
@@ -151,7 +149,7 @@ export function useFileSource() {
     try {
       return await loadPasted(await file.text())
     } catch (err) {
-      error.value = `读取文件失败：${messageOf(err)}`
+      error.value = t('读取文件失败：{message}', { message: errorText(err) })
       return false
     }
   }

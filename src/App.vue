@@ -18,6 +18,7 @@ import {
   windowChrome,
 } from './engine/desktop/window'
 import { t } from './i18n'
+import { messageOf } from './i18n/messages'
 import type { StepIndex } from './engine/contract'
 
 const {
@@ -145,7 +146,8 @@ const appVersion = __APP_VERSION__
           <span class="faint">{{ t('执行后仍可回到任意步骤修改，改动会自动重置后续结果。') }}</span>
         </template>
         <template v-else-if="blockReason">
-          <span class="chip chip-warning">{{ t(blockReason) }}</span>
+          <!-- blockReason 是码（NO_ROSTER 等），必须过码表拿文案，不能直接显示裸码。 -->
+          <span class="chip chip-warning">{{ messageOf('block', blockReason) }}</span>
         </template>
         <template v-else>
           <span class="faint">{{ t('本步已就绪，可以继续。') }}</span>

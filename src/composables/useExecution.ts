@@ -9,8 +9,10 @@ import { computed, ref, watch } from 'vue'
 
 import { engine } from '../engine'
 import type { EngineRenamePlan, EngineRenameReport } from '../engine/contract'
+import { t } from '../i18n'
 import { useShell } from './useShell'
 import { useWorkflow } from './useWorkflow'
+import { errorText } from './useErrorText'
 
 export function useExecution() {
   const { state } = useWorkflow()
@@ -79,19 +81,19 @@ export function useExecution() {
 
   async function execute(): Promise<void> {
     if (!executable) {
-      executeError.value = 'Web 端不执行重命名，请复制命令到终端运行'
+      executeError.value = t('Web 端不执行重命名，请复制命令到终端运行')
       return
     }
     if (folderPath.value === '') {
-      executeError.value = '还没有选择作业文件夹，请回到第 4 步'
+      executeError.value = t('还没有选择作业文件夹，请回到第 4 步')
       return
     }
     if (problems.value.length > 0) {
-      executeError.value = '还有未解决的问题，先回到对应步骤修正'
+      executeError.value = t('还有未解决的问题，先回到对应步骤修正')
       return
     }
     if (pairs.value.length === 0) {
-      executeError.value = '没有需要重命名的文件'
+      executeError.value = t('没有需要重命名的文件')
       return
     }
 
@@ -100,7 +102,7 @@ export function useExecution() {
     try {
       report.value = await engine.renameFiles(folderPath.value, planResult.value)
     } catch (error) {
-      executeError.value = `执行失败：${error instanceof Error ? error.message : String(error)}`
+      executeError.value = t('执行失败：{message}', { message: errorText(error) })
     } finally {
       running.value = false
     }
@@ -114,19 +116,19 @@ export function useExecution() {
   /** 撤销本次重命名：按 manifest 把文件改回原名。 */
   async function executeRollback(): Promise<void> {
     if (!executable) {
-      rollbackError.value = 'Web 端不执行重命名，请复制回退命令到终端运行'
+      rollbackError.value = t('Web 端不执行重命名，请复制回退命令到终端运行')
       return
     }
     if (folderPath.value === '') {
-      rollbackError.value = '还没有选择作业文件夹'
+      rollbackError.value = t('还没有选择作业文件夹')
       return
     }
     if (rollbackPairs.value.length === 0) {
-      rollbackError.value = '没有可回退的文件'
+      rollbackError.value = t('没有可回退的文件')
       return
     }
     if (report.value === null) {
-      rollbackError.value = '请先执行一次重命名，再回退'
+      rollbackError.value = t('请先执行一次重命名，再回退')
       return
     }
 
@@ -138,7 +140,7 @@ export function useExecution() {
         report.value.manifestPath,
       )
     } catch (error) {
-      rollbackError.value = `回退失败：${error instanceof Error ? error.message : String(error)}`
+      rollbackError.value = t('回退失败：{message}', { message: errorText(error) })
     } finally {
       rollbackRunning.value = false
     }

@@ -32,48 +32,58 @@ function onUpdate(value: FormatSegment[] | undefined): void {
 </script>
 
 <template>
-  <!-- animation: 180 是避让动画的关键，不要改成更重的动画库 -->
-  <!-- Windows 的 WebView2 里原生 HTML5 拖拽不可靠，必须走 Sortable 的 fallback 模式 -->
-  <!-- 整块字段都可拖动，只有删除按钮被 filter 排除 -->
-  <VueDraggable
-    :model-value="props.segments"
-    :animation="180"
-    :group="props.group"
-    filter=".segment-remove"
-    ghost-class="segment-ghost"
-    drag-class="segment-dragging"
-    :force-fallback="true"
-    :fallback-on-body="true"
-    :fallback-tolerance="4"
-    :swap-threshold="0.65"
-    class="segment-list"
-    :class="{ empty: props.segments.length === 0, 'drop-active': props.dropActive }"
-    @update:model-value="onUpdate"
-  >
-    <div
-      v-for="segment in props.segments"
-      :key="segment.id"
-      class="segment"
-      :class="[segment.kind, { invalid: issueOf(segment) !== '' }]"
-      :title="issueOf(segment)"
+  <div class="segment-wrap">
+    <!-- animation: 180 是避让动画的关键，不要改成更重的动画库 -->
+    <!-- Windows 的 WebView2 里原生 HTML5 拖拽不可靠，必须走 Sortable 的 fallback 模式 -->
+    <!-- 整块字段都可拖动，只有删除按钮被 filter 排除 -->
+    <VueDraggable
+      :model-value="props.segments"
+      :animation="180"
+      :group="props.group"
+      filter=".segment-remove"
+      ghost-class="segment-ghost"
+      drag-class="segment-dragging"
+      :force-fallback="true"
+      :fallback-on-body="true"
+      :fallback-tolerance="4"
+      :swap-threshold="0.65"
+      class="segment-list"
+      :class="{ empty: props.segments.length === 0, 'drop-active': props.dropActive }"
+      @update:model-value="onUpdate"
     >
-      <span class="drag-handle" aria-hidden="true" :title="t('拖动整块调整顺序')">⣿</span>
-      <span v-if="segment.kind === 'field'" class="segment-field">{{ segment.value }}</span>
-      <span v-else class="segment-separator">“{{ segment.value }}”</span>
-      <button
-        type="button"
-        class="segment-remove"
-        :aria-label="t('移除 {name}', { name: segment.value })"
-        :title="t('移除')"
-        @click="emit('remove', segment.id)"
+      <div
+        v-for="segment in props.segments"
+        :key="segment.id"
+        class="segment"
+        :class="[segment.kind, { invalid: issueOf(segment) !== '' }]"
+        :title="issueOf(segment)"
       >
-        ✕
-      </button>
-    </div>
-  </VueDraggable>
+        <span class="drag-handle" aria-hidden="true" :title="t('拖动整块调整顺序')">⣿</span>
+        <span v-if="segment.kind === 'field'" class="segment-field">{{ segment.value }}</span>
+        <span v-else class="segment-separator">“{{ segment.value }}”</span>
+        <button
+          type="button"
+          class="segment-remove"
+          :aria-label="t('移除 {name}', { name: segment.value })"
+          :title="t('移除')"
+          @click="emit('remove', segment.id)"
+        >
+          ✕
+        </button>
+      </div>
+    </VueDraggable>
+    <!-- 空状态提示放在拖拽容器外面：容器里的子元素会被 Sortable 当成可拖项 -->
+    <p v-if="props.segments.length === 0" class="empty-hint">
+      {{ t('把下方的字段与分隔符拖进来，或直接点击添加') }}
+    </p>
+  </div>
 </template>
 
 <style scoped>
+.segment-wrap {
+  position: relative;
+}
+
 .segment-list {
   display: flex;
   flex-wrap: wrap;
@@ -86,10 +96,16 @@ function onUpdate(value: FormatSegment[] | undefined): void {
   background: var(--surface-muted);
 }
 
-.segment-list.empty::after {
-  content: '把下方的字段与分隔符拖进来，或直接点击添加';
+.empty-hint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
   color: var(--text-faint);
   font-size: 12.5px;
+  pointer-events: none;
 }
 
 /* 调色板拖到上方时给出落点提示 */

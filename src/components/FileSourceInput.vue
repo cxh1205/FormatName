@@ -38,6 +38,10 @@ function applyPath(): void {
 
 const { active: shell } = useShell()
 const listCommands = computed(() => generateListCommands(shell.value, { clipboard: true }))
+/** 粘贴框的示例：跟着语言走，别在英文界面里摆一段中文样例。 */
+const pastedSample = computed(() =>
+  [t('张三的作业.docx'), t('李四 作业.pdf'), t('王五.docx')].join('\n'),
+)
 const listHint = computed(() =>
   shell.value === 'linux-bash'
     ? t('执行后文件名会打印并复制到剪贴板（需要安装 xclip 或 wl-copy）；回到本页在输入框按 Ctrl / Cmd + V 粘贴。')
@@ -128,7 +132,7 @@ async function onTxtChange(event: Event): Promise<void> {
         class="field"
         rows="6"
         spellcheck="false"
-        placeholder="张三的作业.docx&#10;李四 作业.pdf&#10;王五.docx"
+        :placeholder="pastedSample"
       />
       <div class="row">
         <button type="button" class="btn btn-primary" @click="parsePasted" :disabled="!pastedText.trim()">{{ t('解析列表') }}</button>

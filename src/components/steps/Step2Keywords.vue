@@ -3,7 +3,7 @@ import { onMounted } from 'vue'
 import StepPanel from '../StepPanel.vue'
 import KeywordStats from '../KeywordStats.vue'
 import { useKeywords } from '../../composables/useKeywords'
-import { useI18n } from '../../i18n'
+import { headerLabel, useI18n } from '../../i18n'
 
 const { t } = useI18n()
 
@@ -42,10 +42,10 @@ onMounted(ensureDefaults)
         <div class="strategy">
           <span class="chip chip-accent">{{ t('推荐依据：{reason}', { reason: reasonText }) }}</span>
           <p v-if="skipped.length > 0" class="faint tiny">
-            {{ t('已跳过不适合参与匹配的列：{headers}', { headers: skipped.map((item) => item.header).join('、') }) }}
+            {{ t('已跳过不适合参与匹配的列：{headers}', { headers: skipped.map((item) => headerLabel(item.header)).join('、') }) }}
           </p>
           <p v-if="suggested.length > 0" class="faint tiny">
-            {{ t('推荐勾选：{headers}', { headers: suggested.join(' → ') }) }}
+            {{ t('推荐勾选：{headers}', { headers: suggested.map((item) => headerLabel(item)).join(' → ') }) }}
           </p>
         </div>
 
@@ -122,7 +122,7 @@ onMounted(ensureDefaults)
           <ul class="warning-list">
             <template v-for="group in duplicates" :key="group.header">
               <li v-for="item in group.values" :key="`${group.header}-${item.value}`">
-                <span class="chip">{{ group.header }}</span>
+                <span class="chip">{{ headerLabel(group.header) }}</span>
                 <span class="dup-value">{{ item.value }}</span>
                 <span class="faint tiny">× {{ item.count }}</span>
               </li>
@@ -139,7 +139,7 @@ onMounted(ensureDefaults)
       <div class="footer-left">
         <span v-if="selected.length === 0" class="chip chip-warning">{{ t('至少勾选一个关键词列') }}</span>
         <span v-else class="faint">
-          {{ t('匹配顺序：{order}', { order: selected.join(' → ') }) }}
+          {{ t('匹配顺序：{order}', { order: selected.map((item) => headerLabel(item)).join(' → ') }) }}
         </span>
       </div>
     </template>

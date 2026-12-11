@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useFileSource } from '../useFileSource'
 import { resetWorkflow } from '../useWorkflow'
+import { EngineError } from '../../engine/contract'
 
 // 网页端引擎不支持列目录；这里用一个 fake engine 覆盖「桌面端读目录」这条路径。
 const listFolder = vi.fn()
@@ -38,12 +39,14 @@ describe('useFileSource.applyFolderPath', () => {
   })
 
   it('路径不存在或不是文件夹时报错并保留提示', async () => {
-    listFolder.mockRejectedValue(new Error('目录不存在或不可读：D:\\不存在'))
+    // 引擎只给码，文案由码表映射（不把裸码或原始错误甩给用户）。
+    listFolder.mockRejectedValue(new EngineError('NOT_FOUND'))
     const source = useFileSource()
 
     await expect(source.applyFolderPath('D:\\不存在')).resolves.toBe(false)
     expect(source.error.value).toContain('无法使用该文件夹')
-    expect(source.error.value).toContain('目录不存在')
+    expect(source.error.value).toContain('找不到目标')
+    expect(source.error.value).not.toContain('NOT_FOUND')
     expect(source.entries.value).toEqual([])
   })
 

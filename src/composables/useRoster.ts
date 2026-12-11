@@ -10,7 +10,9 @@ import { computed, ref } from 'vue'
 import { engine } from '../engine'
 import { parseHtmlTable } from '../engine/shared/htmlTable'
 import type { RosterData, RosterSource } from '../engine/contract'
+import { t } from '../i18n'
 import { useWorkflow } from './useWorkflow'
+import { errorText } from './useErrorText'
 
 /** 模块级解析状态：同一时间只有第 1 步在用。 */
 const table = ref<string[][]>([])
@@ -85,7 +87,7 @@ export function useRoster() {
       })
       if (!roster) {
         table.value = []
-        error.value = '没有解析到数据，请确认表格里有表头与至少一行数据'
+        error.value = t('没有解析到数据，请确认表格里有表头与至少一行数据')
         return false
       }
       table.value = [roster.headers, ...roster.rows]
@@ -95,7 +97,7 @@ export function useRoster() {
       error.value = null
       return true
     } catch (err) {
-      error.value = `解析失败：${err instanceof Error ? err.message : String(err)}`
+      error.value = t('解析失败：{message}', { message: errorText(err) })
       return false
     } finally {
       busy.value = false
@@ -106,7 +108,7 @@ export function useRoster() {
   async function loadCsvText(text: string): Promise<boolean> {
     const trimmed = text.trim()
     if (trimmed === '') {
-      error.value = '请先粘贴 CSV 内容'
+      error.value = t('请先粘贴 CSV 内容')
       return false
     }
     busy.value = true
@@ -118,7 +120,7 @@ export function useRoster() {
       })
       if (!roster) {
         table.value = []
-        error.value = '没有解析到表格数据，请检查内容或换一种输入方式'
+        error.value = t('没有解析到表格数据，请检查内容或换一种输入方式')
         return false
       }
       table.value = [roster.headers, ...roster.rows]
@@ -127,7 +129,7 @@ export function useRoster() {
       error.value = null
       return true
     } catch (err) {
-      error.value = `解析失败：${err instanceof Error ? err.message : String(err)}`
+      error.value = t('解析失败：{message}', { message: errorText(err) })
       return false
     } finally {
       busy.value = false
@@ -144,7 +146,7 @@ export function useRoster() {
         source: 'clipboard-html',
       })
       if (!roster) {
-        error.value = '没有解析到表格数据，请检查内容或换一种输入方式'
+        error.value = t('没有解析到表格数据，请检查内容或换一种输入方式')
         return false
       }
       table.value = [roster.headers, ...roster.rows]
@@ -156,7 +158,7 @@ export function useRoster() {
     if (text.trim() !== '') {
       return loadCsvText(text)
     }
-    error.value = '剪贴板里没有可解析的表格内容'
+    error.value = t('剪贴板里没有可解析的表格内容')
     return false
   }
 
@@ -168,7 +170,7 @@ export function useRoster() {
   async function confirm(): Promise<void> {
     const roster = candidateRoster.value
     if (!roster) {
-      error.value = '花名册没有有效数据行'
+      error.value = t('花名册没有有效数据行')
       return
     }
     await applyRoster(roster)

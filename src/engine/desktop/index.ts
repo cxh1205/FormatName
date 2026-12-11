@@ -35,6 +35,7 @@ import {
   type WorkflowEvaluation,
 } from '../contract'
 import { emitStateChanged, watchStateChanges } from './events'
+import { t } from '../../i18n'
 
 /** 桌面端的能力位：除插件外全部为 true。 */
 export const DESKTOP_ENGINE_CAPABILITIES: EngineCapabilities = Object.freeze({
@@ -300,7 +301,8 @@ export const desktopEngine: Engine = {
 
   /* 桌面专属 */
   async pickFolder(): Promise<string | null> {
-    return call<string | null>('pick_folder', { title: '选择作业文件夹' })
+    // 系统对话框的标题也是界面文案，跟着当前语言走。
+    return call<string | null>('pick_folder', { title: t('选择作业文件夹') })
   },
 
   async cliStatus(): Promise<CliStatus> {

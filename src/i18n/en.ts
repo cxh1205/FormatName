@@ -324,6 +324,91 @@ const en: Record<string, string> = {
     'The web version cannot detect whether fmn is installed locally; the status is always "not detected".',
   '需要在终端里直接执行重命名时，可从 Release 页面下载 fmn 并加入 PATH，再运行 fmn status 验证。':
     'To run renames straight from a terminal, download fmn from the releases page, put it on PATH and verify with fmn status.',
+
+  // 错误提示：界面里不得出现裸码或未翻译的文案
+  '未知错误': 'Unknown error',
+  '选择文件夹失败：{message}': 'Could not open the folder: {message}',
+  '无法使用该文件夹：{message}': 'Cannot use this folder: {message}',
+  '读取目录失败：{message}': 'Could not read the folder: {message}',
+  '读取文件失败：{message}': 'Could not read the file: {message}',
+  '解析失败：{message}': 'Parsing failed: {message}',
+  '执行失败：{message}': 'Rename failed: {message}',
+  '回退失败：{message}': 'Rollback failed: {message}',
+  '浏览器拒绝了复制请求': 'The browser refused the copy request',
+
+  // 第 4 步：文件来源
+  '还没有选择文件夹': 'No folder selected yet',
+  '网页版无法读取目录，请粘贴文件名列表':
+    'The web version cannot read folders; paste the file name list instead',
+  '请输入文件夹路径': 'Enter a folder path',
+  '没有解析到文件名，请每行粘贴一个': 'No file names parsed; paste one per line',
+  '张三的作业.docx': 'Zhang San homework.docx',
+  '李四 作业.pdf': 'Li Si homework.pdf',
+  '王五.docx': 'Wang Wu.docx',
+
+  // 第 1 步：花名册
+  '没有解析到数据，请确认表格里有表头与至少一行数据':
+    'Nothing was parsed; make sure the sheet has a header row and at least one data row',
+  '请先粘贴 CSV 内容': 'Paste CSV content first',
+  '没有解析到表格数据，请检查内容或换一种输入方式':
+    'No table data was parsed; check the content or try another input method',
+  '剪贴板里没有可解析的表格内容': 'No parseable table content in the clipboard',
+  '花名册没有有效数据行': 'The roster has no valid data rows',
+  '姓名,学号,班级': 'Name,Student ID,Class',
+  '张三,01,三班': 'Zhang San,01,Class 3',
+
+  // 第 3 步：格式编排
+  '该列有 {count} 个单元格包含文件名不支持的字符：{chars}':
+    '{count} cell(s) in this column contain characters that file names cannot use: {chars}',
+  '包含文件名不支持的字符：{chars}': 'Contains characters that file names cannot use: {chars}',
+  '文件名不支持这些字符：{chars}': 'File names cannot use these characters: {chars}',
+  '把下方的字段与分隔符拖进来，或直接点击添加':
+    'Drag fields and separators up here, or click to add them',
+
+  // 第 5 步：映射
+  '目标名重复，已自动追加编号': 'The target name was duplicated and auto-numbered',
+  '同一学生被多个文件占用': 'Several files are mapped to the same student',
+  '未知行': 'Unknown row',
+
+  // 第 6 步：执行
+  'Web 端不执行重命名，请复制命令到终端运行':
+    'The web version cannot rename files; copy the commands and run them in a terminal',
+  'Web 端不执行重命名，请复制回退命令到终端运行':
+    'The web version cannot roll back; copy the rollback commands and run them in a terminal',
+  '还没有选择作业文件夹，请回到第 4 步': 'No folder selected yet; go back to step 4',
+  '还没有选择作业文件夹': 'No folder selected yet',
+  '还有未解决的问题，先回到对应步骤修正':
+    'Some issues are unresolved; fix them in the matching steps first',
+  '没有需要重命名的文件': 'No files need renaming',
+  '没有可回退的文件': 'No files to roll back',
+  '请先执行一次重命名，再回退': 'Run a rename first, then roll back',
+
+  // 「如何打开终端」弹窗（文案来自核心，界面按语言翻译）
+  '在 Windows 中打开终端': 'Open a terminal on Windows',
+  '在资源管理器里打开作业文件夹。': 'Open the assignment folder in File Explorer.',
+  '点一下地址栏，输入 powershell 或 cmd 后按回车；终端会直接定位到该文件夹。':
+    'Click the address bar, type powershell or cmd and press Enter; the terminal opens right in that folder.',
+  '也可以按住 Shift 右键空白处，选择「在此处打开 PowerShell 窗口」（或「在此处打开命令窗口」）。':
+    'Or hold Shift and right-click the blank area, then choose "Open PowerShell window here" (or "Open Command Window here").',
+  'Git Bash 用户：右键空白处 → 「Git Bash Here」。':
+    'Git Bash users: right-click the blank area → "Git Bash Here".',
+  '路径里有中文或空格时，先确认终端标题栏显示的目录就是作业文件夹。':
+    'If the path contains Chinese characters or spaces, check that the terminal title shows the assignment folder.',
+  '在 macOS 中打开终端': 'Open a terminal on macOS',
+  '在访达里打开作业文件夹。': 'Open the assignment folder in Finder.',
+  '右键文件夹 → 服务 → 「新建位于文件夹位置的终端窗口」。':
+    'Right-click the folder → Services → "New Terminal at Folder".',
+  '或者打开「终端」，输入 cd 加一个空格，把文件夹拖进窗口后回车。':
+    'Or open Terminal, type cd followed by a space, drag the folder into the window and press Enter.',
+  '不确定路径时，可以在终端里输入 pwd 确认当前目录。':
+    'If you are unsure about the path, type pwd in the terminal to confirm the current directory.',
+  '在 Linux 中打开终端': 'Open a terminal on Linux',
+  '在文件管理器里打开作业文件夹。': 'Open the assignment folder in the file manager.',
+  '右键空白处 → 「在终端中打开」。': 'Right-click the blank area → "Open in Terminal".',
+  '或者打开终端，输入 cd 后把文件夹拖进窗口再回车。':
+    'Or open a terminal, type cd, drag the folder into the window and press Enter.',
+  '不同桌面环境的右键菜单名称略有差异，找「Open in Terminal」即可。':
+    'Right-click menu names differ between desktop environments; look for "Open in Terminal".',
 }
 
 export default en

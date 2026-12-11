@@ -3,6 +3,7 @@ import { findColumnIssues, illegalCharsLabel } from '../lib/ui/filename'
 import { newSegmentId, SEPARATOR_PRESETS } from '../lib/ui/text'
 import { engine } from '../engine'
 import type { FormatSegment } from '../engine/contract'
+import { t } from '../i18n'
 import { useWorkflow } from './useWorkflow'
 
 /** 预览表中的一行。 */
@@ -39,7 +40,10 @@ export function useFormatBuilder() {
   const fieldIssueMessages = computed<Record<string, string>>(() => {
     const messages: Record<string, string> = {}
     for (const issue of columnIssues.value.values()) {
-      messages[issue.header] = `该列有 ${issue.invalidCells} 个单元格包含文件名不支持的字符：${illegalCharsLabel(issue.chars)}`
+      messages[issue.header] = t('该列有 {count} 个单元格包含文件名不支持的字符：{chars}', {
+        count: issue.invalidCells,
+        chars: illegalCharsLabel(issue.chars),
+      })
     }
     return messages
   })

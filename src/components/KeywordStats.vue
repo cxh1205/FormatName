@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { formatRate } from '../lib/ui/text'
 import type { RosterColumnStats } from '../engine/contract'
-import { t } from '../i18n'
+import { headerLabel, t } from '../i18n'
 
 const props = defineProps<{
   stats: RosterColumnStats[]
@@ -33,7 +33,7 @@ function priorityOf(header: string): number {
       <span class="stat-main">
         <span class="checkbox" aria-hidden="true">{{ isSelected(item.header) ? '✓' : '' }}</span>
         <span class="stat-title">
-          <strong>{{ item.header }}</strong>
+          <strong>{{ headerLabel(item.header) }}</strong>
           <span class="faint tiny">{{ t('第 {index} 列', { index: item.index + 1 }) }}</span>
         </span>
         <span v-if="isSelected(item.header)" class="chip chip-accent">

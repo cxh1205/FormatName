@@ -12,6 +12,7 @@ import { computed, ref, watch } from 'vue'
 import { engine } from '../engine'
 import type { MappingPair, MatchResult } from '../engine/contract'
 import { rowLabel } from '../lib/ui/text'
+import { t } from '../i18n'
 import { useWorkflow } from './useWorkflow'
 
 /** 队列里一个文件的状态：已映射 / 需要裁决 / 未命中。 */
@@ -189,7 +190,12 @@ export function useAnalysis() {
     }
     rosterLabels.value = state.roster
       ? state.roster.rows.map((_row, rowIndex) =>
-          rowLabel(state.roster as NonNullable<typeof state.roster>, rowIndex, state.selectedKeywords),
+          rowLabel(
+            state.roster as NonNullable<typeof state.roster>,
+            rowIndex,
+            state.selectedKeywords,
+            t('未知行'),
+          ),
         )
       : []
   }

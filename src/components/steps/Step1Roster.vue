@@ -4,7 +4,7 @@ import StepPanel from '../StepPanel.vue'
 import { useRoster } from '../../composables/useRoster'
 import { resetWorkflow } from '../../composables/useWorkflow'
 import { findColumnIssues, illegalCharsIn, illegalCharsLabel } from '../../lib/ui/filename'
-import { useI18n } from '../../i18n'
+import { headerLabel, useI18n } from '../../i18n'
 
 const { t } = useI18n()
 
@@ -31,19 +31,25 @@ const csvText = ref('')
 const dragActive = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 
+/** CSV 输入框的示例：跟着语言走，别在英文界面里摆一段中文样例。 */
+const csvSample = computed(() => `${t('姓名,学号,班级')}\n${t('张三,01,三班')}`)
+
 /** 表头 → 该列非法字符提示，用于把整列标红。 */
 const columnIssues = computed(() => findColumnIssues(candidateRoster.value))
 
 function headerIssue(header: string): string {
   const issue = columnIssues.value.get(header)
   if (!issue) return ''
-  return `该列有 ${issue.invalidCells} 个单元格包含文件名不支持的字符：${illegalCharsLabel(issue.chars)}`
+  return t('该列有 {count} 个单元格包含文件名不支持的字符：{chars}', {
+    count: issue.invalidCells,
+    chars: illegalCharsLabel(issue.chars),
+  })
 }
 
 /** 单元格里出现的非法字符提示；没有问题时返回空串。 */
 function cellIssue(cell: string): string {
   const chars = illegalCharsIn(cell)
-  return chars.length > 0 ? `包含文件名不支持的字符：${illegalCharsLabel(chars)}` : ''
+  return chars.length > 0 ? t('包含文件名不支持的字符：{chars}', { chars: illegalCharsLabel(chars) }) : ''
 }
 
 function onFileChange(event: Event): void {
@@ -118,7 +124,7 @@ function restart(): void {
           v-model="csvText"
           class="field"
           rows="4"
-          placeholder="姓名,学号,班级&#10;张三,01,三班"
+          :placeholder="csvSample"
           spellcheck="false"
         />
         <button type="button" class="btn btn-primary" @click="parseCsv" :disabled="!csvText.trim()">{{ t('解析 CSV') }}</button>
@@ -157,7 +163,7 @@ function restart(): void {
                 :class="{ invalid: headerIssue(header) !== '' }"
                 :title="headerIssue(header)"
               >
-                {{ header }}
+                {{ headerLabel(header) }}
               </th>
             </tr>
           </thead>

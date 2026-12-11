@@ -195,14 +195,14 @@ watch(pending, (list) => {
               <span
                 v-if="entry.duplicateIndex > 0"
                 class="chip chip-warning"
-                title="目标名重复，已自动追加编号"
+                :title="t('目标名重复，已自动追加编号')"
               >
                 {{ t('重名·已编号') }}
               </span>
               <span
                 v-if="entry.duplicateStudent"
                 class="chip chip-warning"
-                title="同一学生被多个文件占用"
+                :title="t('同一学生被多个文件占用')"
               >
                 {{ t('同一学生重复') }}
               </span>

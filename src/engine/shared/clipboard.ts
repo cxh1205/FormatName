@@ -1,4 +1,6 @@
 /** 复制文本到剪贴板。非安全上下文（http）下退回 execCommand。 */
+import { EngineError } from '../contract'
+
 export async function copyText(text: string): Promise<boolean> {
   if (text === '') return false
   if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
@@ -16,6 +18,7 @@ export async function copyText(text: string): Promise<boolean> {
   helper.select()
   const ok = document.execCommand('copy')
   document.body.removeChild(helper)
-  if (!ok) throw new Error('浏览器拒绝了复制请求')
+  // 引擎层只给码，文案由外壳按语言映射。
+  if (!ok) throw new EngineError('IO')
   return true
 }

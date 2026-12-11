@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import StepPanel from '../StepPanel.vue'
 import FormatDraggable from '../FormatDraggable.vue'
 import { useFormatBuilder } from '../../composables/useFormatBuilder'
-import { useI18n } from '../../i18n'
+import { headerLabel, useI18n } from '../../i18n'
 
 const { t } = useI18n()
 import { useWorkflow } from '../../composables/useWorkflow'
@@ -34,7 +34,10 @@ const customSeparator = ref('')
 
 /** 核心只返回码与数据，界面在这里拼装提示文案。 */
 function issueText(issue: { invalidCells: number; chars: string[] }): string {
-  return `该列有 ${issue.invalidCells} 个单元格包含文件名不支持的字符：${illegalCharsLabel(issue.chars)}`
+  return t('该列有 {count} 个单元格包含文件名不支持的字符：{chars}', {
+    count: issue.invalidCells,
+    chars: illegalCharsLabel(issue.chars),
+  })
 }
 
 /** 自定义分隔符里是否含文件名不支持的字符。 */
@@ -42,7 +45,7 @@ const customSeparatorChars = computed(() => illegalCharsIn(customSeparator.value
 const customSeparatorInvalid = computed(() => customSeparatorChars.value.length > 0)
 const customSeparatorMessage = computed(() =>
   customSeparatorInvalid.value
-    ? `文件名不支持这些字符：${illegalCharsLabel(customSeparatorChars.value)}`
+    ? t('文件名不支持这些字符：{chars}', { chars: illegalCharsLabel(customSeparatorChars.value) })
     : '',
 )
 
@@ -261,11 +264,11 @@ function addCustom(): void {
                 type="button"
                 class="palette-btn field-btn"
                 :class="{ invalid: fieldIssueMessages[item.value] }"
-                :title="fieldIssueMessages[item.value] ?? t('拖入或点击添加字段「{value}」', { value: item.value })"
+                :title="fieldIssueMessages[item.value] ?? t('拖入或点击添加字段「{value}」', { value: headerLabel(item.value) })"
                 @pointerdown="startPaletteDrag($event, item)"
                 @click="addFieldByClick(item.value)"
               >
-                + {{ item.value }}
+                + {{ headerLabel(item.value) }}
               </button>
             </div>
           </div>
@@ -318,7 +321,7 @@ function addCustom(): void {
           <p class="column-warning-title">⚠ {{ t('花名册里有文件名不支持的字符') }}</p>
           <ul>
             <li v-for="issue in columnIssueList" :key="issue.header">
-              <strong>{{ issue.header }}</strong>：{{ issueText(issue) }}（{{ t('生成的名字会自动去掉它们') }}）
+              <strong>{{ headerLabel(issue.header) }}</strong>：{{ issueText(issue) }}（{{ t('生成的名字会自动去掉它们') }}）
             </li>
           </ul>
         </div>
